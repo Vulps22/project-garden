@@ -6,6 +6,7 @@ using SpacetimeDB;
 public static partial class Module
 {
     private const string STARTING_BALANCE = "starting_balance";
+    private const string RESTOCK_SECONDS = "restock_seconds";
     private const long LOG_KEEP_MICROS = 30L * 24 * 60 * 60 * 1_000_000;
 
     /// <summary>World settings, one row per setting; code casts each value to the type it expects.</summary>
@@ -99,6 +100,55 @@ public static partial class Module
         public ScheduleAt ScheduledAt;
     }
 
+    /// <summary>One world instance: its stock cycle and when the next restock is. Made when its first stall registers, gone with its last connection.</summary>
+    [Table(Accessor = "Instance")]
+    public partial struct Instance
+    {
+        [PrimaryKey]
+        public string InstanceId;
+        public ulong Cycle;
+        public long NextRestockMs;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>One stall in one instance: the crop it stocks, whether it has sold this cycle, and the seed the master spawned for it.</summary>
+    [Table(Accessor = "Stall")]
+    public partial struct Stall
+    {
+        [PrimaryKey]
+        public string Key;
+        [SpacetimeDB.Index.BTree]
+        public string InstanceId;
+        public string StallId;
+        public string SeedId;
+        public bool Sold;
+        public bool Pinned;
+        public double Rarity;
+        public uint SeedNetId;
+        public double X;
+        public double Y;
+        public double Z;
+        public double QX;
+        public double QY;
+        public double QZ;
+        public double QW;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>Restocks one instance on its own interval.</summary>
+    [Table(Accessor = "RestockTimer", Scheduled = "Restock", ScheduledAt = "ScheduledAt")]
+    public partial struct RestockTimer
+    {
+        [PrimaryKey]
+        [AutoInc]
+        public ulong ScheduledId;
+        [SpacetimeDB.Index.BTree]
+        public string InstanceId;
+        public ScheduleAt ScheduledAt;
+    }
+
     /// <summary>What the scoreboard shows of a player in the caller's room.</summary>
     [SpacetimeDB.Type]
     public partial struct RoomPlayer
@@ -169,25 +219,131 @@ public static partial class Module
         return mine;
     }
 
-    /// <summary>A connection that closes leaves its room, so it drops off that room's scoreboard.</summary>
+    /// <summary>A connection that closes leaves its room, so it drops off that room's scoreboard; the last one out closes the instance.</summary>
     [Reducer(ReducerKind.ClientDisconnected)]
     public static void ClientDisconnected(ReducerContext ctx)
     {
         if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return;
+        string room = login.Room;
         login.Room = "";
         login.UpdatedAt = ctx.Timestamp;
         ctx.Db.Login.Identity.Update(login);
+        if (ctx.Db.Login.Room.Filter(room).Any()) return;
+        CloseInstance(ctx, InstanceOf(room));
     }
 
-    /// <summary>The caller pays for a seed at the crop table's price.</summary>
+    /// <summary>The caller pays for the seed in a stall. The seed must be the one the stall's row names, unsold, or it is refused as "wrong seed".</summary>
     [Reducer]
-    public static void Buy(ReducerContext ctx, string seedId, string room)
+    public static void Buy(ReducerContext ctx, string stallId, uint seedNetId, string seedId, string room)
     {
         Player player = CallerOf(ctx);
+        string key = StallKey(CallerInstance(ctx), stallId);
+        if (ctx.Db.Stall.Key.Find(key) is not { } stall || stall.SeedNetId != seedNetId || stall.SeedId != seedId || stall.Sold)
+            throw new Exception("wrong seed");
         Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
-        if (!crop.IsPublic) throw new Exception($"'{seedId}' is not for sale");
         if (player.Thatch < crop.BuyPrice) throw new Exception("cannot afford");
         Change(ctx, player, -crop.BuyPrice, "buy", seedId, room);
+        stall.Sold = !stall.Pinned;
+        stall.SeedNetId = 0;
+        stall.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Stall.Key.Update(stall);
+    }
+
+    /// <summary>A stall the caller's instance has no row for yet: rolled now (or pinned), with its pose so the master can stock it unloaded.</summary>
+    [Reducer]
+    public static void RegisterStall(ReducerContext ctx, string stallId, string pinnedSeedId, double rarity,
+        double x, double y, double z, double qx, double qy, double qz, double qw)
+    {
+        string instance = CallerInstance(ctx);
+        EnsureInstance(ctx, instance);
+        string key = StallKey(instance, stallId);
+        if (ctx.Db.Stall.Key.Find(key) is not null) return;
+        bool pinned = pinnedSeedId.Length > 0 && ctx.Db.Crop.SeedId.Find(pinnedSeedId) is not null;
+        double rare = Math.Max(1, rarity);
+        ctx.Db.Stall.Insert(new Stall
+        {
+            Key = key,
+            InstanceId = instance,
+            StallId = stallId,
+            SeedId = pinned ? pinnedSeedId : Roll(ctx, rare),
+            Sold = false,
+            Pinned = pinned,
+            Rarity = rare,
+            SeedNetId = 0,
+            X = x, Y = y, Z = z, QX = qx, QY = qy, QZ = qz, QW = qw,
+            CreatedAt = ctx.Timestamp,
+            UpdatedAt = ctx.Timestamp,
+        });
+    }
+
+    /// <summary>The master spawned this stall's seed; every client finds it by this id.</summary>
+    [Reducer]
+    public static void Stocked(ReducerContext ctx, string stallId, uint seedNetId)
+    {
+        string key = StallKey(CallerInstance(ctx), stallId);
+        if (ctx.Db.Stall.Key.Find(key) is not { } stall) throw new Exception($"no stall {stallId}");
+        if (stall.SeedNetId == seedNetId) return;
+        stall.SeedNetId = seedNetId;
+        stall.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Stall.Key.Update(stall);
+    }
+
+    /// <summary>This stall's seed went without being sold; the master stocks it again. A late one never empties the next seed.</summary>
+    [Reducer]
+    public static void Emptied(ReducerContext ctx, string stallId, uint seedNetId)
+    {
+        string key = StallKey(CallerInstance(ctx), stallId);
+        if (ctx.Db.Stall.Key.Find(key) is not { } stall || stall.SeedNetId != seedNetId) return;
+        stall.SeedNetId = 0;
+        stall.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Stall.Key.Update(stall);
+    }
+
+    /// <summary>One instance's cycle turns: every stall may sell again, and every unpinned stall rolls new stock.</summary>
+    [Reducer]
+    public static void Restock(ReducerContext ctx, RestockTimer timer)
+    {
+        if (!ctx.SenderAuth.IsInternal) throw new Exception("the scheduler's alone");
+        if (ctx.Db.Instance.InstanceId.Find(timer.InstanceId) is not { } instance)
+        {
+            ctx.Db.RestockTimer.ScheduledId.Delete(timer.ScheduledId);
+            return;
+        }
+        instance.Cycle += 1;
+        instance.NextRestockMs = Ms(ctx.Timestamp) + ConfigLong(ctx, RESTOCK_SECONDS, 300) * 1000;
+        instance.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Instance.InstanceId.Update(instance);
+        foreach (Stall stall in ctx.Db.Stall.InstanceId.Filter(instance.InstanceId).ToList())
+        {
+            Stall next = stall;
+            next.Sold = false;
+            if (!stall.Pinned)
+            {
+                next.SeedId = Roll(ctx, stall.Rarity);
+                next.SeedNetId = 0;
+            }
+            next.UpdatedAt = ctx.Timestamp;
+            ctx.Db.Stall.Key.Update(next);
+        }
+    }
+
+    /// <summary>The caller's instance row.</summary>
+    [View(Accessor = "MyInstance", Public = true)]
+    public static List<Instance> MyInstance(ViewContext ctx)
+    {
+        List<Instance> mine = new List<Instance>();
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is { } login && login.Room.Length > 0
+            && ctx.Db.Instance.InstanceId.Find(InstanceOf(login.Room)) is { } instance)
+            mine.Add(instance);
+        return mine;
+    }
+
+    /// <summary>Every stall in the caller's instance.</summary>
+    [View(Accessor = "MyStalls", Public = true)]
+    public static List<Stall> MyStalls(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<Stall>();
+        return ctx.Db.Stall.InstanceId.Filter(InstanceOf(login.Room)).ToList();
     }
 
     /// <summary>
@@ -253,6 +409,86 @@ public static partial class Module
             CreatedAt = ctx.Timestamp,
             UpdatedAt = ctx.Timestamp,
         });
+    }
+
+    /// <summary>An instance's key: the middle of the Photon room name (salt:instance:world), or the whole name if it is not that shape.</summary>
+    private static string InstanceOf(string room)
+    {
+        if (string.IsNullOrEmpty(room)) return "";
+        string[] parts = room.Split(':');
+        return parts.Length == 3 ? parts[1] : room;
+    }
+
+    /// <summary>The instance the caller is in; refuses a caller with no room yet.</summary>
+    private static string CallerInstance(ReducerContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login) throw new Exception("not joined");
+        string instance = InstanceOf(login.Room);
+        return instance.Length > 0 ? instance : throw new Exception("not in a room");
+    }
+
+    private static string StallKey(string instance, string stallId) => instance + "|" + stallId;
+
+    private static long Ms(Timestamp at) => at.MicrosecondsSinceUnixEpoch / 1000;
+
+    /// <summary>Opens an instance on first sight: cycle 1, and its own restock timer.</summary>
+    private static void EnsureInstance(ReducerContext ctx, string instance)
+    {
+        if (ctx.Db.Instance.InstanceId.Find(instance) is not null) return;
+        long seconds = ConfigLong(ctx, RESTOCK_SECONDS, 300);
+        ctx.Db.Instance.Insert(new Instance
+        {
+            InstanceId = instance,
+            Cycle = 1,
+            NextRestockMs = Ms(ctx.Timestamp) + seconds * 1000,
+            CreatedAt = ctx.Timestamp,
+            UpdatedAt = ctx.Timestamp,
+        });
+        ctx.Db.RestockTimer.Insert(new RestockTimer { ScheduledId = 0, InstanceId = instance, ScheduledAt = new ScheduleAt.Interval(TimeSpan.FromSeconds(seconds)) });
+        Log.Info($"instance {instance} opened, restocking every {seconds} s");
+    }
+
+    /// <summary>Deletes an instance with its stalls and timer.</summary>
+    private static void CloseInstance(ReducerContext ctx, string instance)
+    {
+        if (instance.Length == 0) return;
+        foreach (string key in ctx.Db.Stall.InstanceId.Filter(instance).Select(stall => stall.Key).ToList()) ctx.Db.Stall.Key.Delete(key);
+        foreach (ulong id in ctx.Db.RestockTimer.InstanceId.Filter(instance).Select(timer => timer.ScheduledId).ToList()) ctx.Db.RestockTimer.ScheduledId.Delete(id);
+        if (ctx.Db.Instance.InstanceId.Find(instance) is not null)
+        {
+            ctx.Db.Instance.InstanceId.Delete(instance);
+            Log.Info($"instance {instance} closed");
+        }
+    }
+
+    /// <summary>A weighted pick of a public crop; the rarer the crop, the more a rare stall favours it.</summary>
+    private static string Roll(ReducerContext ctx, double rarity)
+    {
+        List<(string id, double weight)> pool = new List<(string, double)>();
+        double total = 0;
+        foreach (Crop crop in ctx.Db.Crop.Iter())
+        {
+            double weight = WeightOf(crop, rarity);
+            if (weight <= 0) continue;
+            pool.Add((crop.SeedId, weight));
+            total += weight;
+        }
+        if (total <= 0) return "";
+        double pick = ctx.Rng.NextDouble() * total;
+        foreach ((string id, double weight) in pool)
+        {
+            pick -= weight;
+            if (pick <= 0) return id;
+        }
+        return pool[pool.Count - 1].id;
+    }
+
+    /// <summary>weight × rarity^(1 − weight) under 1, the weight itself at 1 or more, nothing for a crop that is not public.</summary>
+    private static double WeightOf(Crop crop, double rarity)
+    {
+        if (!crop.IsPublic || crop.SpawnWeight <= 0) return 0;
+        if (crop.SpawnWeight >= 1) return crop.SpawnWeight;
+        return crop.SpawnWeight * Math.Pow(Math.Max(1, rarity), 1 - crop.SpawnWeight);
     }
 
     /// <summary>The player the caller is bound to; refuses an identity that has not joined.</summary>
