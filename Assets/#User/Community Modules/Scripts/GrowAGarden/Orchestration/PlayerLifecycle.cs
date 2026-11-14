@@ -5,8 +5,8 @@ using Vulps.GrowAGarden.Ownership;
 namespace Vulps.GrowAGarden.Orchestration
 {
     /// <summary>
-    /// Runs the response to a player arriving and to one leaving for good: gives them a balance,
-    /// and clears their plots and seeds when they do not come back.
+    /// Runs the response to a player leaving for good: clears their plots and seeds when they do not come back.
+    /// Balances are the database's and need nothing here.
     ///
     /// Managers are called from here rather than subscribing, so the order between them is stated.
     /// Components still subscribe to PlayerManager directly.
@@ -24,21 +24,20 @@ namespace Vulps.GrowAGarden.Orchestration
 
         private void OnEnable()
         {
-            PlayerManager.PlayerJoined += OnPlayerJoined;
             PlayerManager.PlayerDestroyed += OnPlayerDestroyed;
             EconomyManager.TableApplied += HoldThoseGone;
         }
 
         private void OnDisable()
         {
-            PlayerManager.PlayerJoined -= OnPlayerJoined;
             PlayerManager.PlayerDestroyed -= OnPlayerDestroyed;
             EconomyManager.TableApplied -= HoldThoseGone;
         }
 
         /// <summary>
-        /// A master that joined after someone left never saw them go, so would never clear up after them. The balance
-        /// table lists everyone not yet cleared: anyone in it who is not here starts a grace period on this master.
+        /// A master that joined after someone left never saw them go, so would never clear up after them: anyone in the
+        /// room's balances who is not here starts a grace period on this master. The database lists only connected
+        /// players, so one who left before this master arrived is missed until the Gardens step (docs/persistence.md).
         /// </summary>
         private void HoldThoseGone()
         {
@@ -47,32 +46,11 @@ namespace Vulps.GrowAGarden.Orchestration
                 PlayerManager.HoldDeparted(id);
         }
 
-        private void OnPlayerJoined(string playerId, string playerName)
-        {
-            if (!PlayerManager.IsMaster) return;
-
-            EconomyManager economy = EconomyManager.Instance;
-            if (economy == null)
-            {
-                Logger.Error($"OnPlayerJoined() '{gameObject.name}' — no EconomyManager; '{playerId}' has no balance");
-                return;
-            }
-
-            economy.EnsureBalance(playerId, playerName);
-        }
-
-        /// <summary>
-        /// Frees the player's plots and seeds, then drops their balance. Plots first, so cleanup
-        /// can still read what they owned.
-        /// </summary>
+        /// <summary>Frees the player's plots and seeds.</summary>
         private void OnPlayerDestroyed(string playerId)
         {
             if (!PlayerManager.IsMaster) return;
-
             if (_lease != null) _lease.ReleaseFor(playerId);
-
-            EconomyManager economy = EconomyManager.Instance;
-            if (economy != null) economy.RemovePlayer(playerId);
         }
     }
 }

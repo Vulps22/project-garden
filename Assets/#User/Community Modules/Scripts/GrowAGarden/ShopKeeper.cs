@@ -28,11 +28,17 @@ namespace Vulps.GrowAGarden
         private const byte EMPTIED_ID = 17;
         private const byte TABLE_ID = 18;
         private const byte TABLE_REQUEST_ID = 19;
+        private const byte PAY_REQUEST_ID = 24;   // master -> buyer: seed id, buyer id, crop id
+        private const byte PAID_ID = 25;          // buyer -> master: seed id
+        private const byte UNPAID_ID = 26;        // buyer -> master: seed id, the database's reason
 
         /// <summary>How long the master waits for a buyer's grab and authority to arrive before refusing; they race the request.</summary>
         private const float RESOLVE_TIMEOUT_SECONDS = 1.5f;
 
-        [Tooltip("SceneManager's messenger. Message ids 3-6 and 16-19 on it; EconomyManager uses 0, WorldSeed 1, SectorManager 2.")]
+        /// <summary>How long the master waits for the buyer's database to answer before putting the seed back.</summary>
+        private const float PAYMENT_TIMEOUT_SECONDS = 5f;
+
+        [Tooltip("SceneManager's messenger. Message ids 3-6, 16-19 and 24-26 on it; WorldSeed uses 1, SectorManager 2; 0, 22 and 23 were the old balance table's.")]
         [SerializeField] private NetworkMessenger _bridge;
 
         private static ShopKeeper _instance;
@@ -267,6 +273,9 @@ namespace Vulps.GrowAGarden
                 case EMPTIED_ID: ApplyEmptied(data); break;
                 case TABLE_ID: ApplyTable(data); break;
                 case TABLE_REQUEST_ID: OnOtherPlayerJoined(); break;
+                case PAY_REQUEST_ID: OnPayRequested(data); break;
+                case PAID_ID: OnPaid(data); break;
+                case UNPAID_ID: OnUnpaid(data); break;
             }
         }
 
@@ -622,31 +631,104 @@ namespace Vulps.GrowAGarden
             SeedDefinition sold = seed.seedDefinition;
             if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return true; }
             if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return true; }
-            if (!Persistence.PersistenceBridge.IsConnected) { Refuse(seed, "is in a closed stall: the database is not connected"); return true; }
 
-            string buyerId = buyer.Id;
-            PlayerBalance balance = EconomyManager.Instance == null ? null : EconomyManager.Instance.GetPlayer(buyerId);
-            if (balance == null) { Refuse(seed, $"names a buyer with no balance on this client ('{buyerId}')"); return true; }
+            // The database decides the money: the buyer's client pays, then tells the master.
+            if (_awaitingPayment.ContainsKey(seed.NetworkId)) return true;
+            _awaitingPayment[seed.NetworkId] = (seed, buyer.Id);
+            string cropId = sold.seedId;
+            var writer = new BytesWriter(BytesWriter.IntSize + sizeof(short) * 2
+                + System.Text.Encoding.UTF8.GetByteCount(buyer.Id) + System.Text.Encoding.UTF8.GetByteCount(cropId));
+            writer.AddInt((int)seed.NetworkId);
+            writer.AddAutoString(buyer.Id);
+            writer.AddAutoString(cropId);
+            _bridge.SendToAll(PAY_REQUEST_ID, writer.Data);
+            StartCoroutine(PaymentTimeout(seed.NetworkId));
+            Logger.Info($"TryResolve() '{gameObject.name}' — asked '{buyer.Id}' to pay for {seed.Stall} '{cropId}'");
+            return true;
+        }
 
-            if (balance.GetBalance() < sold.buyPrice)
+        // ── Payment ───────────────────────────────────────────────────────────────
+
+        private readonly Dictionary<uint, (Seed seed, string buyerId)> _awaitingPayment = new Dictionary<uint, (Seed, string)>();
+
+        /// <summary>Only the buyer's client acts: it asks the database to take the price, and tells the master how that went.</summary>
+        private void OnPayRequested(byte[] data)
+        {
+            var reader = new BytesReader(data);
+            uint seedId = (uint)reader.NextInt();
+            string buyerId = reader.NextAutoString();
+            string cropId = reader.NextAutoString();
+            if (buyerId != PlayerManager.LocalPlayerId) return;
+
+            Persistence.PersistenceBridge.Buy(cropId, (paid, why) =>
             {
-                Logger.Info($"TryResolve() '{gameObject.name}' — '{buyerId}' cannot afford {sold.seedId} ({balance.GetBalance()} < {sold.buyPrice})");
-                Refuse(seed, "cannot be afforded");
-                return true;
+                if (!paid && why == "cannot afford") Notifications.Notifier.Push("Not enough Thatch");
+                if (!_bridge.CanSend) return;
+                if (paid)
+                {
+                    var answer = new BytesWriter(BytesWriter.IntSize);
+                    answer.AddInt((int)seedId);
+                    _bridge.SendToAll(PAID_ID, answer.Data);
+                    return;
+                }
+                string reason = why ?? "refused";
+                var refusal = new BytesWriter(BytesWriter.IntSize + sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(reason));
+                refusal.AddInt((int)seedId);
+                refusal.AddAutoString(reason);
+                _bridge.SendToAll(UNPAID_ID, refusal.Data);
+            });
+        }
+
+        /// <summary>The buyer has paid: the sale completes as it always has.</summary>
+        private void OnPaid(byte[] data)
+        {
+            if (!PlayerManager.IsMaster) return;
+            uint seedId = (uint)new BytesReader(data).NextInt();
+            if (!_awaitingPayment.TryGetValue(seedId, out var awaited))
+            {
+                Logger.Warn($"OnPaid() '{gameObject.name}' — seed {seedId} was paid for but this master was not waiting on it; see thatch_log to refund");
+                return;
+            }
+            _awaitingPayment.Remove(seedId);
+
+            Seed seed = awaited.seed;
+            if (seed == null || seed.IsBought || !seed.InShop)
+            {
+                Logger.Warn($"OnPaid() '{gameObject.name}' — '{awaited.buyerId}' paid for seed {seedId}, which is no longer in the shop; see thatch_log to refund");
+                return;
             }
 
             StallId stall = seed.Stall;
-            seed.Purchase(buyerId);
-            EconomyManager.Instance.RemoveBalance(buyerId, sold.buyPrice);
+            string cropId = seed.seedDefinition == null ? "?" : seed.seedDefinition.seedId;
+            seed.Purchase(awaited.buyerId);
             if (_pinned.Contains(stall))
-                Logger.Info($"TryResolve() '{gameObject.name}' — sold {stall} '{sold.seedId}' to '{buyerId}'; pinned, restocks now");
+                Logger.Info($"OnPaid() '{gameObject.name}' — sold {stall} '{cropId}' to '{awaited.buyerId}'; pinned, restocks now");
             else
             {
                 MarkTaken(stall);
-                Logger.Info($"TryResolve() '{gameObject.name}' — sold {stall} '{sold.seedId}' to '{buyerId}'; sold out until the next cycle");
+                Logger.Info($"OnPaid() '{gameObject.name}' — sold {stall} '{cropId}' to '{awaited.buyerId}'; sold out until the next cycle");
             }
             SendEmptied(stall, seed.NetworkId);   // after the sold-out mark, so the stall hears it is sold out before it hears it is empty
-            return true;
+        }
+
+        /// <summary>The database refused the payment: the seed goes back.</summary>
+        private void OnUnpaid(byte[] data)
+        {
+            if (!PlayerManager.IsMaster) return;
+            var reader = new BytesReader(data);
+            uint seedId = (uint)reader.NextInt();
+            string reason = reader.NextAutoString();
+            if (!_awaitingPayment.TryGetValue(seedId, out var awaited)) return;
+            _awaitingPayment.Remove(seedId);
+            if (awaited.seed != null) Refuse(awaited.seed, $"was not paid for: {reason}");
+        }
+
+        private IEnumerator PaymentTimeout(uint seedId)
+        {
+            yield return new WaitForSeconds(PAYMENT_TIMEOUT_SECONDS);
+            if (!_awaitingPayment.TryGetValue(seedId, out var awaited)) yield break;
+            _awaitingPayment.Remove(seedId);
+            if (awaited.seed != null) Refuse(awaited.seed, $"had no answer from the buyer's database within {PAYMENT_TIMEOUT_SECONDS} s");
         }
 
         /// <summary>Puts a seed back into shop state on every client; each stall recalls its own stock.</summary>

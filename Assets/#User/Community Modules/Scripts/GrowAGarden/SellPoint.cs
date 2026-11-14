@@ -170,6 +170,15 @@ namespace Vulps.GrowAGarden
                     _offered.Remove(ReadId(data));
                     ApplySaleAccepted(data);
                     break;
+                case SellMessageType.PayRequest:
+                    OnPayRequested(data);
+                    break;
+                case SellMessageType.Paid:
+                    OnPaid(ReadId(data));
+                    break;
+                case SellMessageType.Unpaid:
+                    OnUnpaid(data);
+                    break;
                 default:
                     Logger.Warn($"OnMessageToAll() '{gameObject.name}' — unknown message id={id}");
                     break;
@@ -228,15 +237,6 @@ namespace Vulps.GrowAGarden
                 return;
             }
 
-            PlayerBalance seller = EconomyManager.Instance == null
-                ? null
-                : EconomyManager.Instance.GetPlayer(sellerId);
-            if (seller == null)
-            {
-                Reject(sellable, $"names a seller this client does not know ('{sellerId}')");
-                return;
-            }
-
             _selling.Add(sellable);
             Announce(SellMessageType.SalePending, sellable);
             sellable.SetPending(true);
@@ -273,16 +273,95 @@ namespace Vulps.GrowAGarden
                 yield break;
             }
 
-            EconomyManager.Instance.AddBalance(sellerId, value);
+            string crop = sellable.TryGetComponent(out Crops.Produce produce) && produce.seedDefinition != null ? produce.seedDefinition.seedId : null;
+            if (crop == null)
+            {
+                Reject(sellable, "is not a crop, and the database prices only crops");
+                yield break;
+            }
+
+            // The database decides the money: the seller's client collects, then tells the shop.
+            uint itemId = NetworkIdOf(sellable);
+            _awaitingPayment[itemId] = (sellable, sellerId, value);
+            var writer = new BytesWriter(BytesWriter.IntSize * 2 + sizeof(short) * 2
+                + System.Text.Encoding.UTF8.GetByteCount(sellerId) + System.Text.Encoding.UTF8.GetByteCount(crop));
+            writer.AddInt((int)itemId);
+            writer.AddAutoString(sellerId);
+            writer.AddAutoString(crop);
+            writer.AddInt(value);
+            _networkBridge.SendToAll((byte)SellMessageType.PayRequest, writer.Data);
+            Logger.Info($"TakeOwnershipAndComplete() '{gameObject.name}' — asked '{sellerId}' to collect {value} for '{sellable.name}'");
+
+            yield return new WaitForSeconds(PAYMENT_TIMEOUT_SECONDS);
+            if (_awaitingPayment.Remove(itemId))
+                Reject(sellable, $"had no answer from the seller's database within {PAYMENT_TIMEOUT_SECONDS} s");
+        }
+
+        // ── Payment ───────────────────────────────────────────────────────────────
+
+        private const float PAYMENT_TIMEOUT_SECONDS = 5f;
+
+        private readonly System.Collections.Generic.Dictionary<uint, (SellableEntity sellable, string sellerId, int value)> _awaitingPayment =
+            new System.Collections.Generic.Dictionary<uint, (SellableEntity, string, int)>();
+
+        /// <summary>Only the seller's client acts: it asks the database to pay it, and tells the shop how that went.</summary>
+        private void OnPayRequested(byte[] data)
+        {
+            var reader = new BytesReader(data);
+            uint itemId = (uint)reader.NextInt();
+            string sellerId = reader.NextAutoString();
+            string crop = reader.NextAutoString();
+            int value = reader.NextInt();
+            if (sellerId != PlayerManager.LocalPlayerId) return;
+
+            Persistence.PersistenceBridge.Sell(crop, value, (paid, why) =>
+            {
+                if (_networkBridge == null || !_networkBridge.CanSend) return;
+                if (paid)
+                {
+                    var answer = new BytesWriter(BytesWriter.IntSize);
+                    answer.AddInt((int)itemId);
+                    _networkBridge.SendToAll((byte)SellMessageType.Paid, answer.Data);
+                    return;
+                }
+                string reason = why ?? "refused";
+                var refusal = new BytesWriter(BytesWriter.IntSize + sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(reason));
+                refusal.AddInt((int)itemId);
+                refusal.AddAutoString(reason);
+                _networkBridge.SendToAll((byte)SellMessageType.Unpaid, refusal.Data);
+            });
+        }
+
+        /// <summary>The seller has been paid: the sale completes as it always has.</summary>
+        private void OnPaid(uint itemId)
+        {
+            if (!PlayerManager.IsMaster) return;
+            if (!_awaitingPayment.TryGetValue(itemId, out var awaited))
+            {
+                Logger.Warn($"OnPaid() '{gameObject.name}' — item {itemId} was paid for but this shop was not waiting on it; see thatch_log");
+                return;
+            }
+            _awaitingPayment.Remove(itemId);
 
             // Announced rather than simply despawned, because what a sale *does* to a thing is the
             // thing's own business — a crop disappears, something else might be kept.
             // Every client runs Sell(), which raises the object's Sold event locally before it ends
             // itself; only its owner, which is now the shop, can actually despawn it.
-            Logger.Info($"TakeOwnershipAndComplete() '{gameObject.name}' — sold '{sellable.name}' for {value} to '{sellerId}'");
-            AnnounceSale(sellable, sellerId, value);
+            Logger.Info($"OnPaid() '{gameObject.name}' — sold '{awaited.sellable.name}' for {awaited.value} to '{awaited.sellerId}'");
+            AnnounceSale(awaited.sellable, awaited.sellerId, awaited.value);
+            _selling.Remove(awaited.sellable);
+        }
 
-            _selling.Remove(sellable);
+        /// <summary>The database refused to pay: the item goes back.</summary>
+        private void OnUnpaid(byte[] data)
+        {
+            if (!PlayerManager.IsMaster) return;
+            var reader = new BytesReader(data);
+            uint itemId = (uint)reader.NextInt();
+            string reason = reader.NextAutoString();
+            if (!_awaitingPayment.TryGetValue(itemId, out var awaited)) return;
+            _awaitingPayment.Remove(itemId);
+            if (awaited.sellable != null) Reject(awaited.sellable, $"was not paid for: {reason}");
         }
 
         /// <summary>Hands it back: the shop is not taking it, so it must reappear. Touches only this item's sale.</summary>
@@ -385,7 +464,10 @@ namespace Vulps.GrowAGarden
             SellRequest = 0,    // seller -> shop: item NetworkId + seller id
             SalePending = 1,    // shop -> all: item NetworkId
             SaleRejected = 2,   // shop -> all: item NetworkId
-            SaleAccepted = 3    // shop -> all: item NetworkId
+            SaleAccepted = 3,   // shop -> all: item NetworkId
+            PayRequest = 4,     // shop -> seller: item NetworkId, seller id, crop id, value
+            Paid = 5,           // seller -> shop: item NetworkId
+            Unpaid = 6          // seller -> shop: item NetworkId, the database's reason
         }
     }
 }

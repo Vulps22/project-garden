@@ -4,11 +4,9 @@ namespace Vulps.GrowAGarden.Economy
     {
         private readonly string _id;
         private readonly string _name;
-        private int _balance;
+        private readonly int _balance;
 
-        /// <summary>
-        /// Reconstructs a PlayerBalance from sync data. Used by all clients on balance broadcast receive.
-        /// </summary>
+        /// <summary>A player's balance as the database has it.</summary>
         /// <param name="id">The player's platform ID.</param>
         /// <param name="name">The player's display name.</param>
         /// <param name="balance">The current Thatch balance.</param>
@@ -27,23 +25,5 @@ namespace Vulps.GrowAGarden.Economy
 
         /// <summary>Returns the player's current Thatch balance.</summary>
         public int GetBalance() => _balance;
-
-        /// <summary>
-        /// Adds Thatch to the player's balance. Master client only.
-        /// </summary>
-        /// <param name="amount">The amount of Thatch to add.</param>
-        public void AddBalance(int amount)
-        {
-            _balance += amount;
-        }
-
-        /// <summary>
-        /// Deducts Thatch from the player's balance. Master client only.
-        /// </summary>
-        /// <param name="amount">The amount of Thatch to deduct.</param>
-        public void RemoveBalance(int amount)
-        {
-            _balance -= amount;
-        }
     }
 }

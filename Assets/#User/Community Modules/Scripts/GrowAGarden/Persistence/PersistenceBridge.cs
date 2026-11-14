@@ -1,3 +1,4 @@
+using Fusion;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -14,8 +15,10 @@ namespace Vulps.GrowAGarden.Persistence
     {
         private const string MY_PLAYER = "my_player";
         private const string CONFIG = "config";
+        private const string ROOM_PLAYERS = "room_players";
 
-        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}" };
+        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}" };
+        private static readonly List<(string somniumId, string name, long thatch)> _roomPlayers = new List<(string, string, long)>();
 
         private static SpaceTimeDbClient _client;
         private static string _joinedAs;
@@ -25,6 +28,36 @@ namespace Vulps.GrowAGarden.Persistence
 
         /// <summary>This player's row arrived or changed.</summary>
         public static event Action LocalPlayerChanged;
+
+        /// <summary>Everyone connected in this room, this player included: Somnium id, name, Thatch.</summary>
+        public static IReadOnlyList<(string somniumId, string name, long thatch)> RoomPlayers => _roomPlayers;
+
+        /// <summary>Someone in this room joined, left, or their Thatch changed.</summary>
+        public static event Action RoomPlayersChanged;
+
+        /// <summary>The Photon room this client is in, or empty before Fusion has one.</summary>
+        public static string Room
+        {
+            get
+            {
+                SessionInfo session = SceneNetworking.NetworkRunnerRef == null ? null : SceneNetworking.NetworkRunnerRef.SessionInfo;
+                return session != null && session.IsValid ? session.Name : string.Empty;
+            }
+        }
+
+        /// <summary>Pays for a seed at the database's price. done: whether it was paid, and the database's reason if not.</summary>
+        public static void Buy(string seedId, Action<bool, string> done)
+        {
+            if (_client == null) { done?.Invoke(false, "not connected"); return; }
+            _client.Call("buy", done, seedId, Room);
+        }
+
+        /// <summary>Collects a sale's value. done: whether it was paid, and the database's reason if not.</summary>
+        public static void Sell(string seedId, int value, Action<bool, string> done)
+        {
+            if (_client == null) { done?.Invoke(false, "not connected"); return; }
+            _client.Call("sell", done, seedId, (long)value, Room);
+        }
 
         /// <summary>Connected, with the identity known and every subscribed table's first rows in.</summary>
         public static bool IsConnected => _client != null && _client.IsReady;
@@ -75,6 +108,8 @@ namespace Vulps.GrowAGarden.Persistence
             client.Subscribe(_queries);
             PlayerManager.LocalPlayerJoined -= OnLocalPlayerJoined;
             PlayerManager.LocalPlayerJoined += OnLocalPlayerJoined;
+            WorldBridge.NetworkReady -= Join;
+            WorldBridge.NetworkReady += Join;
             client.Ready += OnReady;
             client.Lost += OnLost;
             client.TableChanged += OnTableChanged;
@@ -89,6 +124,7 @@ namespace Vulps.GrowAGarden.Persistence
             client.TableChanged -= OnTableChanged;
             client.ReducerFailed -= OnReducerFailed;
             PlayerManager.LocalPlayerJoined -= OnLocalPlayerJoined;
+            WorldBridge.NetworkReady -= Join;
             _client = null;
             _joinedAs = null;
         }
@@ -98,6 +134,7 @@ namespace Vulps.GrowAGarden.Persistence
             _joinedAs = null;
             Join();
             ReadLocalPlayer();
+            ReadRoomPlayers();
             PersistenceConnected?.Invoke();
         }
 
@@ -109,20 +146,30 @@ namespace Vulps.GrowAGarden.Persistence
 
         private static void OnLocalPlayerJoined(string id, string name) => Join();
 
-        /// <summary>Tells the database which Somnium player this connection is, once both are known.</summary>
+        /// <summary>Tells the database which Somnium player this connection is and which room it is in; again when the room becomes known.</summary>
         private static void Join()
         {
             PlayerIdentity player = PlayerManager.GetLocalPlayer();
-            if (!IsConnected || !player.Exists || _joinedAs == player.Id) return;
-            if (Call("join", player.Id, player.Name) == 0) return;
-            _joinedAs = player.Id;
-            Logger.Info($"Join() 'PersistenceBridge' — joining as '{player.Name}' ({player.Id})");
+            string room = Room;
+            string joinedAs = player.Id + "|" + room;
+            if (!IsConnected || !player.Exists || _joinedAs == joinedAs) return;
+            if (Call("join", player.Id, player.Name, room) == 0) return;
+            _joinedAs = joinedAs;
+            Logger.Info($"Join() 'PersistenceBridge' — joining as '{player.Name}' ({player.Id}), room '{room}'");
         }
 
         private static void OnTableChanged(string table)
         {
             if (table == MY_PLAYER) ReadLocalPlayer();
+            else if (table == ROOM_PLAYERS) ReadRoomPlayers();
             TableChanged?.Invoke(table);
+        }
+
+        private static void ReadRoomPlayers()
+        {
+            _roomPlayers.Clear();
+            foreach (JArray row in Rows(ROOM_PLAYERS)) _roomPlayers.Add(((string)row[0], (string)row[1], (long)row[2]));
+            RoomPlayersChanged?.Invoke();
         }
 
         private static void ReadLocalPlayer()

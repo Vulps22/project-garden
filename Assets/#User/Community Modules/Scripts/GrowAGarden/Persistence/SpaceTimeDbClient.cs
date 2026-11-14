@@ -60,7 +60,7 @@ namespace Vulps.GrowAGarden.Persistence
         private readonly object _inboxLock = new object();
         private readonly Queue<Inbound> _inbox = new Queue<Inbound>();
         private readonly Dictionary<string, Dictionary<string, JArray>> _tables = new Dictionary<string, Dictionary<string, JArray>>();
-        private readonly Dictionary<uint, (string reducer, float sentAt)> _pending = new Dictionary<uint, (string, float)>();
+        private readonly Dictionary<uint, (string reducer, float sentAt, Action<bool, string> done)> _pending = new Dictionary<uint, (string, float, Action<bool, string>)>();
         private readonly List<string> _queries = new List<string>();
 
         private WebSocket _socket;
@@ -139,16 +139,20 @@ namespace Vulps.GrowAGarden.Persistence
             _tables.TryGetValue(table, out Dictionary<string, JArray> rows) ? rows.Values : (IReadOnlyCollection<JArray>)Array.Empty<JArray>();
 
         /// <summary>Calls a reducer by its snake_case name. Returns the request id, or 0 when not connected.</summary>
-        public uint Call(string reducer, params object[] args)
+        public uint Call(string reducer, params object[] args) => Call(reducer, null, args);
+
+        /// <summary>Calls a reducer and reports how it ended: committed, or refused with the database's reason.</summary>
+        public uint Call(string reducer, Action<bool, string> done, params object[] args)
         {
             if (!IsReady || _socket == null)
             {
                 Logger.Warn($"Call() '{gameObject.name}' — '{reducer}' not sent: not connected");
+                done?.Invoke(false, "not connected");
                 return 0;
             }
 
             uint id = _nextRequestId++;
-            _pending[id] = (reducer, Time.realtimeSinceStartup);
+            _pending[id] = (reducer, Time.realtimeSinceStartup, done);
             Send(new JObject
             {
                 ["CallReducer"] = new JObject
@@ -312,21 +316,22 @@ namespace Vulps.GrowAGarden.Persistence
             JToken call = body["reducer_call"];
             string reducer = (string)call?["reducer_name"];
             uint requestId = (uint?)call?["request_id"] ?? 0;
-            string elapsed = _pending.TryGetValue(requestId, out var sent) && sent.reducer == reducer
-                ? $"{(Time.realtimeSinceStartup - sent.sentAt) * 1000f:0} ms"
-                : "not ours";
-            _pending.Remove(requestId);
+            bool ours = _pending.TryGetValue(requestId, out var sent) && sent.reducer == reducer;
+            string elapsed = ours ? $"{(Time.realtimeSinceStartup - sent.sentAt) * 1000f:0} ms" : "not ours";
+            if (ours) _pending.Remove(requestId);
 
             JToken status = body["status"];
             if (status?["Committed"] is JToken committed)
             {
                 Logger.Info($"OnTransactionUpdate() '{gameObject.name}' — '{reducer}' #{requestId} committed, round trip {elapsed}");
                 ApplyDatabaseUpdate(committed);
+                if (ours) sent.done?.Invoke(true, null);
                 return;
             }
 
             string error = (string)status?["Failed"] ?? status?.ToString(Formatting.None);
             Logger.Warn($"OnTransactionUpdate() '{gameObject.name}' — '{reducer}' #{requestId} failed after {elapsed}: {error}");
+            if (ours) sent.done?.Invoke(false, error);
             ReducerFailed?.Invoke(reducer, requestId, error);
         }
 
@@ -365,9 +370,12 @@ namespace Vulps.GrowAGarden.Persistence
 
         private void SetLost(bool raise)
         {
+            var unanswered = new List<Action<bool, string>>();
+            foreach (var call in _pending.Values) if (call.done != null) unanswered.Add(call.done);
+            _pending.Clear();
+            foreach (Action<bool, string> done in unanswered) done(false, "connection lost");
             if (!IsReady) return;
             IsReady = false;
-            _pending.Clear();
             if (raise) Lost?.Invoke();
         }
 
