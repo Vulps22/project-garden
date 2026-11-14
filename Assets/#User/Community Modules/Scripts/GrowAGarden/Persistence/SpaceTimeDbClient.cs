@@ -35,7 +35,7 @@ namespace Vulps.GrowAGarden.Persistence
         [Tooltip("Seconds a connection attempt may take before it counts as failed.")]
         [SerializeField] private float _connectTimeoutSeconds = 15f;
 
-        private enum InboundKind { Opened, Message, Error, Closed }
+        private enum InboundKind { Opened, Message, Error, Closed, Sent }
 
         private readonly struct Inbound
         {
@@ -178,6 +178,8 @@ namespace Vulps.GrowAGarden.Persistence
             socket.OnError += (_, e) => Enqueue(socket, InboundKind.Error, e.Message);
             socket.OnClose += (_, e) => Enqueue(socket, InboundKind.Closed, $"code {e.Code}, clean {e.WasClean}, '{e.Reason}'");
             _socket = socket;
+            _outbox.Clear();
+            _sending = false;
             Identity = null;
             _giveUpAt = Time.unscaledTime + _connectTimeoutSeconds;
 
@@ -201,13 +203,22 @@ namespace Vulps.GrowAGarden.Persistence
             lock (_inboxLock) _inbox.Enqueue(new Inbound(socket, kind, text));
         }
 
+        // One send at a time: websocket-sharp's SendAsync runs each on its own thread, and overlapping sends interleave their frames.
+        private readonly Queue<string> _outbox = new Queue<string>();
+        private bool _sending;
+
         private void Send(JObject message)
         {
+            _outbox.Enqueue(message.ToString(Formatting.None));
+            PumpOutbox();
+        }
+
+        private void PumpOutbox()
+        {
+            if (_sending || _socket == null || _outbox.Count == 0) return;
+            _sending = true;
             WebSocket socket = _socket;
-            socket.SendAsync(message.ToString(Formatting.None), sent =>
-            {
-                if (!sent) Enqueue(socket, InboundKind.Error, "a message was not sent");
-            });
+            socket.SendAsync(_outbox.Dequeue(), sent => Enqueue(socket, InboundKind.Sent, sent ? null : "a message was not sent"));
         }
 
         private void SendSubscribe()
@@ -236,6 +247,11 @@ namespace Vulps.GrowAGarden.Persistence
                     break;
                 case InboundKind.Error:
                     Logger.Warn($"Handle() '{gameObject.name}' — socket error: {inbound.Text}");
+                    break;
+                case InboundKind.Sent:
+                    _sending = false;
+                    if (inbound.Text != null) Logger.Warn($"Handle() '{gameObject.name}' — socket error: {inbound.Text}");
+                    PumpOutbox();
                     break;
                 case InboundKind.Closed:
                     Drop($"socket closed ({inbound.Text})");
