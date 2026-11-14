@@ -24,7 +24,7 @@ namespace Vulps.GrowAGarden.Interaction
             if (_seed == null) _zone.enabled = false;
         }
 
-        /// <summary>The stall's stock changed: listen only while it is a seed with something to say.</summary>
+        /// <summary>The buy point's stock changed: listen only while it is a seed with something to say.</summary>
         public void Show(SeedDefinition seed)
         {
             _seed = seed != null && seed.approachVoice != null ? seed : null;

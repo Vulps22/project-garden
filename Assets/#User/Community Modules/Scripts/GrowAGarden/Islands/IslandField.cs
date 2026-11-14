@@ -26,7 +26,7 @@ namespace Vulps.GrowAGarden.Islands
         [Tooltip("No island's footprint reaches inside this radius of any Garden in the scene.")]
         [SerializeField] private float _gardenClearRadius = 110f;
 
-        [Tooltip("The buy point the seed puts on an island's chosen stall sockets.")]
+        [Tooltip("The buy point the seed puts on an island's chosen buy point sockets.")]
         [SerializeField] private BuyPoint _buyPoint;
 
         [Tooltip("Cells within this distance of the player are loaded, on top of every island touching the player's sector.")]
@@ -156,7 +156,7 @@ namespace Vulps.GrowAGarden.Islands
                 if (p.Prefab == null) { _placed[cell] = null; continue; }
                 SpawnableIsland island = Instantiate(p.Prefab, p.Position + origin, p.Rotation, transform);
                 island.PlacedIn(cell);
-                island.OpenStalls(Mix(Hash(WorldSeed.Seed, cell.x, cell.y) ^ 0xBu), _buyPoint);
+                island.OpenBuyPoints(Mix(Hash(WorldSeed.Seed, cell.x, cell.y) ^ 0xBu), _buyPoint);
                 _placed[cell] = island.gameObject;
             }
 
@@ -315,6 +315,15 @@ namespace Vulps.GrowAGarden.Islands
             foreach (Garden garden in Garden.All)
                 if (garden != null && Garden.FlatSqr(garden.transform.position, world) < reach * reach) return true;
             return false;
+        }
+
+        /// <summary>The island cell a world point is in, once the field exists.</summary>
+        public static bool TryCellAt(Vector3 world, out Vector2Int cell)
+        {
+            cell = default;
+            if (_instance == null) return false;
+            cell = _instance.CellOf(world - _instance.transform.position);
+            return true;
         }
 
         private Vector2Int CellOf(Vector3 local) =>

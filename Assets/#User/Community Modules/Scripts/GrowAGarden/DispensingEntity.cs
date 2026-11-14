@@ -12,9 +12,9 @@ namespace Vulps.GrowAGarden
     /// part of WorldManager's stock cycle. The Socket beneath it holds the stock and knows none of
     /// that.
     ///
-    /// The master spawns and decides here directly, unlike a stall, because a dispenser stands in
+    /// The master spawns and decides here directly, unlike a buy point, because a dispenser stands in
     /// the scene and every master has it loaded. The holder-requests/master-decides shape, the
-    /// restock-retry loop and the "shoved out with nobody holding it" guard are the stall's, minus
+    /// restock-retry loop and the "shoved out with nobody holding it" guard are the buy point's, minus
     /// the money and the catalogue.
     /// </summary>
     public class DispensingEntity : MonoBehaviour

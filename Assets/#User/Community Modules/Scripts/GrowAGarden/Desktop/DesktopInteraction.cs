@@ -264,7 +264,7 @@ namespace Vulps.GrowAGarden.Desktop
             Put(hand, at, item => Release(hand, item));
         }
 
-        /// <summary>Buys a stall's seed first, and takes it into a hand only once it is ours.</summary>
+        /// <summary>Buys a buy point's seed first, and takes it into a hand only once it is ours.</summary>
         private void Buy(Seed seed, XRGrabInteractable grab, Transform head)
         {
             if (HeldIn(0) != null && HeldIn(1) != null) { Notifier.Push("Your hands are full"); return; }

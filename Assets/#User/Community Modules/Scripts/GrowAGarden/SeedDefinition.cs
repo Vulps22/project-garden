@@ -15,7 +15,7 @@ namespace Vulps.GrowAGarden
         public string seedId;
         public string displayName;
 
-        [Tooltip("One line under the name on the stall sign: what makes this crop worth buying.")]
+        [Tooltip("One line under the name on the buy point sign: what makes this crop worth buying.")]
         public string tagline;
 
         [Tooltip("A sentence or two for the crop's Almanac page: what it is and what it does. Set in Init().")]
@@ -38,7 +38,7 @@ namespace Vulps.GrowAGarden
                  "Init() with the rest of the balance, not in the Inspector.")]
         public float spawnWeight = 1f;
 
-        [Tooltip("Whether stalls may stock this crop at all. From the database.")]
+        [Tooltip("Whether buy points may stock this crop at all. From the database.")]
         public bool isPublic;
 
         [Header("Economy")]
@@ -60,7 +60,7 @@ namespace Vulps.GrowAGarden
         [Tooltip("For a buffing seed: how many times bigger, and more profitable, a crop grown wholly under it is (docs/economy.md → Crop scale). Set in Init().")]
         public float buffMultiplier = 1f;
 
-        /// <summary>Whether a stall may stock this crop right now. A crop that can only exist once in the world says no while it does.</summary>
+        /// <summary>Whether a buy point may stock this crop right now. A crop that can only exist once in the world says no while it does.</summary>
         public virtual bool MayBeStocked => true;
 
         /// <summary>One fruit's profit: what it sells for less its share of the seed's price, never below 0.</summary>

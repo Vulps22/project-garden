@@ -6,7 +6,7 @@ namespace Vulps.GrowAGarden.Islands
 {
     /// <summary>
     /// One Garden island, on the GardenIsland prefab's root. Every Garden is the same: four Plots, a sell point, three
-    /// stalls, a scoreboard, a deed hut answering for its own four Plots, a screen and a dome. Gardens are placed in the
+    /// buy points, a scoreboard, a deed hut answering for its own four Plots, a screen and a dome. Gardens are placed in the
     /// scene, never spawned, grouped into towns for the layout (docs/towns.md); islands keep clear of them. Every client
     /// loads the same scene, so the list of Gardens is the same everywhere and nothing is sent.
     /// </summary>

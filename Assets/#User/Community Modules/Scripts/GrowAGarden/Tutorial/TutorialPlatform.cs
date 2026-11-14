@@ -67,7 +67,7 @@ namespace Vulps.GrowAGarden.Tutorial
         [SerializeField] private TMP_Text _namedDeedText;
         [Tooltip("The hut's fire, its light and its smoke: lit once the plot is claimed.")]
         [SerializeField] private GameObject[] _fire = new GameObject[0];
-        [Tooltip("The barrel's own labels, filled as StallDisplay fills them.")]
+        [Tooltip("The barrel's own labels, filled as BuyPointDisplay fills them.")]
         [SerializeField] private TMP_Text _barrelName;
         [SerializeField] private TMP_Text _barrelTagline;
         [SerializeField] private TMP_Text _barrelBuy;

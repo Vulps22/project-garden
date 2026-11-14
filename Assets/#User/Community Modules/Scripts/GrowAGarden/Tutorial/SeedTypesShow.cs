@@ -62,7 +62,7 @@ namespace Vulps.GrowAGarden.Tutorial
             }
         }
 
-        /// <summary>Copies of every buffing and upgrade seed in the stalls and the Developer Market, once.</summary>
+        /// <summary>Copies of every buffing and upgrade seed in the buy points and the Developer Market, once.</summary>
         private void Build()
         {
             if (_built) return;

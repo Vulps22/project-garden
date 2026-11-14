@@ -4,12 +4,12 @@ using UnityEngine;
 namespace Vulps.GrowAGarden.Show
 {
     /// <summary>
-    /// A stall dancing to the Garden's music, on the BuyPoint prefab: the barrel squashes on each kick like a speaker
-    /// cone and pumps with its own band, the crop's name lights up in the stall's colour, and a pool of that colour
-    /// glows on the ground beneath it. Colour and band come from where the stall stands, so every client agrees. Only
-    /// stalls in earshot of the screen move; the rest, out on the islands, stay still and dark. Local; nothing is sent.
+    /// A buy point dancing to the Garden's music, on the BuyPoint prefab: the barrel squashes on each kick like a speaker
+    /// cone and pumps with its own band, the crop's name lights up in the buy point's colour, and a pool of that colour
+    /// glows on the ground beneath it. Colour and band come from where the buy point stands, so every client agrees. Only
+    /// buy points in earshot of the screen move; the rest, out on the islands, stay still and dark. Local; nothing is sent.
     /// </summary>
-    public class StallGroove : MonoBehaviour
+    public class BuyPointGroove : MonoBehaviour
     {
         [Tooltip("What bounces: the barrel and its sign.")]
         [SerializeField] private Transform _body;
@@ -23,7 +23,7 @@ namespace Vulps.GrowAGarden.Show
         [Tooltip("Scale change on a kick: wider and shorter, a speaker cone's push.")]
         [SerializeField] private Vector3 _kickSquash = new Vector3(0.06f, -0.1f, 0.06f);
 
-        [Tooltip("Extra height at the top of the stall's band.")]
+        [Tooltip("Extra height at the top of the buy point's band.")]
         [SerializeField] private float _pump = 0.04f;
 
         private static readonly int COLOR = Shader.PropertyToID("_Color");
@@ -53,7 +53,7 @@ namespace Vulps.GrowAGarden.Show
 
         private void OnDestroy() => ArsBridge.ScreenChanged -= OnScreenChanged;
 
-        /// <summary>Earshot changes only when the screen listened to does: out of it, the stall rests and does not update at all.</summary>
+        /// <summary>Earshot changes only when the screen listened to does: out of it, the buy point rests and does not update at all.</summary>
         private void OnScreenChanged()
         {
             _near = ShowManager.InEarshot(transform.position);

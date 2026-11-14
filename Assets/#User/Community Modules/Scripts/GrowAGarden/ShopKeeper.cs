@@ -10,27 +10,35 @@ using Vulps.GrowAGarden.Persistence;
 namespace Vulps.GrowAGarden
 {
     /// <summary>
-    /// Every stall, keyed by <see cref="StallId"/>. The database's stall rows are the fact (docs/persistence.md): what each stall
+    /// Every buy point, keyed by <see cref="BuyPointId"/>. The database's buy point rows are the fact (docs/persistence.md): what each buy point
     /// stocks, whether it has sold this cycle, and which spawned seed is its stock. Every client mirrors the rows; the master
     /// spawns the seed a row names and tells the database its network id. The purchase is asked here and paid for in the
     /// database. See docs/shop.md.
     /// </summary>
     public class ShopKeeper : MonoBehaviour
     {
-        private const string STALLS = "my_stalls";
+        private const string BUY_POINTS = "my_buy_points";
         private const string INSTANCE = "my_instance";
-        private const byte PAY_REQUEST_ID = 24;   // master -> buyer: seed id, buyer id, crop id, stall id
+        private const byte PAY_REQUEST_ID = 24;   // master -> buyer: seed id, buyer id, crop id, buy point id
         private const byte PAID_ID = 25;          // buyer -> master: seed id
         private const byte UNPAID_ID = 26;        // buyer -> master: seed id, the database's reason
 
         /// <summary>How long the master waits for the buyer's database to answer before putting the seed back.</summary>
         private const float PAYMENT_TIMEOUT_SECONDS = 5f;
 
+        /// <summary>A buy point's seed is spawned once a player is this close to it, in metres.</summary>
+        private const float SPAWN_RADIUS = 30f;
+
+        /// <summary>An unsold seed with no player this close, in metres, for DESPAWN_SECONDS goes until someone approaches again.</summary>
+        private const float DESPAWN_RADIUS = 45f;
+        private const float DESPAWN_SECONDS = 10f;
+        private const float NEAR_CHECK_SECONDS = 0.5f;
+
         [Tooltip("SceneManager's messenger. Message ids 24-26 on it; WorldSeed uses 1, SectorManager 2; 0, 3-6, 11, 16-19, 22 and 23 are retired.")]
         [SerializeField] private NetworkMessenger _bridge;
 
-        /// <summary>One stall's database row, by the module's column order.</summary>
-        private readonly struct StallRow
+        /// <summary>One buy point's database row, by the module's column order.</summary>
+        private readonly struct BuyPointRow
         {
             public readonly string SeedId;
             public readonly bool Sold;
@@ -39,7 +47,7 @@ namespace Vulps.GrowAGarden
             public readonly Vector3 Position;
             public readonly Quaternion Rotation;
 
-            public StallRow(JArray row)
+            public BuyPointRow(JArray row)
             {
                 SeedId = (string)row[3];
                 Sold = (bool)row[4];
@@ -51,48 +59,48 @@ namespace Vulps.GrowAGarden
         }
 
         private static ShopKeeper _instance;
-        private static readonly Dictionary<StallId, StallRow> _rows = new Dictionary<StallId, StallRow>();
-        private static readonly Dictionary<StallId, uint> _stock = new Dictionary<StallId, uint>();   // stall → its seed's network id
-        private static readonly Dictionary<uint, StallId> _stallOf = new Dictionary<uint, StallId>();
-        private static readonly Dictionary<StallId, string> _stockItem = new Dictionary<StallId, string>();   // what kind each stall's stock is
-        private static readonly HashSet<StallId> _taken = new HashSet<StallId>();
-        private static readonly Dictionary<StallId, Action> _watchers = new Dictionary<StallId, Action>();
-        private static readonly HashSet<StallId> _registering = new HashSet<StallId>();
-        private static readonly Dictionary<StallId, uint> _awaitingRow = new Dictionary<StallId, uint>();   // master: the net id a stocked/emptied call will leave the row with
+        private static readonly Dictionary<BuyPointId, BuyPointRow> _rows = new Dictionary<BuyPointId, BuyPointRow>();
+        private static readonly Dictionary<BuyPointId, uint> _stock = new Dictionary<BuyPointId, uint>();   // buy point → its seed's network id
+        private static readonly Dictionary<uint, BuyPointId> _buyPointOf = new Dictionary<uint, BuyPointId>();
+        private static readonly Dictionary<BuyPointId, string> _stockItem = new Dictionary<BuyPointId, string>();   // what kind each buy point's stock is
+        private static readonly HashSet<BuyPointId> _taken = new HashSet<BuyPointId>();
+        private static readonly Dictionary<BuyPointId, Action> _watchers = new Dictionary<BuyPointId, Action>();
+        private static readonly HashSet<BuyPointId> _registering = new HashSet<BuyPointId>();
+        private static readonly Dictionary<BuyPointId, uint> _awaitingRow = new Dictionary<BuyPointId, uint>();   // master: the net id a stocked/emptied call will leave the row with
         private static long _nextRestockMs;
 
-        /// <summary>Some stall's stock or sold-out mark changed. Every client.</summary>
+        /// <summary>Some buy point's stock or sold-out mark changed. Every client.</summary>
         public static event Action StockChanged;
 
         /// <summary>Seconds to this instance's next restock, or a negative number before the database has said.</summary>
         public static float SecondsToRestock =>
             _nextRestockMs <= 0 ? -1f : Mathf.Max(0f, (_nextRestockMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 1000f);
 
-        /// <summary>The seed stocking a stall, or null: none, or not spawned on this client yet.</summary>
-        public static Seed StockAt(StallId stall)
+        /// <summary>The seed stocking a buy point, or null: none, or not spawned on this client yet.</summary>
+        public static Seed StockAt(BuyPointId buyPoint)
         {
-            if (!_stock.TryGetValue(stall, out uint id)) return null;
+            if (!_stock.TryGetValue(buyPoint, out uint id)) return null;
             Seed seed = SeedById(id);
-            return seed != null && IsExpectedKind(stall, seed) ? seed : null;
+            return seed != null && IsExpectedKind(buyPoint, seed) ? seed : null;
         }
 
-        /// <summary>The kind the row says a stall's stock is ("seed.tomato"), or empty if unknown.</summary>
-        public static string ItemAt(StallId stall) => _stockItem.TryGetValue(stall, out string item) ? item : string.Empty;
+        /// <summary>The kind the row says a buy point's stock is ("seed.tomato"), or empty if unknown.</summary>
+        public static string ItemAt(BuyPointId buyPoint) => _stockItem.TryGetValue(buyPoint, out string item) ? item : string.Empty;
 
-        private static bool IsExpectedKind(StallId stall, Seed seed)
+        private static bool IsExpectedKind(BuyPointId buyPoint, Seed seed)
         {
-            string expected = ItemAt(stall);
+            string expected = ItemAt(buyPoint);
             return expected.Length == 0 || expected == seed.ItemId;
         }
 
         /// <summary>
-        /// Whether the rows have moved this seed's stall on to a different seed: it is left over (an old cycle's stock, or one
-        /// a master spawned and could not report). An empty stall is not enough, since a new seed can arrive before its row names it.
+        /// Whether the rows have moved this seed's buy point on to a different seed: it is left over (an old cycle's stock, or one
+        /// a master spawned and could not report). An empty buy point is not enough, since a new seed can arrive before its row names it.
         /// </summary>
         public static bool IsSuperseded(Seed seed)
         {
-            if (seed == null || !seed.HasStall || !HasTable) return false;
-            return _stock.TryGetValue(seed.Stall, out uint id) && id != seed.NetworkId;
+            if (seed == null || !seed.HasBuyPoint || !HasTable) return false;
+            return _stock.TryGetValue(seed.BuyPointId, out uint id) && id != seed.NetworkId;
         }
 
         private static Seed SeedById(uint id) =>
@@ -104,26 +112,30 @@ namespace Vulps.GrowAGarden
         // Every client: purchases asked for and not yet bought, so a new master can decide what the old one left open.
         private static readonly Dictionary<Seed, string> _asked = new Dictionary<Seed, string>();   // purchase requests, with their buyer
 
-        /// <summary>Whether a stall's row names a spawned seed, whether or not it has reached this client yet.</summary>
-        public static bool HasStock(StallId stall) => _stock.ContainsKey(stall);
+        /// <summary>Whether a buy point's row names a spawned seed, whether or not it has reached this client yet.</summary>
+        public static bool HasStock(BuyPointId buyPoint) => _stock.ContainsKey(buyPoint);
 
-        /// <summary>Whether the database has a row for this stall in this instance.</summary>
-        public static bool HasRow(StallId stall) => _rows.ContainsKey(stall);
+        /// <summary>The crop a buy point's row names, sold or not, or null without a row.</summary>
+        public static SeedDefinition CropAt(BuyPointId buyPoint) =>
+            _rows.TryGetValue(buyPoint, out BuyPointRow row) && row.SeedId.Length > 0 ? Definition(row.SeedId) : null;
 
-        /// <summary>The stall the rows name a seed as stocking, if any.</summary>
-        public static bool TryGetStall(uint seedId, out StallId stall) => _stallOf.TryGetValue(seedId, out stall);
+        /// <summary>Whether the database has a row for this buy point in this instance.</summary>
+        public static bool HasRow(BuyPointId buyPoint) => _rows.ContainsKey(buyPoint);
 
-        /// <summary>Whether this client has its instance's stall rows: connected, and joined with its room.</summary>
+        /// <summary>The buy point the rows name a seed as stocking, if any.</summary>
+        public static bool TryGetBuyPoint(uint seedId, out BuyPointId buyPoint) => _buyPointOf.TryGetValue(seedId, out buyPoint);
+
+        /// <summary>Whether this client has its instance's buy point rows: connected, and joined with its room.</summary>
         public static bool HasTable => PersistenceBridge.IsConnected && PersistenceBridge.InRoom;
 
-        /// <summary>Whether a stall has sold this cycle and will not restock until the next. Pinned stalls are never taken.</summary>
-        public static bool IsTaken(StallId stall) => _taken.Contains(stall);
+        /// <summary>Whether a buy point has sold this cycle and will not restock until the next. Pinned buy points are never taken.</summary>
+        public static bool IsTaken(BuyPointId buyPoint) => _taken.Contains(buyPoint);
 
-        /// <summary>Stalls this client knows of stocking a crop right now, unsold.</summary>
+        /// <summary>Buy points this client knows of stocking a crop right now, unsold.</summary>
         public static int Stocked(string seedId)
         {
             int count = 0;
-            foreach (KeyValuePair<StallId, uint> pair in _stock)
+            foreach (KeyValuePair<BuyPointId, uint> pair in _stock)
             {
                 if (_taken.Contains(pair.Key)) continue;
                 Seed seed = WorldManager.Find<Seed>(pair.Value);
@@ -132,44 +144,44 @@ namespace Vulps.GrowAGarden
             return count;
         }
 
-        /// <summary>A stall hears whenever its row changes. One listener per stall.</summary>
-        public static void Watch(StallId stall, Action changed) => _watchers[stall] = changed;
-        public static void Unwatch(StallId stall, Action changed)
+        /// <summary>A buy point hears whenever its row changes. One listener per buy point.</summary>
+        public static void Watch(BuyPointId buyPoint, Action changed) => _watchers[buyPoint] = changed;
+        public static void Unwatch(BuyPointId buyPoint, Action changed)
         {
-            if (_watchers.TryGetValue(stall, out Action current) && current == changed) _watchers.Remove(stall);
+            if (_watchers.TryGetValue(buyPoint, out Action current) && current == changed) _watchers.Remove(buyPoint);
         }
 
-        /// <summary>A stall this instance has no row for: the database rolls it (or pins it) and keeps its pose, so the master can stock it unloaded.</summary>
-        public static void RegisterStall(StallId stall, Vector3 position, Quaternion rotation, float rarityMultiplier, string pinnedSeedId)
+        /// <summary>A buy point this instance has no row for: the database rolls it (or pins it) and keeps its pose, so the master can stock it unloaded.</summary>
+        public static void RegisterBuyPoint(BuyPointId buyPoint, Vector3 position, Quaternion rotation, float rarityMultiplier, string pinnedSeedId)
         {
-            if (!HasTable || _rows.ContainsKey(stall) || !_registering.Add(stall)) return;
-            PersistenceBridge.Call("register_stall", (registered, why) =>
+            if (!HasTable || _rows.ContainsKey(buyPoint) || !_registering.Add(buyPoint)) return;
+            PersistenceBridge.Call("register_buy_point", (registered, why) =>
             {
-                _registering.Remove(stall);
-                if (!registered) Logger.Warn($"RegisterStall() 'ShopKeeper' — {stall} not registered: {why}");
-            }, stall.ToString(), pinnedSeedId ?? string.Empty, (double)rarityMultiplier,
+                _registering.Remove(buyPoint);
+                if (!registered) Logger.Warn($"RegisterBuyPoint() 'ShopKeeper' — {buyPoint} not registered: {why}");
+            }, buyPoint.ToString(), pinnedSeedId ?? string.Empty, (double)rarityMultiplier,
                (double)position.x, (double)position.y, (double)position.z,
                (double)rotation.x, (double)rotation.y, (double)rotation.z, (double)rotation.w);
         }
 
-        /// <summary>A seed spawned on this client: if a row already names it, it takes its stall now.</summary>
+        /// <summary>A seed spawned on this client: if a row already names it, it takes its buy point now.</summary>
         public static void OnSeedSpawned(Seed seed)
         {
             if (seed == null) return;
             _arrived[seed.NetworkId] = seed;
-            if (!_stallOf.TryGetValue(seed.NetworkId, out StallId stall)) return;
-            seed.ApplyStall(stall);
-            Raise(stall);
+            if (!_buyPointOf.TryGetValue(seed.NetworkId, out BuyPointId buyPoint)) return;
+            seed.ApplyBuyPoint(buyPoint);
+            Raise(buyPoint);
         }
 
-        /// <summary>A seed is going. If it was a stall's unsold stock, the master tells the database the stall is empty.</summary>
+        /// <summary>A seed is going. If it was a buy point's unsold stock, the master tells the database the buy point is empty.</summary>
         public static void OnSeedGone(Seed seed)
         {
             _asked.Remove(seed);
             if (seed != null && _arrived.TryGetValue(seed.NetworkId, out Seed known) && known == seed) _arrived.Remove(seed.NetworkId);
             if (_instance == null || seed == null || !PlayerManager.IsMaster || seed.IsBought) return;
-            if (!_stallOf.TryGetValue(seed.NetworkId, out StallId stall)) return;
-            Empty(stall, seed.NetworkId);
+            if (!_buyPointOf.TryGetValue(seed.NetworkId, out BuyPointId buyPoint)) return;
+            Empty(buyPoint, seed.NetworkId);
         }
 
         /// <summary>A buyer asked for this seed. Every client remembers the ask; the master decides it.</summary>
@@ -181,14 +193,14 @@ namespace Vulps.GrowAGarden
             if (_instance == null || !PlayerManager.IsMaster) return;
             if (IsSuperseded(seed))
             {
-                // Left over from an earlier stock: never sold; it ends itself once let go, and the stall already has its real stock.
-                _instance.Refuse(seed, $"is left over at {seed.Stall}, which holds {_stock[seed.Stall]} '{ItemAt(seed.Stall)}'");
+                // Left over from an earlier stock: never sold; it ends itself once let go, and the buy point already has its real stock.
+                _instance.Refuse(seed, $"is left over at {seed.BuyPointId}, which holds {_stock[seed.BuyPointId]} '{ItemAt(seed.BuyPointId)}'");
                 return;
             }
-            if (!seed.HasStall || !_stock.TryGetValue(seed.Stall, out uint id) || id != seed.NetworkId)
+            if (!seed.HasBuyPoint || !_stock.TryGetValue(seed.BuyPointId, out uint id) || id != seed.NetworkId)
             {
                 // Said out loud: a dropped request leaves the seed in the buyer's hand, unbought and unplantable.
-                _instance.Refuse(seed, $"is not its stall's stock (the stall holds {(seed.HasStall && _stock.TryGetValue(seed.Stall, out uint other) ? other.ToString() : "nothing")})");
+                _instance.Refuse(seed, $"is not its buy point's stock (the buy point holds {(seed.HasBuyPoint && _stock.TryGetValue(seed.BuyPointId, out uint other) ? other.ToString() : "nothing")})");
                 return;
             }
             _instance.Resolve(seed, buyerId);
@@ -204,7 +216,7 @@ namespace Vulps.GrowAGarden
             _trying.Clear();
             _refusals.Clear();
             _registering.Clear();
-            PersistenceBridge.Subscribe($"SELECT * FROM {STALLS}", $"SELECT * FROM {INSTANCE}");
+            PersistenceBridge.Subscribe($"SELECT * FROM {BUY_POINTS}", $"SELECT * FROM {INSTANCE}");
         }
 
         private void Start()
@@ -253,10 +265,10 @@ namespace Vulps.GrowAGarden
             }
         }
 
-        /// <summary>Tells one stall's listener, and anything showing totals, that the stall changed.</summary>
-        private static void Raise(StallId stall)
+        /// <summary>Tells one buy point's listener, and anything showing totals, that the buy point changed.</summary>
+        private static void Raise(BuyPointId buyPoint)
         {
-            if (_watchers.TryGetValue(stall, out Action changed)) changed?.Invoke();
+            if (_watchers.TryGetValue(buyPoint, out Action changed)) changed?.Invoke();
             StockChanged?.Invoke();
         }
 
@@ -270,7 +282,7 @@ namespace Vulps.GrowAGarden
 
         private void OnTableChanged(string table)
         {
-            if (table == STALLS) ApplyRows();
+            if (table == BUY_POINTS) ApplyRows();
             else if (table == INSTANCE) ReadInstance();
         }
 
@@ -285,35 +297,35 @@ namespace Vulps.GrowAGarden
         {
             _rows.Clear();
             _stock.Clear();
-            _stallOf.Clear();
+            _buyPointOf.Clear();
             _stockItem.Clear();
             _taken.Clear();
             _awaitingRow.Clear();
             _nextRestockMs = 0;
         }
 
-        /// <summary>Mirrors the instance's stall rows into the table every stall and seed reads, then the master stocks what is missing.</summary>
+        /// <summary>Mirrors the instance's buy point rows into the table every buy point and seed reads, then the master stocks what is missing.</summary>
         private void ApplyRows()
         {
             _rows.Clear();
             _stock.Clear();
-            _stallOf.Clear();
+            _buyPointOf.Clear();
             _stockItem.Clear();
             _taken.Clear();
             if (HasTable)
             {
-                foreach (JArray r in PersistenceBridge.Rows(STALLS))
+                foreach (JArray r in PersistenceBridge.Rows(BUY_POINTS))
                 {
-                    if (!StallId.TryParse((string)r[2], out StallId stall)) { Logger.Warn($"ApplyRows() 'ShopKeeper' — unreadable stall id '{r[2]}'"); continue; }
-                    StallRow row = new StallRow(r);
-                    _rows[stall] = row;
-                    if (row.Sold) _taken.Add(stall);
-                    if (_awaitingRow.TryGetValue(stall, out uint expected) && expected == row.SeedNetId) _awaitingRow.Remove(stall);
+                    if (!BuyPointId.TryParse((string)r[2], out BuyPointId buyPoint)) { Logger.Warn($"ApplyRows() 'ShopKeeper' — unreadable buy point id '{r[2]}'"); continue; }
+                    BuyPointRow row = new BuyPointRow(r);
+                    _rows[buyPoint] = row;
+                    if (row.Sold) _taken.Add(buyPoint);
+                    if (_awaitingRow.TryGetValue(buyPoint, out uint expected) && expected == row.SeedNetId) _awaitingRow.Remove(buyPoint);
                     if (row.SeedNetId == 0) continue;
-                    _stock[stall] = row.SeedNetId;
-                    _stallOf[row.SeedNetId] = stall;
-                    _stockItem[stall] = "seed." + row.SeedId;
-                    SeedById(row.SeedNetId)?.ApplyStall(stall);
+                    _stock[buyPoint] = row.SeedNetId;
+                    _buyPointOf[row.SeedNetId] = buyPoint;
+                    _stockItem[buyPoint] = "seed." + row.SeedId;
+                    SeedById(row.SeedNetId)?.ApplyBuyPoint(buyPoint);
                 }
             }
             foreach (Seed seed in new List<Seed>(_arrived.Values)) seed?.CheckSuperseded();
@@ -323,27 +335,82 @@ namespace Vulps.GrowAGarden
 
         // ── Stocking (master) ─────────────────────────────────────────────────────
 
-        /// <summary>The master spawns the crop each unsold row names and has no seed for, and reports the seed it got.</summary>
+        private readonly List<Vector3> _heads = new List<Vector3>();
+        private readonly Dictionary<BuyPointId, float> _unwatchedSince = new Dictionary<BuyPointId, float>();
+        private float _nextNearCheck;
+
+        private void Update()
+        {
+            if (Time.time < _nextNearCheck) return;
+            _nextNearCheck = Time.time + NEAR_CHECK_SECONDS;
+            if (!PlayerManager.IsMaster || !HasTable) return;
+            GatherHeads();
+            StockMissing();
+            DespawnUnwatched();
+        }
+
+        /// <summary>Where every player's head is, as the master sees them.</summary>
+        private void GatherHeads()
+        {
+            _heads.Clear();
+            PlayerManager.OtherPlayerHeads(_heads);
+            Transform local = PlayerManager.LocalPlayerHead;
+            if (local != null) _heads.Add(local.position);
+        }
+
+        private bool AnyoneWithin(Vector3 point, float radius)
+        {
+            float sqr = radius * radius;
+            foreach (Vector3 head in _heads)
+                if ((head - point).sqrMagnitude <= sqr) return true;
+            return false;
+        }
+
+        /// <summary>An unsold seed nobody has been near for a while goes; its row keeps the crop, so the same one comes back when someone approaches.</summary>
+        private void DespawnUnwatched()
+        {
+            foreach (KeyValuePair<BuyPointId, BuyPointRow> pair in _rows)
+            {
+                BuyPointId buyPoint = pair.Key;
+                BuyPointRow row = pair.Value;
+                Seed seed = row.SeedNetId == 0 || row.Sold ? null : SeedById(row.SeedNetId);
+                if (seed == null || seed.IsDiscarded || seed.IsHeld || seed.IsBought || !seed.InShop || AnyoneWithin(row.Position, DESPAWN_RADIUS))
+                {
+                    _unwatchedSince.Remove(buyPoint);
+                    continue;
+                }
+                if (!_unwatchedSince.TryGetValue(buyPoint, out float since)) { _unwatchedSince[buyPoint] = Time.time; continue; }
+                if (Time.time - since < DESPAWN_SECONDS) continue;
+                _unwatchedSince.Remove(buyPoint);
+                Logger.Info($"DespawnUnwatched() '{gameObject.name}' — nobody near {buyPoint}; its seed goes until someone approaches");
+                seed.RequestDiscard();
+            }
+        }
+
+        /// <summary>The master spawns the crop each unsold row names, once a player is near it, and reports the seed it got.</summary>
         private void StockMissing()
         {
             if (!PlayerManager.IsMaster || !HasTable || !WorldManager.CanSpawn || !CropCatalog.IsLoaded) return;
-            foreach (KeyValuePair<StallId, StallRow> pair in new List<KeyValuePair<StallId, StallRow>>(_rows))
+            GatherHeads();
+            foreach (KeyValuePair<BuyPointId, BuyPointRow> pair in new List<KeyValuePair<BuyPointId, BuyPointRow>>(_rows))
             {
-                StallId stall = pair.Key;
-                StallRow row = pair.Value;
-                if (row.Sold || row.SeedId.Length == 0 || _awaitingRow.ContainsKey(stall)) continue;
+                BuyPointId buyPoint = pair.Key;
+                BuyPointRow row = pair.Value;
+                if (row.Sold || row.SeedId.Length == 0 || _awaitingRow.ContainsKey(buyPoint)) continue;
 
                 if (row.SeedNetId != 0)
                 {
-                    // Its seed went with a closed shop or a master that left: the stall is empty, and stocks on the next update.
-                    if (SeedById(row.SeedNetId) == null) Empty(stall, row.SeedNetId);
+                    // Its seed went with a closed shop or a master that left: the buy point is empty, and stocks on the next update.
+                    if (SeedById(row.SeedNetId) == null) Empty(buyPoint, row.SeedNetId);
                     continue;
                 }
+
+                if (!AnyoneWithin(row.Position, SPAWN_RADIUS)) continue;
 
                 SeedDefinition definition = Definition(row.SeedId);
                 if (definition == null || !definition.IsLoaded || definition.seedPrefab == null || !definition.MayBeStocked) continue;
 
-                NetworkObject spawned = WorldManager.Spawn(definition.seedPrefab, row.Position, row.Rotation, $"StockMissing() '{gameObject.name}' {stall}");
+                NetworkObject spawned = WorldManager.Spawn(definition.seedPrefab, row.Position, row.Rotation, $"StockMissing() '{gameObject.name}' {buyPoint}");
                 Seed seed = spawned == null ? null : spawned.GetComponent<Seed>();
                 if (seed == null)
                 {
@@ -354,22 +421,22 @@ namespace Vulps.GrowAGarden
                 seed.PlaceInShop(row.Position, row.Rotation);
                 uint id = spawned.Id.Raw;
                 _arrived[id] = seed;
-                _awaitingRow[stall] = id;
-                Logger.Info($"StockMissing() '{gameObject.name}' — stocked {stall} with '{row.SeedId}' (seed {id})");
+                _awaitingRow[buyPoint] = id;
+                Logger.Info($"StockMissing() '{gameObject.name}' — stocked {buyPoint} with '{row.SeedId}' (seed {id})");
                 PersistenceBridge.Call("stocked", (ok, why) =>
                 {
                     if (ok) return;
-                    _awaitingRow.Remove(stall);
-                    Logger.Warn($"StockMissing() 'ShopKeeper' — {stall} stocked with seed {id}, but the database refused it: {why}");
-                }, stall.ToString(), id);
+                    _awaitingRow.Remove(buyPoint);
+                    Logger.Warn($"StockMissing() 'ShopKeeper' — {buyPoint} stocked with seed {id}, but the database refused it: {why}");
+                }, buyPoint.ToString(), id);
             }
         }
 
-        /// <summary>Tells the database a stall's seed went unsold. By seed as well as stall, so a late one never empties the next stock.</summary>
-        private static void Empty(StallId stall, uint seedNetId)
+        /// <summary>Tells the database a buy point's seed went unsold. By seed as well as buy point, so a late one never empties the next stock.</summary>
+        private static void Empty(BuyPointId buyPoint, uint seedNetId)
         {
-            _awaitingRow[stall] = 0;
-            PersistenceBridge.Call("emptied", (ok, why) => { if (!ok) _awaitingRow.Remove(stall); }, stall.ToString(), seedNetId);
+            _awaitingRow[buyPoint] = 0;
+            PersistenceBridge.Call("emptied", (ok, why) => { if (!ok) _awaitingRow.Remove(buyPoint); }, buyPoint.ToString(), seedNetId);
         }
 
         private static SeedDefinition Definition(string seedId)
@@ -434,7 +501,7 @@ namespace Vulps.GrowAGarden
         private static readonly Dictionary<Seed, string> _refusals = new Dictionary<Seed, string>();
 
         /// <summary>
-        /// Asks to buy a stall's seed for the local player. done: whether it was bought, and if not, a line to show the
+        /// Asks to buy a buy point's seed for the local player. done: whether it was bought, and if not, a line to show the
         /// player. Bought means the seed is theirs; it is not moved anywhere.
         /// </summary>
         public static void TrySale(Seed seed, Action<bool, string> done)
@@ -447,7 +514,7 @@ namespace Vulps.GrowAGarden
 
             _trying[seed] = done;
             _refusals.Remove(seed);
-            Logger.Info($"TrySale() 'ShopKeeper' — asking to buy '{seed.name}' at {(seed.HasStall ? seed.Stall.ToString() : "no stall")}");
+            Logger.Info($"TrySale() 'ShopKeeper' — asking to buy '{seed.name}' at {(seed.HasBuyPoint ? seed.BuyPointId.ToString() : "no buyPoint")}");
             seed.RequestPurchase(me);
             _instance.StartCoroutine(_instance.TryTimeout(seed));
         }
@@ -480,20 +547,20 @@ namespace Vulps.GrowAGarden
             if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return; }
             if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return; }
 
-            // The database decides the money and checks the seed against the stall's row: the buyer's client pays, then tells the master.
+            // The database decides the money and checks the seed against the buy point's row: the buyer's client pays, then tells the master.
             if (_awaitingPayment.ContainsKey(seed.NetworkId)) return;
             _awaitingPayment[seed.NetworkId] = (seed, buyerId);
             string cropId = sold.seedId;
-            string stallId = seed.Stall.ToString();
+            string buyPointId = seed.BuyPointId.ToString();
             var writer = new BytesWriter(BytesWriter.IntSize + sizeof(short) * 3 + System.Text.Encoding.UTF8.GetByteCount(buyerId)
-                + System.Text.Encoding.UTF8.GetByteCount(cropId) + System.Text.Encoding.UTF8.GetByteCount(stallId));
+                + System.Text.Encoding.UTF8.GetByteCount(cropId) + System.Text.Encoding.UTF8.GetByteCount(buyPointId));
             writer.AddInt((int)seed.NetworkId);
             writer.AddAutoString(buyerId);
             writer.AddAutoString(cropId);
-            writer.AddAutoString(stallId);
+            writer.AddAutoString(buyPointId);
             _bridge.SendToAll(PAY_REQUEST_ID, writer.Data);
             StartCoroutine(PaymentTimeout(seed.NetworkId));
-            Logger.Info($"Resolve() '{gameObject.name}' — asked '{buyerId}' to pay for {stallId} '{cropId}'");
+            Logger.Info($"Resolve() '{gameObject.name}' — asked '{buyerId}' to pay for {buyPointId} '{cropId}'");
         }
 
         // ── Payment ───────────────────────────────────────────────────────────────
@@ -507,10 +574,10 @@ namespace Vulps.GrowAGarden
             uint seedId = (uint)reader.NextInt();
             string buyerId = reader.NextAutoString();
             string cropId = reader.NextAutoString();
-            string stallId = reader.NextAutoString();
+            string buyPointId = reader.NextAutoString();
             if (buyerId != PlayerManager.LocalPlayerId) return;
 
-            PersistenceBridge.Buy(stallId, seedId, cropId, (paid, why) =>
+            PersistenceBridge.Buy(buyPointId, seedId, cropId, (paid, why) =>
             {
                 if (!paid && WorldManager.Find<Seed>(seedId) is Seed asked)
                     _refusals[asked] = why == "cannot afford" ? "Not enough Thatch"
@@ -532,7 +599,7 @@ namespace Vulps.GrowAGarden
             });
         }
 
-        /// <summary>The buyer has paid, and the database has already marked the stall: the seed becomes theirs.</summary>
+        /// <summary>The buyer has paid, and the database has already marked the buy point: the seed becomes theirs.</summary>
         private void OnPaid(byte[] data)
         {
             if (!PlayerManager.IsMaster) return;
@@ -551,7 +618,7 @@ namespace Vulps.GrowAGarden
                 return;
             }
 
-            Logger.Info($"OnPaid() '{gameObject.name}' — sold {seed.Stall} '{(seed.seedDefinition == null ? "?" : seed.seedDefinition.seedId)}' to '{awaited.buyerId}'");
+            Logger.Info($"OnPaid() '{gameObject.name}' — sold {seed.BuyPointId} '{(seed.seedDefinition == null ? "?" : seed.seedDefinition.seedId)}' to '{awaited.buyerId}'");
             seed.Purchase(awaited.buyerId);
         }
 
@@ -575,7 +642,7 @@ namespace Vulps.GrowAGarden
             if (awaited.seed != null) Refuse(awaited.seed, $"had no answer from the buyer's database within {PAYMENT_TIMEOUT_SECONDS} s");
         }
 
-        /// <summary>Puts a seed back into shop state on every client; each stall recalls its own stock.</summary>
+        /// <summary>Puts a seed back into shop state on every client; each buy point recalls its own stock.</summary>
         private void Refuse(Seed seed, string why)
         {
             Logger.Warn($"Refuse() '{gameObject.name}' — seed '{seed.name}' {why}; not a sale");

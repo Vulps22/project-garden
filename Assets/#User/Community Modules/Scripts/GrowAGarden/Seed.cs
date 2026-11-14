@@ -31,14 +31,14 @@ namespace Vulps.GrowAGarden
         public bool InShop { get; private set; }
         public bool IsBought { get; private set; }
 
-        /// <summary>The master has told every client this is going: no stall counts it as stock from here on.</summary>
+        /// <summary>The master has told every client this is going: no buy point counts it as stock from here on.</summary>
         public bool IsDiscarded { get; private set; }
 
-        /// <summary>The stall that stocked this, replicated so every client can find a stall's stock by id.</summary>
-        public StallId Stall { get; private set; }
+        /// <summary>The buy point that stocked this, replicated so every client can find a buy point's stock by id.</summary>
+        public BuyPointId BuyPointId { get; private set; }
 
-        /// <summary>Whether this was stocked by a stall at all.</summary>
-        public bool HasStall { get; private set; }
+        /// <summary>Whether this was stocked by a buy point at all.</summary>
+        public bool HasBuyPoint { get; private set; }
 
         /// <summary>
         /// Who paid for this. Set by the master at the moment of purchase and replicated, because
@@ -58,7 +58,7 @@ namespace Vulps.GrowAGarden
         private string _itemId;
 
         /// <summary>
-        /// Left over from a stall the table has moved on to another seed: the client simulating it ends it. Asked whenever the
+        /// Left over from a buy point the table has moved on to another seed: the client simulating it ends it. Asked whenever the
         /// table changes, this client takes over simulating it, its state arrives or a hand lets go, so one nobody simulates
         /// goes as soon as someone does. Never while held: a purchase may be under way.
         /// </summary>
@@ -66,7 +66,7 @@ namespace Vulps.GrowAGarden
         {
             if (IsDiscarded || IsBought || !InShop || IsHeld || _grabber.Exists) return;
             if (!HasLocalAuthority || !ShopKeeper.IsSuperseded(this)) return;
-            Logger.Info($"CheckSuperseded() '{gameObject.name}' — seed {NetworkId} '{ItemId}' is left over at {Stall}; ending it");
+            Logger.Info($"CheckSuperseded() '{gameObject.name}' — seed {NetworkId} '{ItemId}' is left over at {BuyPointId}; ending it");
             IsDiscarded = true;
             ForceRelease();
             WorldManager.DespawnIfStateAuthority(networkBridge.Object);
@@ -77,7 +77,7 @@ namespace Vulps.GrowAGarden
 
         public event System.Action LifecycleChanged;
 
-        /// <summary>Any seed was bought, on every client, once its new owner is set (OwnerId; HasStall: from a stall).</summary>
+        /// <summary>Any seed was bought, on every client, once its new owner is set (OwnerId; HasBuyPoint: from a buy point).</summary>
         public static event System.Action<Seed> AnyPurchased;
 
         /// <summary>Any seed went back into shop state, on every client: a purchase of it was refused.</summary>
@@ -219,7 +219,7 @@ namespace Vulps.GrowAGarden
 
         /// <summary>
         /// Spawned on this client. The owner's state sent at the moment of spawning can reach a proxy before the object
-        /// does, so a proxy asks the owner for it now; and if the stock table already names this seed, it takes its stall.
+        /// does, so a proxy asks the owner for it now; and if the stock table already names this seed, it takes its buy point.
         /// </summary>
         // This client holds the real state: it spawned this, or a state sync has arrived. A blank copy is never broadcast.
         private bool _stateKnown;
@@ -252,18 +252,18 @@ namespace Vulps.GrowAGarden
             networkBridge.SendToAll((byte)SeedMessageType.purchaseRequest, writer.Data);
         }
 
-        /// <summary>Puts this at a stall's socket. Master only, straight after spawning; ShopKeeper tells every client which stall.</summary>
+        /// <summary>Puts this at a buy point's socket. Master only, straight after spawning; ShopKeeper tells every client which buy point.</summary>
         public void PlaceInShop(Vector3 position, Quaternion rotation)
         {
             transform.position = position;
             transform.rotation = rotation;
         }
 
-        /// <summary>The stock table names this seed as a stall's stock (ShopKeeper, every client). Unbought, it is shop stock.</summary>
-        public void ApplyStall(StallId stall)
+        /// <summary>The stock table names this seed as a buy point's stock (ShopKeeper, every client). Unbought, it is shop stock.</summary>
+        public void ApplyBuyPoint(BuyPointId buyPoint)
         {
-            Stall = stall;
-            HasStall = true;
+            BuyPointId = buyPoint;
+            HasBuyPoint = true;
             if (!IsBought) ApplyRestoreToShop();
             else LifecycleChanged?.Invoke();
         }
@@ -355,7 +355,7 @@ namespace Vulps.GrowAGarden
         /// <summary>
         /// Lets go of any shop slot's claim on this seed.
         ///
-        /// ReturnableEntity and AlignableEntity are armed by the stall's Socket, and only
+        /// ReturnableEntity and AlignableEntity are armed by the buy point's Socket, and only
         /// the successful-purchase path used to clear them. Every other way a seed stops being
         /// stock left a live return target pointing at the shop, so the slot would drag the seed
         /// back out of the PlantSlot it had just been planted in, and keep doing it. Runs on every
@@ -446,13 +446,13 @@ namespace Vulps.GrowAGarden
             if (!networkBridge.Object.HasStateAuthority || !_stateKnown) return;
 
             string owner = OwnerId ?? string.Empty;
-            int size = BytesWriter.ByteSize * 3 + sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(owner) + StallId.Size;
+            int size = BytesWriter.ByteSize * 3 + sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(owner) + BuyPointId.Size;
             BytesWriter writer = new BytesWriter(size);
             writer.AddByte(InShop ? (byte)1 : (byte)0);
             writer.AddByte(IsBought ? (byte)1 : (byte)0);
             writer.AddAutoString(owner);
-            writer.AddByte(HasStall ? (byte)1 : (byte)0);
-            Stall.Write(writer);
+            writer.AddByte(HasBuyPoint ? (byte)1 : (byte)0);
+            BuyPointId.Write(writer);
             networkBridge.SendToProxies((byte)SeedMessageType.stateSync, writer.Data);
         }
 
@@ -505,10 +505,10 @@ namespace Vulps.GrowAGarden
             IsBought = reader.NextByte() == 1;
             string owner = reader.NextAutoString();
             OwnerId = string.IsNullOrEmpty(owner) ? null : owner;
-            HasStall = reader.NextByte() == 1;
-            Stall = StallId.Read(reader);
-            // The table is the fact: an owner that has not matched this seed to its stall yet must not unmatch it here.
-            if (!HasStall && ShopKeeper.TryGetStall(NetworkId, out StallId stall)) { Stall = stall; HasStall = true; }
+            HasBuyPoint = reader.NextByte() == 1;
+            BuyPointId = BuyPointId.Read(reader);
+            // The table is the fact: an owner that has not matched this seed to its buy point yet must not unmatch it here.
+            if (!HasBuyPoint && ShopKeeper.TryGetBuyPoint(NetworkId, out BuyPointId buyPoint)) { BuyPointId = buyPoint; HasBuyPoint = true; }
 
             _grabInteractable.enabled = true;
             LifecycleChanged?.Invoke();
@@ -578,7 +578,7 @@ namespace Vulps.GrowAGarden
         purchaseRequest = 2,
         purchased = 3,
         restoredToShop = 4,
-        stocked = 5,        // unused: the stock table (ShopKeeper) says which stall a seed stocks
+        stocked = 5,        // unused: the stock table (ShopKeeper) says which buy point a seed stocks
         discard = 6,
         stateRequest = 7    // a proxy that has just spawned asks the owner for its state
     }

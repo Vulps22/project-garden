@@ -9,7 +9,7 @@ namespace Vulps.GrowAGarden.Seeds
         /// <summary>From the tree being formed to its fall (Vulps: 30 minutes).</summary>
         public const float LifeSeconds = 1800f;
 
-        /// <summary>One at a time, worldwide: no stall stocks it while a Yggdrasil stands.</summary>
+        /// <summary>One at a time, worldwide: no buy point stocks it while a Yggdrasil stands.</summary>
         public override bool MayBeStocked => !WorldTree.YggdrasilPlant.AnyStanding;
 
         protected override void Init()

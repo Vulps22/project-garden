@@ -95,7 +95,7 @@ namespace Vulps.GrowAGarden.Settings
 
         public void SetTrim(float degrees)
         {
-            // A trim near the stall angle would mean level hands command a dive steeper than the
+            // A trim near the buy point angle would mean level hands command a dive steeper than the
             // model can recover from — the 55-degree scene value did exactly that for two evenings.
             TrimDegrees = Mathf.Clamp(degrees, -45f, 45f);
             Logger.Info($"SetTrim() '{gameObject.name}' — trim now {TrimDegrees:F1} degrees");

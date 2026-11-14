@@ -4,7 +4,7 @@ using Vulps.GrowAGarden.Ownership;
 
 namespace Vulps.GrowAGarden
 {
-    /// <summary>A button on the tablet's sidebar, under World Spawn, counting down to the next stall restock. See docs/shop.md.</summary>
+    /// <summary>A button on the tablet's sidebar, under World Spawn, counting down to the next buy point restock. See docs/shop.md.</summary>
     public class RestockTimer : MonoBehaviour
     {
         private const string BUTTON_NAME = "Tablet.XR.QuickActionBtn - Restock (Grow A Garden)";

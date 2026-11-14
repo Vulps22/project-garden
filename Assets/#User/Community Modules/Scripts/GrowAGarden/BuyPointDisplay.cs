@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Vulps.GrowAGarden
 {
     /// <summary>
-    /// The stall's sign. Shows what is actually on the shelf.
+    /// The buy point's sign. Shows what is actually on the shelf.
     ///
     /// It was three prefabs' worth of hardcoded text until stock became dynamic, and it had
     /// already drifted: BuyPointTurnip's sign read "S: 28" while TurnipSeed.Init() said 25. A sign
@@ -19,7 +19,7 @@ namespace Vulps.GrowAGarden
     /// Deliberately not cleared when the socket empties: a restock is a frame or two away and
     /// blanking the sign in between reads as a fault rather than as a gap.
     /// </summary>
-    public class StallDisplay : MonoBehaviour
+    public class BuyPointDisplay : MonoBehaviour
     {
         [SerializeField] private TMP_Text _name;
         [SerializeField] private TMP_Text _buyPrice;
@@ -75,8 +75,8 @@ namespace Vulps.GrowAGarden
 
         private void OnValidate()
         {
-            // Found by name because the text objects live inside the nested stall visual, which is
-            // shared by every stall and should not have to know it is being read.
+            // Found by name because the text objects live inside the nested buy point visual, which is
+            // shared by every buy point and should not have to know it is being read.
             foreach (TMP_Text text in GetComponentsInChildren<TMP_Text>(true))
             {
                 if (_name == null && text.gameObject.name == "Name") _name = text;

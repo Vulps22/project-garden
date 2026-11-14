@@ -2,18 +2,18 @@ using UnityEngine;
 
 namespace Vulps.GrowAGarden.Islands
 {
-    /// <summary>A place on an island where a buy point could stand. The world seed decides whether one does; the stall stands exactly here.</summary>
-    public class StallSocket : MonoBehaviour
+    /// <summary>A place on an island where a buy point could stand. The world seed decides whether one does; the buy point stands exactly here.</summary>
+    public class BuyPointSocket : MonoBehaviour
     {
         /// <summary>The buy point standing here, or null when the seed left this socket empty.</summary>
-        public BuyPoint Stall { get; private set; }
+        public BuyPoint BuyPointId { get; private set; }
 
         /// <summary>Puts a buy point on this socket, favouring rare stock by a rarity from 1 to 100.</summary>
         public void Open(BuyPoint prefab, int rarity)
         {
-            if (Stall != null || prefab == null) return;
-            Stall = Instantiate(prefab, transform.position, transform.rotation, transform);
-            Stall.SetRarityMultiplier(rarity);
+            if (BuyPointId != null || prefab == null) return;
+            BuyPointId = Instantiate(prefab, transform.position, transform.rotation, transform);
+            BuyPointId.SetRarityMultiplier(rarity);
         }
 
         private void OnDrawGizmos()

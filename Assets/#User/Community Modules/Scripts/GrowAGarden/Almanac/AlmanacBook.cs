@@ -7,8 +7,8 @@ using Vulps.GrowAGarden.Ownership;
 namespace Vulps.GrowAGarden.Almanac
 {
     /// <summary>
-    /// The Almanac's contents: a numbered entry for every crop (the stall pool first, then the ones listed as coming soon), each crop's rarity in the pool, and the local player's own record of each, kept on this device.
-    /// Everything is local: the crops are the scene's definitions, the stall count is the stock table every client keeps,
+    /// The Almanac's contents: a numbered entry for every crop (the buy point pool first, then the ones listed as coming soon), each crop's rarity in the pool, and the local player's own record of each, kept on this device.
+    /// Everything is local: the crops are the scene's definitions, the buy point count is the stock table every client keeps,
     /// and the record is this player's. Nothing is sent. See docs/almanac.md.
     /// </summary>
     public class AlmanacBook : MonoBehaviour
@@ -21,7 +21,7 @@ namespace Vulps.GrowAGarden.Almanac
             public int Number;
             public SeedDefinition Crop;
             public bool InPool;
-            public float Share;    // of all stall rolls, 0..1; 0 outside the pool
+            public float Share;    // of all buy point rolls, 0..1; 0 outside the pool
             public string Kind;
         }
 
@@ -42,8 +42,8 @@ namespace Vulps.GrowAGarden.Almanac
             public List<Row> rows = new List<Row>();
         }
 
-        [Tooltip("Crops not in the stalls yet, shown as coming soon: their definitions, wherever they live. A crop added to " +
-                 "the stall pool (WorldManager) moves to its place there by itself.")]
+        [Tooltip("Crops not in the buy points yet, shown as coming soon: their definitions, wherever they live. A crop added to " +
+                 "the buy point pool (WorldManager) moves to its place there by itself.")]
         [SerializeField] private SeedDefinition[] _comingSoon = new SeedDefinition[0];
 
         private static AlmanacBook _instance;
@@ -59,11 +59,11 @@ namespace Vulps.GrowAGarden.Almanac
 
         public static IReadOnlyList<Entry> Entries => _instance == null ? (IReadOnlyList<Entry>)Array.Empty<Entry>() : _instance.Build();
 
-        /// <summary>A named tier for a share of the stall rolls.</summary>
+        /// <summary>A named tier for a share of the buy point rolls.</summary>
         public static string Tier(float share) =>
             share >= 0.15f ? "Common" : share >= 0.05f ? "Uncommon" : share >= 0.01f ? "Rare" : "Very Rare";
 
-        /// <summary>Whether this player has bought the crop's seed from a stall (the Developer Market does not count).</summary>
+        /// <summary>Whether this player has bought the crop's seed from a buy point (the Developer Market does not count).</summary>
         public static bool Collected(string seedId) => _instance != null && _instance.RowOf(seedId, false)?.collected == true;
 
         /// <summary>This player's planted, harvested and sold counts for a crop, and their best single sale.</summary>
@@ -151,7 +151,7 @@ namespace Vulps.GrowAGarden.Almanac
 
         private void OnPurchased(Seed seed)
         {
-            if (!Mine(seed.OwnerId) || !seed.HasStall || seed.seedDefinition == null) return;
+            if (!Mine(seed.OwnerId) || !seed.HasBuyPoint || seed.seedDefinition == null) return;
             Row row = RowOf(seed.seedDefinition.seedId, true);
             if (row.collected) return;
             row.collected = true;

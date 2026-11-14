@@ -8,9 +8,9 @@ namespace Vulps.GrowAGarden.Almanac
 {
     /// <summary>
     /// The Almanac, an app on every player's tablet: a numbered grid of every crop, and a page for each with what it is,
-    /// what it does, how rare it is, how many stalls stock it now and the player's own record. Every page can be read
-    /// from the start; a crop's picture stays a silhouette until the player has bought its seed from a stall. Crops not
-    /// yet in the stalls say "coming soon". Built in code onto Somnium's tablet through <see cref="TabletManager"/>, like
+    /// what it does, how rare it is, how many buy points stock it now and the player's own record. Every page can be read
+    /// from the start; a crop's picture stays a silhouette until the player has bought its seed from a buy point. Crops not
+    /// yet in the buy points say "coming soon". Built in code onto Somnium's tablet through <see cref="TabletManager"/>, like
     /// the Developer Market. See docs/almanac.md.
     /// </summary>
     public class AlmanacApp : MonoBehaviour
@@ -44,7 +44,7 @@ namespace Vulps.GrowAGarden.Almanac
         private bool _built;
         private bool _dirty;
 
-        // Redrawn when the record or any stall's stock changes, not on a timer.
+        // Redrawn when the record or any buy point's stock changes, not on a timer.
         private void Awake()
         {
             AlmanacBook.Changed += OnChanged;
@@ -262,8 +262,8 @@ namespace Vulps.GrowAGarden.Almanac
             var about = new System.Text.StringBuilder();
             if (!string.IsNullOrEmpty(crop.tagline)) about.Append($"<i>\"{crop.tagline}\"</i>\n\n");
             if (!string.IsNullOrEmpty(crop.description)) about.Append(crop.description).Append("\n\n");
-            if (entry.InPool) about.Append($"<color=#F2D173>{AlmanacBook.Tier(entry.Share)}</color> · {entry.Share * 100f:0.#}% of stall rolls\n");
-            else about.Append("<color=#8CBFF2>Coming soon</color>: not in the stalls yet\n");
+            if (entry.InPool) about.Append($"<color=#F2D173>{AlmanacBook.Tier(entry.Share)}</color> · {entry.Share * 100f:0.#}% of buy point rolls\n");
+            else about.Append("<color=#8CBFF2>Coming soon</color>: not in the buy points yet\n");
             about.Append($"Seed {crop.buyPrice} Thatch");
             about.Append(crop.sellValue > 0 ? $" · sells for {crop.sellValue} each\n" : " · nothing to sell\n");
             about.Append($"Grows in {Seconds(crop.growthDuration)}");
@@ -271,14 +271,14 @@ namespace Vulps.GrowAGarden.Almanac
             about.Append('\n');
             if (entry.InPool)
             {
-                int stalls = ShopKeeper.Stocked(crop.seedId);
-                about.Append(stalls == 0 ? "In no stall right now" : stalls == 1 ? "In 1 stall right now" : $"In {stalls} stalls right now");
+                int buyPoints = ShopKeeper.Stocked(crop.seedId);
+                about.Append(buyPoints == 0 ? "In no buy point right now" : buyPoints == 1 ? "In 1 buy point right now" : $"In {buyPoints} buy points right now");
             }
             _detailText.text = about.ToString();
 
             (int planted, int harvested, int sold, int best) = AlmanacBook.Record(crop.seedId);
             _detailRecord.text = !collected && planted == 0
-                ? "<color=#F2D173>Your record</color>\nNot collected yet: buy one from a stall."
+                ? "<color=#F2D173>Your record</color>\nNot collected yet: buy one from a buy point."
                 : $"<color=#F2D173>Your record</color>\nPlanted {planted} · Harvested {harvested} · Sold {sold}" + (best > 0 ? $" · Best sale {best} Thatch" : string.Empty);
         }
 
