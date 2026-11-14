@@ -11,12 +11,12 @@ namespace Vulps.GrowAGarden.Ownership
     /// </summary>
     internal enum PlotMessageType : byte
     {
-        OwnerChanged = 0,          // PlotLeaseManager
+        OwnerChanged = 0,          // retired 2026-11-14: owners are the database's (my_plots); never reuse
         SlotOccupancyChanged = 1,  // PlotStateManager — incremental (index, occupied)
         PlantRequest = 2,          // PlotStateManager
         Planted = 3,               // PlotStateManager
         FullStateSync = 4,         // PlotStateManager — 24-bit occupancy mask, sent on join
-        TeammatesChanged = 5,      // PlotLeaseManager — full resend, count byte + N ids
-        TeammateRemoveRequest = 6, // PlotLeaseManager — client to master, one id
+        TeammatesChanged = 5,      // retired 2026-11-14: teammates are the database's (my_plot_access); never reuse
+        TeammateRemoveRequest = 6, // retired 2026-11-14: the owner's client calls remove_teammate; never reuse
     }
 }

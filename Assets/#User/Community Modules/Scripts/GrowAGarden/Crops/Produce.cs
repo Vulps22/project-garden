@@ -348,14 +348,25 @@ namespace Vulps.GrowAGarden.Crops
         public void RequestHarvest()
         {
             if (IsHarvested || !IsRipe) return;
-            networkBridge.SendToAll((byte)ProduceMessageType.harvestRequest, new byte[0]);
+            string harvester = PlayerManager.LocalPlayerId ?? string.Empty;
+            var writer = new BytesWriter(sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(harvester));
+            writer.AddAutoString(harvester);
+            networkBridge.SendToAll((byte)ProduceMessageType.harvestRequest, writer.Data);
         }
 
-        /// <summary>The master decides. Everyone else ignores the request.</summary>
-        private void OnHarvestRequested()
+        /// <summary>Whether this player may take this from where it grew: anyone, once harvested; otherwise only a player with access to its Plot.</summary>
+        public bool MayBeHarvestedBy(string playerId) => IsHarvested || GrownIn == null || GrownIn.CanBeUsedBy(playerId);
+
+        /// <summary>The master decides, and refuses a harvester with no access to the Plot. Everyone else ignores the request.</summary>
+        private void OnHarvestRequested(string harvester)
         {
             if (!PlayerManager.IsMaster) return;
             if (IsHarvested || !IsRipe) return;
+            if (!MayBeHarvestedBy(harvester))
+            {
+                Logger.Warn($"OnHarvestRequested() '{gameObject.name}' — '{harvester}' has no access to its Plot; refused");
+                return;
+            }
 
             networkBridge.SendToAll((byte)ProduceMessageType.harvested, new byte[0]);
         }
@@ -439,7 +450,8 @@ namespace Vulps.GrowAGarden.Crops
                     RaiseLifecycleChanged();
                     break;
                 case ProduceMessageType.harvestRequest:
-                    OnHarvestRequested();
+                    BytesReader harvestReader = new BytesReader(data);
+                    OnHarvestRequested(harvestReader.IsValid ? harvestReader.NextAutoString() : string.Empty);
                     break;
                 case ProduceMessageType.harvested:
                     ApplyHarvested();
@@ -505,7 +517,22 @@ namespace Vulps.GrowAGarden.Crops
                 networkBridge.SendToAll((byte)ProduceMessageType.grabber, writer.Data);
             }
 
-            if (!IsHarvested) RequestHarvest();
+            if (IsHarvested) return;
+            if (!MayBeHarvestedBy(PlayerManager.LocalPlayerId))
+            {
+                // Not theirs to take: the hand lets go, and the produce stays where it grew.
+                Notifications.Notifier.Push("That's not your Plot");
+                StartCoroutine(LetGoNextFrame(args.interactorObject));
+                return;
+            }
+            RequestHarvest();
+        }
+
+        private System.Collections.IEnumerator LetGoNextFrame(UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor hand)
+        {
+            yield return null;
+            if (_grabInteractable != null && _grabInteractable.isSelected && _grabInteractable.interactionManager != null)
+                _grabInteractable.interactionManager.SelectExit(hand, _grabInteractable);
         }
 
         public void OnGrabDeselected(SelectExitEventArgs args)

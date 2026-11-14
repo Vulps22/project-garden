@@ -40,26 +40,8 @@ namespace Vulps.GrowAGarden.Ownership
                 if (seed.Discard()) seeds++;
             }
 
-            int leases = 0;
-            foreach (PlotLeaseManager lease in FindObjectsByType<PlotLeaseManager>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (lease == null) continue;
-
-                // RemoveTeammate no-ops on a Plot the departed player was never on, so this runs
-                // for every Plot rather than tracking who is whose teammate first — same reasoning
-                // as looping every Seed above rather than only ones known to be theirs.
-                lease.RemoveTeammate(playerId);
-
-                if (lease.OwnerId != playerId) continue;
-
-                PlotStateManager state = lease.GetComponent<PlotStateManager>();
-                if (state != null) state.UprootAll();
-
-                lease.Relinquish();
-                leases++;
-            }
-
-            Logger.Info($"ReleaseFor() '{gameObject.name}' — cleared '{playerId}': {leases} plot leases relinquished, {seeds} seeds removed");
+            // Their Plots and access are the database's: it frees them after its own grace, and the master uproots a Plot as it is freed.
+            Logger.Info($"ReleaseFor() '{gameObject.name}' — cleared '{playerId}': {seeds} seeds removed");
         }
     }
 }

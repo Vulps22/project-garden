@@ -61,6 +61,18 @@ namespace Vulps.GrowAGarden.Ownership
         /// holder off state everyone already has.</summary>
         public void RequestAccept()
         {
+            // The holder's own client: only the Plot's owner may accept, and the database checks it.
+            PlotLeaseManager plot = ResolvePlot();
+            string applicant = _collectible.TakenBy;
+            if (plot != null && !string.IsNullOrEmpty(applicant) && plot.OwnerId == PlayerManager.LocalPlayerId)
+            {
+                plot.AddTeammate(applicant);
+                Logger.Info($"RequestAccept() '{gameObject.name}' — accepting '{applicant}' onto {plot.PlotId}");
+            }
+            else
+            {
+                Logger.Warn($"RequestAccept() '{gameObject.name}' — not the owner of Plot {AssociatedPlotId}; not accepted");
+            }
             _networkBridge.SendToAll((byte)CollectibleMessageType.acceptRequest, new byte[0]);
         }
 
@@ -97,36 +109,10 @@ namespace Vulps.GrowAGarden.Ownership
         }
 
         /// <summary>
-        /// Master only. Adds the applicant as a teammate if the carrier is genuinely the Plot's
-        /// owner, then discards the scroll regardless of outcome — once taken, ApplyTaken already
-        /// disabled its ReturnableEntity auto-recall permanently, so leaving a rejected scroll
-        /// lying around would just be litter with no way home. See PlotApplication's class note.
+        /// Master only. Discards the scroll whatever the outcome (the owner's own client has already asked the database to
+        /// add the applicant): once taken, its auto-recall is off for good, so a scroll left lying about is litter.
         /// </summary>
-        private void OnAcceptRequested()
-        {
-            PlotLeaseManager plot = ResolvePlot();
-            if (plot == null)
-            {
-                Logger.Warn($"OnAcceptRequested() '{gameObject.name}' — AssociatedPlotId={AssociatedPlotId} did not resolve to a live Plot; discarding");
-                _collectible.Discard();
-                return;
-            }
-
-            PlayerIdentity holder = _collectible.GetGrabber();
-            string applicant = _collectible.TakenBy;
-
-            if (holder.Exists && !string.IsNullOrEmpty(applicant) && holder.Id == plot.OwnerId)
-            {
-                plot.AddTeammate(applicant);
-                Logger.Info($"OnAcceptRequested() '{gameObject.name}' — '{applicant}' accepted onto plot owned by '{plot.OwnerId}'");
-            }
-            else
-            {
-                Logger.Warn($"OnAcceptRequested() '{gameObject.name}' — holder={(holder.Exists ? holder.Id : "unknown")} is not owner '{plot.OwnerId}'; not accepted");
-            }
-
-            _collectible.Discard();
-        }
+        private void OnAcceptRequested() => _collectible.Discard();
 
         private PlotLeaseManager ResolvePlot()
         {

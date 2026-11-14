@@ -165,7 +165,7 @@ namespace Vulps.GrowAGarden.Ownership
         /// accepted teammate may use it — plot-ownership.md's requirement list, "only the claimant
         /// and their teammates may plant or harvest there," which this had not yet caught up to
         /// when teammates were added.</summary>
-        private bool CanBeUsedBy(string playerId) =>
+        public bool CanBeUsedBy(string playerId) =>
             _lease != null && _lease.IsClaimed
             && (_lease.OwnerId == playerId || _lease.TeammateIds.Contains(playerId));
 
