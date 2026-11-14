@@ -32,9 +32,6 @@ namespace Vulps.GrowAGarden
         private const byte PAID_ID = 25;          // buyer -> master: seed id
         private const byte UNPAID_ID = 26;        // buyer -> master: seed id, the database's reason
 
-        /// <summary>How long the master waits for a buyer's grab and authority to arrive before refusing; they race the request.</summary>
-        private const float RESOLVE_TIMEOUT_SECONDS = 1.5f;
-
         /// <summary>How long the master waits for the buyer's database to answer before putting the seed back.</summary>
         private const float PAYMENT_TIMEOUT_SECONDS = 5f;
 
@@ -51,7 +48,6 @@ namespace Vulps.GrowAGarden
 
         private readonly HashSet<StallId> _pinned = new HashSet<StallId>();
         private readonly Dictionary<StallId, byte[]> _pendingRequests = new Dictionary<StallId, byte[]>();   // asks waiting to be sent or served
-        private readonly Dictionary<Seed, Action> _resolving = new Dictionary<Seed, Action>();
 
         /// <summary>The cycle turned: every stall may sell again. Every client.</summary>
         public static event Action Recycled;
@@ -101,7 +97,7 @@ namespace Vulps.GrowAGarden
         private static readonly Dictionary<uint, Seed> _arrived = new Dictionary<uint, Seed>();
 
         // Every client: purchases asked for and not yet bought, so a new master can decide what the old one left open.
-        private static readonly HashSet<Seed> _asked = new HashSet<Seed>();
+        private static readonly Dictionary<Seed, string> _asked = new Dictionary<Seed, string>();   // purchase requests, with their buyer
 
         /// <summary>Whether the master has stocked a stall, whether or not the seed has reached this client yet.</summary>
         public static bool HasStock(StallId stall) => _stock.ContainsKey(stall);
@@ -171,11 +167,12 @@ namespace Vulps.GrowAGarden
             _instance.SendEmptied(stall, seed.NetworkId);
         }
 
-        /// <summary>The holder asked to buy. Master only: it owns the economy.</summary>
-        public static void OnPurchaseRequested(Seed seed)
+        /// <summary>A buyer asked for this seed. Every client remembers the ask; the master decides it.</summary>
+        public static void OnPurchaseRequested(Seed seed, string buyerId)
         {
             if (seed == null || seed.IsBought || !seed.InShop) return;
-            _asked.Add(seed);
+            if (string.IsNullOrEmpty(buyerId)) { Logger.Warn($"OnPurchaseRequested() 'ShopKeeper' — seed {seed.NetworkId} asked for with no buyer; ignored"); return; }
+            _asked[seed] = buyerId;
             if (_instance == null || !PlayerManager.IsMaster) return;
             if (seed.HasStall && _stock.TryGetValue(seed.Stall, out uint stocked) && stocked == seed.NetworkId && !IsExpectedKind(seed.Stall, seed))
             {
@@ -198,7 +195,7 @@ namespace Vulps.GrowAGarden
                 _instance.Refuse(seed, $"is not its stall's stock (the stall holds {(seed.HasStall && _stock.TryGetValue(seed.Stall, out uint other) ? other.ToString() : "nothing")})");
                 return;
             }
-            _instance.BeginResolve(seed);
+            _instance.Resolve(seed, buyerId);
         }
 
         private void Awake()
@@ -212,6 +209,8 @@ namespace Vulps.GrowAGarden
             _taken.Clear();
             _watchers.Clear();
             _asked.Clear();
+            _trying.Clear();
+            _refusals.Clear();
         }
 
         private void Start()
@@ -223,6 +222,7 @@ namespace Vulps.GrowAGarden
             PlayerManager.BecameWorldMaster += SendTable;
             PlayerManager.BecameWorldMaster += DecideOpenPurchases;
             Seed.AnyPurchased += OnAnyPurchased;
+            Seed.AnyRestoredToShop += OnAnyRestoredToShop;
             WorldBridge.NetworkReady += FlushRequests;
             Persistence.CropCatalog.CropsChanged += FlushRequests;
             Persistence.PersistenceBridge.PersistenceConnected += FlushRequests;
@@ -239,6 +239,7 @@ namespace Vulps.GrowAGarden
             PlayerManager.BecameWorldMaster -= SendTable;
             PlayerManager.BecameWorldMaster -= DecideOpenPurchases;
             Seed.AnyPurchased -= OnAnyPurchased;
+            Seed.AnyRestoredToShop -= OnAnyRestoredToShop;
             WorldBridge.NetworkReady -= FlushRequests;
             Persistence.CropCatalog.CropsChanged -= FlushRequests;
             Persistence.PersistenceBridge.PersistenceConnected -= FlushRequests;
@@ -567,84 +568,102 @@ namespace Vulps.GrowAGarden
 
         // ── Deciding a sale (master) ──────────────────────────────────────────────
 
-        private static void OnAnyPurchased(Seed seed) => _asked.Remove(seed);
+        private static void OnAnyPurchased(Seed seed)
+        {
+            _asked.Remove(seed);
+            if (_trying.ContainsKey(seed))
+            {
+                bool mine = seed.OwnerId == PlayerManager.LocalPlayerId;
+                FinishTry(seed, mine, mine ? null : "Someone else bought it");
+            }
+        }
 
-        /// <summary>A new master decides the purchases the old one left open: asked for, still stock, still in a hand.</summary>
+        private static void OnAnyRestoredToShop(Seed seed)
+        {
+            if (!_trying.ContainsKey(seed)) return;
+            _refusals.TryGetValue(seed, out string why);
+            FinishTry(seed, false, why ?? "Couldn't buy that. Try again");
+        }
+
+        /// <summary>A new master decides the purchases the old one left open: asked for and still stock.</summary>
         private void DecideOpenPurchases()
         {
-            var open = new List<Seed>(_asked);
+            var open = new List<KeyValuePair<Seed, string>>(_asked);
             _asked.Clear();
-            foreach (Seed seed in open)
+            foreach (KeyValuePair<Seed, string> ask in open)
             {
-                if (seed == null || seed.IsBought || !seed.InShop || !seed.GetGrabber().Exists) continue;
-                Logger.Info($"DecideOpenPurchases() '{gameObject.name}' — deciding '{seed.name}', left open by the last master");
-                OnPurchaseRequested(seed);
+                if (ask.Key == null || ask.Key.IsBought || !ask.Key.InShop) continue;
+                Logger.Info($"DecideOpenPurchases() '{gameObject.name}' — deciding '{ask.Key.name}' for '{ask.Value}', left open by the last master");
+                OnPurchaseRequested(ask.Key, ask.Value);
             }
         }
 
-        /// <summary>
-        /// Decides now if the buyer's grab and authority are already here, else when the seed's lifecycle next changes
-        /// (its grabber message arriving), or refuses at the timeout. They race the request, in no fixed order.
-        /// </summary>
-        private void BeginResolve(Seed seed)
-        {
-            if (_resolving.ContainsKey(seed)) return;
-            if (TryResolve(seed, false)) return;
-            Action retry = () => { if (TryResolve(seed, false)) EndResolve(seed); };
-            _resolving[seed] = retry;
-            seed.LifecycleChanged += retry;
-            StartCoroutine(ResolveTimeout(seed));
-        }
+        // ── Trying a sale (buyer) ─────────────────────────────────────────────────
 
-        private IEnumerator ResolveTimeout(Seed seed)
-        {
-            yield return new WaitForSeconds(RESOLVE_TIMEOUT_SECONDS);
-            if (!_resolving.ContainsKey(seed)) yield break;
-            EndResolve(seed);
-            TryResolve(seed, true);
-        }
+        private const float TRY_TIMEOUT_SECONDS = 10f;
 
-        private void EndResolve(Seed seed)
-        {
-            if (seed != null && _resolving.TryGetValue(seed, out Action retry)) seed.LifecycleChanged -= retry;
-            _resolving.Remove(seed);
-        }
+        private static readonly Dictionary<Seed, Action<bool, string>> _trying = new Dictionary<Seed, Action<bool, string>>();
+        private static readonly Dictionary<Seed, string> _refusals = new Dictionary<Seed, string>();
 
         /// <summary>
-        /// Charges or refuses. Not ready yet (no grab or authority known) returns false, unless this is the last word.
-        /// Any refusal puts the seed back without charging: an uncharged sale cannot be undone, whereas a player can pick
-        /// a seed up again.
+        /// Asks to buy a stall's seed for the local player. done: whether it was bought, and if not, a line to show the
+        /// player. Bought means the seed is theirs; it is not moved anywhere.
         /// </summary>
-        private bool TryResolve(Seed seed, bool final)
+        public static void TrySale(Seed seed, Action<bool, string> done)
         {
-            if (seed == null || seed.IsBought || !seed.InShop) return true;
+            string me = PlayerManager.LocalPlayerId;
+            if (seed == null || seed.IsBought || !seed.InShop) { done?.Invoke(false, "That is not for sale"); return; }
+            if (!Persistence.PersistenceBridge.IsConnected) { done?.Invoke(false, "The shop is closed"); return; }
+            if (string.IsNullOrEmpty(me) || _instance == null) { done?.Invoke(false, "Couldn't buy that. Try again"); return; }
+            if (_trying.ContainsKey(seed)) return;
 
-            PlayerIdentity buyer = seed.GetGrabber();
-            if (!buyer.Exists || !seed.HasKnownAuthority)
-            {
-                if (!final) return false;
-                Refuse(seed, !buyer.Exists ? "was requested by a buyer this client does not know yet" : "has no state authority");
-                return true;
-            }
+            _trying[seed] = done;
+            _refusals.Remove(seed);
+            Logger.Info($"TrySale() 'ShopKeeper' — asking to buy '{seed.name}' at {(seed.HasStall ? seed.Stall.ToString() : "no stall")}");
+            seed.RequestPurchase(me);
+            _instance.StartCoroutine(_instance.TryTimeout(seed));
+        }
+
+        private IEnumerator TryTimeout(Seed seed)
+        {
+            yield return new WaitForSeconds(TRY_TIMEOUT_SECONDS);
+            if (_trying.ContainsKey(seed)) FinishTry(seed, false, "The shop did not answer. Try again");
+        }
+
+        private static void FinishTry(Seed seed, bool bought, string why)
+        {
+            if (!_trying.TryGetValue(seed, out Action<bool, string> done)) return;
+            _trying.Remove(seed);
+            _refusals.Remove(seed);
+            Logger.Info($"FinishTry() 'ShopKeeper' — '{(seed == null ? "?" : seed.name)}' {(bought ? "bought" : $"not bought: {why}")}");
+            done?.Invoke(bought, why);
+        }
+
+        /// <summary>
+        /// Asks the named buyer to pay, or refuses. Any refusal puts the seed back without charging: an uncharged sale
+        /// cannot be undone, whereas a player can try again.
+        /// </summary>
+        private void Resolve(Seed seed, string buyerId)
+        {
+            if (seed == null || seed.IsBought || !seed.InShop) return;
 
             // Priced from the seed itself, so a cycle mid-sale never charges for a different crop.
             SeedDefinition sold = seed.seedDefinition;
-            if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return true; }
-            if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return true; }
+            if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return; }
+            if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return; }
 
             // The database decides the money: the buyer's client pays, then tells the master.
-            if (_awaitingPayment.ContainsKey(seed.NetworkId)) return true;
-            _awaitingPayment[seed.NetworkId] = (seed, buyer.Id);
+            if (_awaitingPayment.ContainsKey(seed.NetworkId)) return;
+            _awaitingPayment[seed.NetworkId] = (seed, buyerId);
             string cropId = sold.seedId;
             var writer = new BytesWriter(BytesWriter.IntSize + sizeof(short) * 2
-                + System.Text.Encoding.UTF8.GetByteCount(buyer.Id) + System.Text.Encoding.UTF8.GetByteCount(cropId));
+                + System.Text.Encoding.UTF8.GetByteCount(buyerId) + System.Text.Encoding.UTF8.GetByteCount(cropId));
             writer.AddInt((int)seed.NetworkId);
-            writer.AddAutoString(buyer.Id);
+            writer.AddAutoString(buyerId);
             writer.AddAutoString(cropId);
             _bridge.SendToAll(PAY_REQUEST_ID, writer.Data);
             StartCoroutine(PaymentTimeout(seed.NetworkId));
-            Logger.Info($"TryResolve() '{gameObject.name}' — asked '{buyer.Id}' to pay for {seed.Stall} '{cropId}'");
-            return true;
+            Logger.Info($"Resolve() '{gameObject.name}' — asked '{buyerId}' to pay for {seed.Stall} '{cropId}'");
         }
 
         // ── Payment ───────────────────────────────────────────────────────────────
@@ -662,7 +681,8 @@ namespace Vulps.GrowAGarden
 
             Persistence.PersistenceBridge.Buy(cropId, (paid, why) =>
             {
-                if (!paid && why == "cannot afford") Notifications.Notifier.Push("Not enough Thatch");
+                if (!paid && WorldManager.Find<Seed>(seedId) is Seed asked)
+                    _refusals[asked] = why == "cannot afford" ? "Not enough Thatch" : "Couldn't buy that. Try again";
                 if (!_bridge.CanSend) return;
                 if (paid)
                 {

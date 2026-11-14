@@ -112,21 +112,20 @@ version was wrong.
 3. **Leaving the socket.** `OnTriggerExit` **cannot be trusted**: Unity re-creates the PhysX actor when
    `isKinematic`, `detectCollisions` or a collider's `enabled` changes, and fires exits for everything it was
    overlapping with nothing having moved. `Socket.HasLeft()` checks the geometry before raising `Leaving`.
-4. **Asking.** In `BuyPoint.OnLeaving`, **the holder** calls `Seed.RequestPurchase()`, because the holder is the
-   only client that knows its own hand is on the seed (`IsHeld` is local; see
-   [[principles#^local-state|principles → local state]]). Sent to all; `ShopKeeper` acts on the master only. The
-   stall asks for any unsold seed with its stall id, not only the one it has adopted, since a peer's stall can lag a
-   restock.
-5. **Deciding.** `ShopKeeper.ResolvePurchaseRequest` on the master. The buyer's grabber message and Fusion's
-   authority transfer arrive in no fixed order against the request, so it decides at once if both are known, else when
-   the seed's lifecycle next changes (the grabber message arriving), and refuses after 1.5 s, rather than bouncing the
-   seed out of a hand on the first miss. A request for a seed the master does not list as that
-   stall's stock is refused and logged, so the seed is never left in the buyer's hand unbought and unplantable. Then: known buyer? known state authority? a definition
-   to price from? a balance row? affordable? Any **no** restores shop state on every client without charging
-   anyone, and each client's stall recalls the seed **from where it stands** (`Socket.RecallHere`; whoever
-   simulates it moves it). Otherwise `Seed.Purchase()` → `EconomyManager.RemoveBalance()`, the stall is sold
-   out until the next cycle (not a pinned one), and the master says the stall is emptied. The price comes from the **seed's** definition, so a cycle mid-sale never sells a
-   carrot at pumpkin prices.
+4. **Asking: `BuyPoint.TrySale`, the one way to buy** (2026-11-14). A VR hand asks when the held seed leaves the
+   socket (`BuyPoint.OnLeaving`; only the holder knows its own hand is on it, `IsHeld` is local: see
+   [[principles#^local-state|principles → local state]]). A 2D player asks by pressing F on the seed, before it is
+   taken: a 2D hand turns a held item's colliders off, so the socket never sees it leave. Either way
+   `Seed.RequestPurchase(buyerId)` names the buyer, so the master never waits on a grab or authority to know who is
+   buying. Sent to all; every client remembers the ask in case the master changes. `done` answers bought, or a line for
+   a notification: bought, a 2D seed moves into the hand; refused, a VR seed is recalled to the stall.
+5. **Deciding.** `ShopKeeper.Resolve` on the master. A request for a seed the master does not list as that stall's
+   stock is refused and logged, so the seed is never left in a hand unbought and unplantable. Then: a definition to
+   price from? Then the buyer's client is asked to pay, and the database decides the money ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]):
+   paid, `Seed.Purchase()`, the stall is sold out until the next cycle (not a pinned one), and the master says the
+   stall is emptied; unpaid ("Not enough Thatch") or no answer, shop state is restored on every client without
+   charging anyone, and each client's stall recalls the seed **from where it stands** (`Socket.RecallHere`). The price
+   comes from the **seed's** crop, so a cycle mid-sale never sells a carrot at pumpkin prices.
 6. **Shoved out.** If the seed leaves and nobody holds it, a hand or another seed pushed it: not a sale. Auto-recall
    brings it back. Treating that as a sale handed out free seeds and restocked the stall, which is a
    straightforward way to print crops.

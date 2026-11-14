@@ -130,17 +130,23 @@ namespace Vulps.GrowAGarden
         }
 
         /// <summary>
-        /// The stock has genuinely left the socket. The holder's client asks to buy it, because only
-        /// that machine knows its own hand is on the seed. A seed shoved out with nobody holding it
-        /// is not a sale: the socket's auto-recall brings it back on whichever client simulates it.
+        /// The stock has genuinely left the socket in a VR hand: the holder's client asks to buy it, because only that
+        /// machine knows its own hand is on the seed. A seed shoved out with nobody holding it is not a sale: the socket's
+        /// auto-recall brings it back on whichever client simulates it. Refused, the seed goes back to the stall.
         /// </summary>
         private void OnLeaving(GameObject leaving)
         {
             if (leaving == null || !leaving.TryGetComponent(out Seed seed)) return;
             // By stall, not by _currentSeed: a peer's stall can lag a restock, and a seed it has not adopted yet must still sell.
             if (!seed.HasStall || !_hasId || !seed.Stall.Equals(_id) || seed.IsBought || !seed.InShop) return;
-            if (seed.IsHeld) seed.RequestPurchase();
+            if (seed.IsHeld) TrySale(seed, (bought, why) => { if (!bought) Notifications.Notifier.Push(why); });
         }
+
+        /// <summary>
+        /// Asks to buy a stall's seed for the local player; done says whether it was bought, or what to tell them. The one
+        /// way to buy, for a VR hand pulling the seed out and a 2D player pressing F alike.
+        /// </summary>
+        public static void TrySale(Seed seed, System.Action<bool, string> done) => ShopKeeper.TrySale(seed, done);
 
         private void SetCurrentSeed(Seed seed)
         {

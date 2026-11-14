@@ -80,6 +80,9 @@ namespace Vulps.GrowAGarden
         /// <summary>Any seed was bought, on every client, once its new owner is set (OwnerId; HasStall: from a stall).</summary>
         public static event System.Action<Seed> AnyPurchased;
 
+        /// <summary>Any seed went back into shop state, on every client: a purchase of it was refused.</summary>
+        public static event System.Action<Seed> AnyRestoredToShop;
+
         /// <summary>Any seed was planted, on every client, as the master's yes arrives; OwnerId is still its buyer.</summary>
         public static event System.Action<Seed> AnyPlanted;
 
@@ -239,16 +242,14 @@ namespace Vulps.GrowAGarden
         // ── Shop ──────────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// Asks the master to sell this seed to whoever is holding it.
-        ///
-        /// Called by the holder's own client, because the holder is the only one that knows the
-        /// seed was deliberately taken rather than knocked loose. Sent to all rather than to the
-        /// controller: the controller of a held seed is the holder, and it is the master that has
-        /// to decide. Everyone else ignores it.
+        /// Asks the master to sell this seed to the named buyer. Sent through BuyPoint.TrySale, to all rather than to the
+        /// controller: it is the master that decides, and every client remembers the ask in case the master changes.
         /// </summary>
-        public void RequestPurchase()
+        public void RequestPurchase(string buyerId)
         {
-            networkBridge.SendToAll((byte)SeedMessageType.purchaseRequest, new byte[0]);
+            var writer = new BytesWriter(sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(buyerId ?? string.Empty));
+            writer.AddAutoString(buyerId ?? string.Empty);
+            networkBridge.SendToAll((byte)SeedMessageType.purchaseRequest, writer.Data);
         }
 
         /// <summary>Puts this at a stall's socket. Master only, straight after spawning; ShopKeeper tells every client which stall.</summary>
@@ -320,6 +321,7 @@ namespace Vulps.GrowAGarden
             Logger.Info($"ApplyRestoreToShop() '{gameObject.name}' — InShop={InShop} grab={_grabInteractable.enabled} authority={HasLocalAuthority}");
 
             LifecycleChanged?.Invoke();
+            AnyRestoredToShop?.Invoke(this);
             broadcastState();
         }
 
@@ -475,7 +477,8 @@ namespace Vulps.GrowAGarden
                     if (!hasGrabber) CheckSuperseded();
                     break;
                 case SeedMessageType.purchaseRequest:
-                    ShopKeeper.OnPurchaseRequested(this);
+                    BytesReader buyReader = new BytesReader(data);
+                    ShopKeeper.OnPurchaseRequested(this, buyReader.IsValid ? buyReader.NextAutoString() : null);
                     break;
                 case SeedMessageType.purchased:
                     ApplyPurchase(data);

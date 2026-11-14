@@ -234,7 +234,12 @@ namespace Vulps.GrowAGarden.Desktop
             int hand = _selected;
             XRGrabInteractable held = HeldIn(hand);
 
-            if (target.Grab != null) { Take(target.Grab, head); return; }
+            if (target.Grab != null)
+            {
+                if (target.Grab.TryGetComponent(out Seed stock) && stock.InShop && !stock.IsBought) Buy(stock, target.Grab, head);
+                else Take(target.Grab, head);
+                return;
+            }
             if (target.Button != null) { target.Button.Press(); return; }
             if (held == null) return;
 
@@ -257,6 +262,18 @@ namespace Vulps.GrowAGarden.Desktop
             Logger.Info($"Act() '{gameObject.name}' — dropping '{held.name}'");
             Vector3 at = head.position + Yaw(head) * Vector3.forward * _dropAhead + Vector3.down * _dropBelow;
             Put(hand, at, item => Release(hand, item));
+        }
+
+        /// <summary>Buys a stall's seed first, and takes it into a hand only once it is ours.</summary>
+        private void Buy(Seed seed, XRGrabInteractable grab, Transform head)
+        {
+            if (HeldIn(0) != null && HeldIn(1) != null) { Notifier.Push("Your hands are full"); return; }
+            Logger.Info($"Buy() '{gameObject.name}' — buying '{grab.name}'");
+            BuyPoint.TrySale(seed, (bought, why) =>
+            {
+                if (!bought) { Notifier.Push(why); return; }
+                if (grab != null && head != null) Take(grab, head);
+            });
         }
 
         /// <summary>Takes something into the selected hand, or the other if that one is full; both full says so.</summary>
