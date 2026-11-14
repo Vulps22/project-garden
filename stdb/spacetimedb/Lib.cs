@@ -7,6 +7,8 @@ public static partial class Module
 {
     private const string STARTING_BALANCE = "starting_balance";
     private const string RESTOCK_SECONDS = "restock_seconds";
+    private const string PLOT_GRACE_SECONDS = "plot_grace_seconds";
+    private const int MAX_TEAMMATES = 4;
     private const long LOG_KEEP_MICROS = 30L * 24 * 60 * 60 * 1_000_000;
 
     /// <summary>World settings, one row per setting; code casts each value to the type it expects.</summary>
@@ -137,6 +139,51 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
+    /// <summary>A claimed Plot in one instance and who owns it; no row while it is free. Keyed by instance and plot: the Gardens are the same in every instance.</summary>
+    [Table(Accessor = "Plot")]
+    public partial struct Plot
+    {
+        [PrimaryKey]
+        public string Key;
+        [SpacetimeDB.Index.BTree]
+        public string InstanceId;
+        public string PlotId;
+        public string OwnerSomniumId;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>One player who may plant and harvest on a Plot in one instance: its owner, and each teammate.</summary>
+    [Table(Accessor = "PlotAccess")]
+    public partial struct PlotAccess
+    {
+        [PrimaryKey]
+        [AutoInc]
+        public ulong Id;
+        [SpacetimeDB.Index.BTree]
+        public string PlotKey;
+        [SpacetimeDB.Index.BTree]
+        public string InstanceId;
+        public string PlotId;
+        [SpacetimeDB.Index.BTree]
+        public string SomniumId;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>Frees a departed player's Plots and access in one instance after the grace, unless they come back first.</summary>
+    [Table(Accessor = "PlotRelease", Scheduled = "ReleasePlayer", ScheduledAt = "ScheduledAt")]
+    public partial struct PlotRelease
+    {
+        [PrimaryKey]
+        [AutoInc]
+        public ulong ScheduledId;
+        [SpacetimeDB.Index.BTree]
+        public string SomniumId;
+        public string InstanceId;
+        public ScheduleAt ScheduledAt;
+    }
+
     /// <summary>Restocks one instance on its own interval.</summary>
     [Table(Accessor = "RestockTimer", Scheduled = "Restock", ScheduledAt = "ScheduledAt")]
     public partial struct RestockTimer
@@ -203,9 +250,11 @@ public static partial class Module
             login.Room = room;
             login.UpdatedAt = ctx.Timestamp;
             ctx.Db.Login.Identity.Update(login);
+            CancelRelease(ctx, somniumId, InstanceOf(room));
             return;
         }
         ctx.Db.Login.Insert(new Login { Identity = ctx.Sender, SomniumId = somniumId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp, Room = room });
+        CancelRelease(ctx, somniumId, InstanceOf(room));
         Log.Info($"{name} ({somniumId}): bound to {ctx.Sender}");
     }
 
@@ -228,7 +277,11 @@ public static partial class Module
         login.Room = "";
         login.UpdatedAt = ctx.Timestamp;
         ctx.Db.Login.Identity.Update(login);
-        if (ctx.Db.Login.Room.Filter(room).Any()) return;
+        if (ctx.Db.Login.Room.Filter(room).Any())
+        {
+            ScheduleRelease(ctx, login.SomniumId, InstanceOf(room));
+            return;
+        }
         CloseInstance(ctx, InstanceOf(room));
     }
 
@@ -325,6 +378,76 @@ public static partial class Module
             next.UpdatedAt = ctx.Timestamp;
             ctx.Db.BuyPoint.Key.Update(next);
         }
+    }
+
+    /// <summary>The caller claims a free Plot in their own instance, and may use it.</summary>
+    [Reducer]
+    public static void ClaimPlot(ReducerContext ctx, string plotId)
+    {
+        Player player = CallerOf(ctx);
+        string instance = CallerInstance(ctx);
+        string key = PlotKey(instance, plotId);
+        if (ctx.Db.Plot.Key.Find(key) is not null) throw new Exception("already claimed");
+        ctx.Db.Plot.Insert(new Plot { Key = key, InstanceId = instance, PlotId = plotId, OwnerSomniumId = player.SomniumId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        GrantAccess(ctx, key, instance, plotId, player.SomniumId);
+        Log.Info($"{player.Name}: claimed {plotId} in {instance}");
+    }
+
+    /// <summary>The owner gives up their Plot; everyone loses access to it.</summary>
+    [Reducer]
+    public static void RelinquishPlot(ReducerContext ctx, string plotId)
+    {
+        Plot plot = OwnedPlot(ctx, plotId);
+        FreePlot(ctx, plot.Key);
+    }
+
+    /// <summary>The owner lets another player use their Plot. Four at most.</summary>
+    [Reducer]
+    public static void AddTeammate(ReducerContext ctx, string plotId, string somniumId)
+    {
+        Plot plot = OwnedPlot(ctx, plotId);
+        List<PlotAccess> access = ctx.Db.PlotAccess.PlotKey.Filter(plot.Key).ToList();
+        if (access.Any(row => row.SomniumId == somniumId)) return;
+        if (access.Count(row => row.SomniumId != plot.OwnerSomniumId) >= MAX_TEAMMATES) throw new Exception("already four teammates");
+        GrantAccess(ctx, plot.Key, plot.InstanceId, plotId, somniumId);
+    }
+
+    /// <summary>The owner takes a teammate's access away.</summary>
+    [Reducer]
+    public static void RemoveTeammate(ReducerContext ctx, string plotId, string somniumId)
+    {
+        Plot plot = OwnedPlot(ctx, plotId);
+        if (somniumId == plot.OwnerSomniumId) return;
+        foreach (ulong id in ctx.Db.PlotAccess.PlotKey.Filter(plot.Key).Where(row => row.SomniumId == somniumId).Select(row => row.Id).ToList())
+            ctx.Db.PlotAccess.Id.Delete(id);
+    }
+
+    /// <summary>A departed player's grace ran out: their Plots are freed and their access elsewhere is gone, in that instance only.</summary>
+    [Reducer]
+    public static void ReleasePlayer(ReducerContext ctx, PlotRelease release)
+    {
+        if (!ctx.SenderAuth.IsInternal) throw new Exception("the scheduler's alone");
+        foreach (string key in ctx.Db.Plot.InstanceId.Filter(release.InstanceId).Where(plot => plot.OwnerSomniumId == release.SomniumId).Select(plot => plot.Key).ToList())
+            FreePlot(ctx, key);
+        foreach (ulong id in ctx.Db.PlotAccess.SomniumId.Filter(release.SomniumId).Where(row => row.InstanceId == release.InstanceId).Select(row => row.Id).ToList())
+            ctx.Db.PlotAccess.Id.Delete(id);
+        Log.Info($"{release.SomniumId}: grace over in {release.InstanceId}; plots and access released");
+    }
+
+    /// <summary>Every claimed Plot in the caller's instance.</summary>
+    [View(Accessor = "MyPlots", Public = true)]
+    public static List<Plot> MyPlots(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<Plot>();
+        return ctx.Db.Plot.InstanceId.Filter(InstanceOf(login.Room)).ToList();
+    }
+
+    /// <summary>Who may use which Plot in the caller's instance.</summary>
+    [View(Accessor = "MyPlotAccess", Public = true)]
+    public static List<PlotAccess> MyPlotAccess(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<PlotAccess>();
+        return ctx.Db.PlotAccess.InstanceId.Filter(InstanceOf(login.Room)).ToList();
     }
 
     /// <summary>The caller's instance row.</summary>
@@ -429,6 +552,49 @@ public static partial class Module
 
     private static string BuyPointKey(string instance, string buyPointId) => instance + "|" + buyPointId;
 
+    private static string PlotKey(string instance, string plotId) => instance + "|" + plotId;
+
+    /// <summary>A Plot in the caller's instance that the caller owns.</summary>
+    private static Plot OwnedPlot(ReducerContext ctx, string plotId)
+    {
+        Player player = CallerOf(ctx);
+        Plot plot = ctx.Db.Plot.Key.Find(PlotKey(CallerInstance(ctx), plotId)) ?? throw new Exception("not claimed");
+        return plot.OwnerSomniumId == player.SomniumId ? plot : throw new Exception("not your Plot");
+    }
+
+    private static void GrantAccess(ReducerContext ctx, string plotKey, string instance, string plotId, string somniumId) =>
+        ctx.Db.PlotAccess.Insert(new PlotAccess { Id = 0, PlotKey = plotKey, InstanceId = instance, PlotId = plotId, SomniumId = somniumId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+
+    /// <summary>Deletes a Plot's claim and every access to it.</summary>
+    private static void FreePlot(ReducerContext ctx, string plotKey)
+    {
+        foreach (ulong id in ctx.Db.PlotAccess.PlotKey.Filter(plotKey).Select(row => row.Id).ToList()) ctx.Db.PlotAccess.Id.Delete(id);
+        ctx.Db.Plot.Key.Delete(plotKey);
+    }
+
+    /// <summary>A player who left an instance where they hold Plots or access gets a grace before they are released there.</summary>
+    private static void ScheduleRelease(ReducerContext ctx, string somniumId, string instance)
+    {
+        if (instance.Length == 0 || !ctx.Db.PlotAccess.SomniumId.Filter(somniumId).Any(row => row.InstanceId == instance)) return;
+        CancelRelease(ctx, somniumId, instance);
+        long seconds = ConfigLong(ctx, PLOT_GRACE_SECONDS, 180);
+        ctx.Db.PlotRelease.Insert(new PlotRelease
+        {
+            ScheduledId = 0,
+            SomniumId = somniumId,
+            InstanceId = instance,
+            ScheduledAt = new ScheduleAt.Time(new Timestamp(ctx.Timestamp.MicrosecondsSinceUnixEpoch + seconds * 1_000_000)),
+        });
+    }
+
+    /// <summary>A player back in the instance keeps their Plots: any pending release for them there is dropped.</summary>
+    private static void CancelRelease(ReducerContext ctx, string somniumId, string instance)
+    {
+        if (instance.Length == 0) return;
+        foreach (ulong id in ctx.Db.PlotRelease.SomniumId.Filter(somniumId).Where(release => release.InstanceId == instance).Select(release => release.ScheduledId).ToList())
+            ctx.Db.PlotRelease.ScheduledId.Delete(id);
+    }
+
     private static long Ms(Timestamp at) => at.MicrosecondsSinceUnixEpoch / 1000;
 
     /// <summary>Opens an instance on first sight: cycle 1, and its own restock timer.</summary>
@@ -454,6 +620,9 @@ public static partial class Module
         if (instance.Length == 0) return;
         foreach (string key in ctx.Db.BuyPoint.InstanceId.Filter(instance).Select(point => point.Key).ToList()) ctx.Db.BuyPoint.Key.Delete(key);
         foreach (ulong id in ctx.Db.RestockTimer.InstanceId.Filter(instance).Select(timer => timer.ScheduledId).ToList()) ctx.Db.RestockTimer.ScheduledId.Delete(id);
+        foreach (string key in ctx.Db.Plot.InstanceId.Filter(instance).Select(plot => plot.Key).ToList()) ctx.Db.Plot.Key.Delete(key);
+        foreach (ulong id in ctx.Db.PlotAccess.InstanceId.Filter(instance).Select(access => access.Id).ToList()) ctx.Db.PlotAccess.Id.Delete(id);
+        foreach (ulong id in ctx.Db.PlotRelease.Iter().Where(release => release.InstanceId == instance).Select(release => release.ScheduledId).ToList()) ctx.Db.PlotRelease.ScheduledId.Delete(id);
         if (ctx.Db.Instance.InstanceId.Find(instance) is not null)
         {
             ctx.Db.Instance.InstanceId.Delete(instance);
