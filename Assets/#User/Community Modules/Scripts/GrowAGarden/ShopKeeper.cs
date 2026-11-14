@@ -609,6 +609,7 @@ namespace Vulps.GrowAGarden
             SeedDefinition sold = seed.seedDefinition;
             if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return true; }
             if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return true; }
+            if (!Persistence.PersistenceBridge.IsConnected) { Refuse(seed, "is in a closed stall: the database is not connected"); return true; }
 
             string buyerId = buyer.Id;
             PlayerBalance balance = EconomyManager.Instance == null ? null : EconomyManager.Instance.GetPlayer(buyerId);

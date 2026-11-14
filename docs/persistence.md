@@ -98,6 +98,10 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
 - **The database is the only source, so the world waits for it:** until a crop's row has arrived
   (`SeedDefinition.IsLoaded`) nothing stocks it, nothing is planted or sold ("Crops are still loading. Try again in a
   moment"), and growth, ripening and withering clocks hold at 0.
+- **A stall is closed while the database is not connected:** its sign reads "Closed" / "waiting for database
+  connection" with no prices, and the master refuses a purchase there. Crop values from an earlier connection stay
+  in memory across instance changes (the assembly outlives them), so only a client that has never connected this
+  session waits for the crop table before it plants, sells or grows.
 - **A stall stocks a crop only if `is_public`** and its behaviour allows it (`MayBeStocked`: Yggdrasil, one at a time).
 - A duration changed live still moves crops already in the ground; the Gardens step stamps durations at planting.
 

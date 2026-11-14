@@ -26,18 +26,36 @@ namespace Vulps.GrowAGarden
         [SerializeField] private TMP_Text _sellValue;
         [SerializeField] private TMP_Text _tagline;
 
+        private const string CLOSED = "Closed";
+        private const string CLOSED_TAGLINE = "waiting for database connection";
+
         private SeedDefinition _shown;
 
-        private void OnEnable() => Persistence.CropCatalog.CropsChanged += OnCropsChanged;
+        private void OnEnable()
+        {
+            Persistence.CropCatalog.CropsChanged += OnCropsChanged;
+            Persistence.PersistenceBridge.PersistenceConnected += OnCropsChanged;
+            Persistence.PersistenceBridge.PersistenceLost += OnCropsChanged;
+            OnCropsChanged();
+        }
 
-        private void OnDisable() => Persistence.CropCatalog.CropsChanged -= OnCropsChanged;
+        private void OnDisable()
+        {
+            Persistence.CropCatalog.CropsChanged -= OnCropsChanged;
+            Persistence.PersistenceBridge.PersistenceConnected -= OnCropsChanged;
+            Persistence.PersistenceBridge.PersistenceLost -= OnCropsChanged;
+        }
 
-        /// <summary>Shows this crop's name, prices and tagline, once its values are in; again whenever they change.</summary>
+        /// <summary>Shows this crop's name, prices and tagline; "Closed" while the database is not connected.</summary>
         public void Show(SeedDefinition definition)
         {
-            if (definition == null) return;
-            _shown = definition;
-            if (!definition.IsLoaded) return;
+            if (definition != null) _shown = definition;
+            if (!Persistence.PersistenceBridge.IsConnected)
+            {
+                ShowClosed();
+                return;
+            }
+            if (definition == null || !definition.IsLoaded) return;
 
             if (_name != null) _name.text = definition.displayName;
             if (_buyPrice != null) _buyPrice.text = $"B: {definition.buyPrice}";
@@ -45,9 +63,14 @@ namespace Vulps.GrowAGarden
             if (_tagline != null) _tagline.text = definition.tagline ?? string.Empty;
         }
 
-        private void OnCropsChanged()
+        private void OnCropsChanged() => Show(_shown);
+
+        private void ShowClosed()
         {
-            if (_shown != null) Show(_shown);
+            if (_name != null) _name.text = CLOSED;
+            if (_tagline != null) _tagline.text = CLOSED_TAGLINE;
+            if (_buyPrice != null) _buyPrice.text = "B: -";
+            if (_sellValue != null) _sellValue.text = "S: -";
         }
 
         private void OnValidate()
