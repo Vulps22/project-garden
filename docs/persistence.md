@@ -41,6 +41,200 @@ own backend, behind an opt-in account.
 - **A Somnium id is claimed by whoever asks first.** Any client can send any id, so someone could claim a player's
   before they do; that is fixed by hand on the server.
 
+## SpacetimeDB
+
+**Status (2026-11-14):** exploring as a replacement for the backend; proven in a test world, nothing built in this one.
+
+**The plan.** Move what a master or a VPS holds today into a SpacetimeDB module, item by item, ruling each in or out:
+BuyPoints (restock and stock), Economy (balances, an audit log), Islands (Island Creator uploads as JSON), Storage (the
+[[warehouse]]), then gardens, live config, player progress, moderation, a remote error log and operations.
+
+**Proven in the Dummy World** (`~/Documents/project-dummy-world`, its own SDK project and database, 2026-11-14):
+
+- **No SDK.** Somnium compiles world scripts from source and refuses any DLL off its list, and reflection is banned. The
+  world speaks SpacetimeDB's JSON protocol (`v1.json.spacetimedb`) itself, with websocket-sharp and Newtonsoft.Json,
+  both allowed (`SpaceTimeDbClient`). Rows arrive as objects in the first snapshot and as arrays after it; table and
+  reducer names are snake_case.
+- **About 115 ms** a reducer round trip from the EU.
+- **The identity holds.** The token kept in `LocalStorage` brings back the same identity on every rejoin.
+- **Leaving an instance disconnects** at once (`client_disconnected`); scheduled reducers run with nobody connected.
+
+**Instance key: the middle segment of the Photon room name** (`SessionInfo.Name`, `<salt>:<middle>:<world id>`),
+unless Somnium names something better (asked of Shodah).
+
+- Every created instance, public or private, gets a random GUID there.
+- The world's permanent default instance is `default_custom_<world id>_<hash>` and keeps it, so an instance's rows are
+  cleared when its last connection leaves.
+- The first segment differs per instance and holds for its life: most likely a salt.
+- The name says nothing about public or private.
+- The room name arrives about 3 s after the database connects, so anything keyed by instance waits for it.
+
+**BuyPoints (decided, not built).** Move as much off the master as the database can hold: fewer master switches,
+less to carry over when one leaves.
+
+- **Per instance:** every instance starts a fresh world, so each has its own row: its cycle number and next restock,
+  advanced by a scheduled row of its own, made with the instance and deleted with it. The clock starts when the
+  instance registers. It replaces the master's clock and message 11; the tablet's restock timer reads the row.
+- **Stall rows,** by instance and `StallId`: the crop stocked, `sold_in_cycle`, and what the roll needs from the stall
+  (its rarity multiplier, its pinned crop). Pinned stalls are never sold out. They replace `ShopKeeper`'s table and
+  messages 16 to 19.
+- **The module rolls,** with each crop's weight in a crop table. A weight change reaches every instance at its next
+  restock, so balance rolls out without an upload.
+- **The master still spawns** the physical seed when a stall's row changes (`WorldBridge.Spawn` is master-only).
+  Spawning a stall's seed only when a player is near waits for the buy point rework; today's works.
+- **The purchase decision is Economy's;** a database the world cannot reach is the foundation's.
+
+**Seed definitions (built 2026-11-14, untested in-world).** The public `crop` table holds each crop's numbers and
+text; the module's `Init` seeded it with the values the world's code had that day, and the world's code no longer has
+them. Columns, which the world reads by position: `seed_id`, `display_name`, `tagline`, `description`,
+`buy_price`, `sell_value`, `spawn_weight`, `growth_duration`, `ripen_duration`, `wither_duration`,
+`upgrade_bonus`, `buff_multiplier`, `is_public`, then the timestamps.
+
+- **The world keeps** behaviour, appearance and networking: the `SeedDefinition` subclasses, prefabs, pictures,
+  voices, and `seedId`, `fruitPerPlant` and `harvestCount` in `Init()` (its models are built around them).
+- **`CropCatalog`** applies the rows to every `SeedDefinition`: live ones register in `OnEnable`; `WorldManager`,
+  `DeveloperMarket` and `TutorialPlatform` register the prefab definitions they hold. A change applies at once;
+  `StallDisplay` and the tutorial barrel re-show on `CropsChanged`.
+- **The database is the only source, so the world waits for it:** until a crop's row has arrived
+  (`SeedDefinition.IsLoaded`) nothing stocks it, nothing is planted or sold ("Crops are still loading. Try again in a
+  moment"), and growth, ripening and withering clocks hold at 0.
+- **A stall stocks a crop only if `is_public`** and its behaviour allows it (`MayBeStocked`: Yggdrasil, one at a time).
+- A duration changed live still moves crops already in the ground; the Gardens step stamps durations at planting.
+
+**Economy (decided, not built).** Thatch moves to the database, and with it every earning and spending.
+
+- **Clients ask, the database decides,** as an MMO's server would: "player wishes to buy the seed at this stall",
+  "player wishes to sell this crop". The module prices it from the crop table, saves the balance and answers yes or
+  no; the synchronised balance updates every client.
+- **A purchase names the stall and the seed in hand.** If the seed is not what the stall's row says, the database
+  refuses ("Something went wonky. Seed updated. Please try again"), and the stall swaps in the right one from its row.
+  The stall row stays the truth, and a stale seed in the world corrects itself.
+- **A sale is taken on trust:** the produce lives in Fusion, so the database cannot see it is real. If forged sales
+  ever become a problem (parked for cost): the player's row records what each hand carries (`carrying_slot_1`,
+  `carrying_slot_2`) and where it came from, set on pick-up, and a sale must match a hand.
+- **Everything a player owns is keyed by their Somnium id** ([[#Players and recovery]]).
+- **An audit log** of every change: who, how much, why, which item, which instance, when. Kept 30 days, trimmed by a
+  scheduled reducer.
+
+**Islands (decided, not built).** Island definitions live in the database as JSON, one row per island type: each
+piece as an asset id with position, rotation and scale, and each buy point socket as position and rotation. The seed
+decides where islands go, which sockets open and each stall's rarity, the same for every instance with that seed;
+what a stall stocks is per instance.
+
+- **A seed uses only islands uploaded before it:** each row has an upload time, and the islands for a seed are those
+  uploaded before that seed's midnight. An island uploaded today first appears tomorrow, so instances sharing a seed
+  always share a map.
+- **Islands are never edited, only deleted.** A delete stamps the row; seeds from the next midnight leave it out, and
+  the row itself goes 48 hours after the delete, so instances already using it outlive it (nobody grows that long).
+- **Asset ids name prefabs the world ships,** not the database's: new islands from existing pieces need no upload, a
+  new piece does. Pieces change rarely. They are shared, with the same ids, by Grow a Garden and the Island Creator.
+- **The shared pieces are a package of plain prefabs,** embedded in both projects as Somnilux is: meshes, materials
+  and prefabs, no scripts (a script outside a world's asmdef never uploads). A piece's id is its prefab's file name in
+  the item id style (`rock.basalt_tall`), never renamed once an island uses it. Each world maps ids to prefabs with
+  its own small catalog component, the only per-world code.
+
+**Storage (decided, not built).** The [[warehouse]] moves to the database; the account step goes, since every player
+already has a row.
+
+- **Storing and taking out are requests,** as buying and selling are: the item is despawned and its row written, or
+  the row removed and the item spawned. Each client subscribes to its own warehouse only, so it is private, not just
+  hidden. The unlock is a flag on the player's row, set by the planting reducer.
+- **The unlock is per player,** teammates or not, and opens every Garden's warehouse.
+- **An upgrade is registered to its owner's warehouse when it is planted** and stays there for good, if a slot is
+  free. With none free, it is lost when its Garden expires. It cannot be pulled back mid-session.
+- **Slots are a column on the player's row,** `warehouse_slots`. The number is not decided; it is a column from day
+  one so upgrades to the warehouse, or donations, can raise it later.
+
+**Gardens (decided, not built).** The master's plot state (`PlotLeaseManager`, `PlotStateManager`, messages 0 to 6)
+moves to per-instance rows; the master still spawns plants and produce.
+
+- **`Plot`:** id, owner, and whatever else the plot itself needs. **`PlotAccess`:** plot id, player identity, one row
+  per player who may use it. Claiming, teammates and relinquishing are requests.
+- **Planting and harvesting both need a `PlotAccess` row** for the sender. A plant request names the slot and the seed
+  in hand; the module checks access and one seed, one plant. Harvesting checks access, ripeness and that it is not
+  taken, which ends harvesting someone else's Garden.
+- **A slot row stamps the crop's durations at planting,** so a live change to a crop never moves what is in the ground.
+- **Departures:** a cleanup row scheduled on disconnect frees the player's plots after the grace (180 s today),
+  cancelled if the same identity reconnects first.
+- **What lasts:** what is in a warehouse persists; upgrades are always in it, even while their seed is out in the
+  world; everything else in the world goes with the instance.
+- **A planted upgrade reserves its warehouse slot:** it cannot be taken out while its plant stands. To give up the
+  reservation, a player puts another seed in that slot and holds it there for 3 s while the controller vibrates, under
+  "Hold to replace <upgrade seed>". The replaced upgrade is not lost: it goes through the first-planted path again
+  and reserves a new slot, if one is free.
+- **Taking a seed out checks its type against the database.** An upgrade seed's row is marked taken until it
+  returns, and cannot be taken out again meanwhile; this also covers upgrade seeds stored earlier in the same
+  session. Any other seed's row is deleted.
+- **A warehouse-spawned upgrade seed carries its warehouse row id.** Planted in someone else's Garden, the row
+  transfers to the planter: out of the giver's warehouse, into the planter's by the first-planted path. Giving a seed
+  away and reconnecting no longer leaves both players with one.
+
+**Players and recovery (built 2026-11-14, untested in-world).** The Somnium id is trusted until something better
+exists: about 100 players a month, no bad actors yet. It is the recovery key.
+
+- **`Player`** (private): keyed by the Somnium id, the one thing about a player that never changes; it is the
+  foreign key in every table a player owns. Name, Thatch (`starting_balance` from `Config` for a new player),
+  `warehouse_slots` (0 until the warehouse is unlocked), `warehouse_unlocked`.
+- **`Login`** (private): database identity → Somnium id, one row per identity, so a player on two PCs has two.
+- **The identity only confirms who is asking.** Every reducer finds the caller through `Login` (`CallerOf`) and
+  refuses an identity that has not joined.
+- **Joining:** once connected and the local player is known, the world calls `join(somnium_id, name)`: the module
+  finds that player or makes one and binds the caller's identity to it. A new PC or cleared storage just binds a new
+  identity. A token is never sent back: the identity is the login, the binding moves.
+- **Each client sees only its own row,** through the `my_player` view; `PersistenceBridge.LocalPlayer` holds it.
+- **Every table carries `created_at` and `updated_at`,** for looking back at a player's history or dealing with a
+  cheater. A new column goes at the very end of its table, with a default: the only change SpacetimeDB makes to a
+  table with data in it without a migration. The world reads columns by position, so earlier ones never move.
+- **The cost, accepted:** anyone who sends another player's Somnium id takes over their player. No recovery codes.
+
+**Almanac (decided, not built).** What a player has unlocked in the Almanac moves to the database: `AlmanacEntry`,
+a join table of Somnium id and seed id, carrying the per-crop record the device keeps today (`collected`, `planted`,
+`harvested`, `sold`, `best_sale`). The tutorial's *done* and the tips heard stay in local storage.
+
+**Operations.** Maincloud's free tier: 2,500 TeV a month, no card on file. The Dummy World's test session used
+0.063 TeV, roughly 0.00025 TeV a reducer call, so about 100 players a month use a fraction of a percent. Running out
+means the database goes dark until the month resets, which the world already handles as unreachable. Vulps has plans
+for that, much later. Schema migrations with real player data are planned when building.
+
+**Developer access stays out of the database, for good.** Vulps's own id in the code, and the one-session grants he
+makes in-world, are not touched by this migration or any other.
+
+**Moderation (decided, not built).** An uploaded island needs no approval: it enters the next seed.
+
+- **Report island,** in settings: "Stand on the island you want to report and press Continue".
+- **A reported island stops rendering at once,** in every instance: the row is marked reported, and every client,
+  subscribed to the island table, hides it on the spot. Placement is untouched: the seed still places it, so no other
+  island moves, and a gap is left where it stood. A seed's map never changes.
+- **Vulps is notified on joining:** "There are reported islands in need of your review". How a review works is
+  undecided and out of scope.
+
+**Live config (built 2026-11-14, untested in-world).** World settings that are not a crop's live in a key/value
+`Config` table (public), one row per setting; code casts each value to the type it expects (`ConfigLong` in the
+module, `PersistenceBridge.Config`/`ConfigLong` in the world). The module's `Init` seeds missing keys; today only
+`starting_balance` = 10. A typed row with a column per setting was rejected:
+past experience says it is hell to maintain and to read. When each change takes effect was settled with each item
+above.
+
+**The client (built 2026-11-14, compiles clean, untested in-world).** The module lives in `stdb/` (database
+`project-garden-0il6w`; run `spacetime` from inside `stdb/`). World code reaches it only through
+`Persistence/PersistenceBridge`; `SpaceTimeDbClient` and `PersistenceStatus` sit on `SceneManager`. The token is kept
+through `StorageBridge`.
+
+**An unreachable database (decided, built 2026-11-14, untested in-world).** The world still loads. While it cannot connect, a notification
+([[notifier]]) shows for 50 s every minute: "Database unreachable. Ping vulps22 on Discord for support", with retries
+running between them; on connecting, "Connected!" replaces it. After the migration, world load events move onto a
+`PersistenceConnected` event on the `PersistenceBridge`, the world's one door to the SpacetimeDB client.
+
+**Spoofing (on hold).** The identity cannot be forged; the Somnium id a client reports can.
+
+- Key everything by identity; the Somnium id is a label, claimed by the first identity to report it ([[#Accounts]]).
+- A recovery code moves an id to a new identity; an admin reducer fixes squatting.
+- Every reducer checks the sender owns what it touches; instance calls need the room name, which only its players have.
+- The real fix for first claims is anything signed from Somnium (a token, OIDC, a presence API), also asked of Shodah.
+- Cheating on one's own account is the Economy item's problem: server-side caps, prices and cooldowns.
+
+**Open:** two players across instances; the Logger's room line prints only on a client's first load.
+
 ## The warehouse table
 
 **Status (2026-11-04):** designed, not built ([[warehouse]]).

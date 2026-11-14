@@ -70,13 +70,11 @@ out and it leaves persistence until it is returned.
 - **A crash ends a session early.** Buffs die with the session, and Somnium crashes on world changes. The departure
   grace ([[plot-ownership#Departures|plot-ownership → Departures]]) could cover it: back within grace keeps your buffs.
 
-## Open questions
+## Decided since
 
-**Status (2026-11-04):** open.
+**Status (2026-11-14):** decided by Vulps; the warehouse moves to SpacetimeDB, see [[persistence#SpacetimeDB|persistence → SpacetimeDB]].
 
-- Whether the unlock is per player even with teammates (proposed: yes, the warehouse is private), and which
-  warehouse opens when there are 14 Gardens (proposed: every Garden's, so changing Garden never strands a
-  collection).
-- Whether an upgrade can be pulled back to the warehouse mid-session (a Moonflower as a day/night switch).
-- Whether anything is *too large* to store, and whether shelves have capacity at all — limits are
-  much easier to add before the first thing is stored than after.
+- The unlock is per player, teammates or not, and opens every Garden's warehouse.
+- A planted upgrade is registered to its owner's warehouse for good, if a slot is free; with none, it is lost when its
+  Garden expires. Upgrades are never pulled back mid-session.
+- Capacity is a slot count on the player, number not yet decided, raised later by warehouse upgrades or donations.

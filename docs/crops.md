@@ -309,8 +309,9 @@ sockets.
 **Status (2026-09-13):** built and tested in-world. Code: `GrowAGarden/SeedDefinition.cs`, `GrowAGarden/Seeds/`.
 
 `SeedDefinition` is an abstract `MonoBehaviour`, not a ScriptableObject. Its concrete subclasses, one per crop in
-`Seeds/`, **hardcode** id, prices and durations in `Init()`, called from both `OnEnable` and
-`OnValidate`. Balance changes are code changes, not Inspector edits.
+`Seeds/`, set only the id and the counts its models are built around (`fruitPerPlant`, `harvestCount`) in `Init()`.
+**Prices, durations, weights and text come from the database's `crop` table** (since 2026-11-14), so a balance
+change is a row edit, live in every instance: [[persistence#SpacetimeDB|persistence → SpacetimeDB]].
 
 **One definition per crop, referenced by all three of its prefabs** (seed, plant and produce), so there is one place
 per crop to read and to change. The plant owns `growthDuration`, the produce owns `ripenDuration`, and a bearing
