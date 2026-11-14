@@ -69,7 +69,7 @@ unless Somnium names something better (asked of Shodah).
 - The name says nothing about public or private.
 - The room name arrives about 3 s after the database connects, so anything keyed by instance waits for it.
 
-**BuyPoints (decided, not built).** Move as much off the master as the database can hold: fewer master switches,
+**BuyPoints (built 2026-11-14, untested in-world; [[shop#What a stall sells|shop → What a stall sells]]).** Move as much off the master as the database can hold: fewer master switches,
 less to carry over when one leaves.
 
 - **Per instance:** every instance starts a fresh world, so each has its own row: its cycle number and next restock,
@@ -83,6 +83,10 @@ less to carry over when one leaves.
 - **The master still spawns** the physical seed when a stall's row changes (`WorldBridge.Spawn` is master-only).
   Spawning a stall's seed only when a player is near waits for the buy point rework; today's works.
 - **The purchase decision is Economy's;** a database the world cannot reach is the foundation's.
+- **As built:** tables `instance`, `stall` and `restock_timer`; views `my_instance` and `my_stalls`; reducers
+  `register_stall`, `stocked`, `emptied`, the scheduled `restock`, and `buy(stall_id, seed_net_id, seed_id, room)`, which
+  refuses a seed that is not the row's ("wrong seed"). `restock_seconds` (300) in `Config` applies to instances opened
+  after a change. The last connection out of a room deletes its instance, stalls and timer.
 
 **Seed definitions (built 2026-11-14, untested in-world).** The public `crop` table holds each crop's numbers and
 text, imported once (2026-11-14) with the values the world's code had that day, and the world's code no longer has

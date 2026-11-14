@@ -31,65 +31,40 @@ island when it places it.
 
 ## What a stall sells
 
-**Status (2026-11-03):** the master-owned stock table and event-driven stalls (phase 2): compiles clean, untested
-in-world. The shared clock and restock timer: compiles clean, untested in-world.
+**Status (2026-11-14):** moved to the database ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]); compiles clean, untested in-world.
 
-- **A stall asks for stock** when its stall changes in the table and the master has nothing there: on load, when its
-  stock is sold or goes, when the world cycles, when this client receives the master's table. Not on a timer: Fusion's
-  messages are reliable. A client asks only once it has the master's table (`ShopKeeper.HasTable`), so a late
-  joiner's stalls do not all ask before it knows what is stocked. An ask that cannot be sent yet (a late joiner's
-  messenger still attaching) is kept, one per stall, and sent on the messenger's `OnSpawned`. It carries the socket's
-  pose, its `_rarityMultiplier` and its pinned crop, since the master may not have the stall.
-- **The master stocks it** unless the table already has it or it is sold out (never true of a pinned stall). An ask
-  that reaches a master which cannot spawn yet is served on `WorldBridge.NetworkReady`. A stall with an `_override` always gets that crop, looked up by `seedId` in
-  `WorldManager`'s buyables; otherwise it rolls, weighted by rarity and the multiplier (an island stall's is 1–100 from the world seed, skewed low: `1 + 99·u⁴`, so half are x7 or below). A crop
-  with `spawnWeight` w under 1 weighs w × multiplier^(1 − w), so the rarer the crop the more a rare stall favours it;
-  a flat multiplier would give a barely-rare crop the same boost as the rarest. What that comes to across all island
-  stalls is in [[crops#Balance|crops → Balance]]. The seed is spawned at the pose (`Seed.PlaceInShop`).
-- **Which seed is a stall's stock is the master's fact**, `ShopKeeper`'s table of stall → seed network id, sent on
-  SceneManager's messenger (message ids 16–19):
-  - **stocked** (16): stall, seed id and the seed's item id ("seed.tomato"), when the master stocks it;
-  - **emptied** (17): stall and seed id, when it is sold or its seed goes; applied only if that seed is still the
-    stall's, so a late one never empties the stall's next stock;
-  - **table** (18): the whole table, item ids included, to a late joiner (after the sold-out list) and from a new master;
-  - **table request** (19): a joiner asks once its own messenger can talk, because the master's push on the join can
-    arrive before the joiner's scene objects are attached.
-
-  Every client mirrors it and decides nothing from it. A seed and its "stocked" message arrive in either order;
-  whichever comes second completes the match (`ShopKeeper.OnSeedSpawned`, `Seed.ApplyStall`). Every seed is kept by
-  id from its spawn until it is destroyed (`ShopKeeper._arrived`) and looked up there before the runner, which may not
-  find a seed from inside its own spawn. A stall takes a seed only if it is the kind the table names
-  (`Interaction/ItemIdentity`, [[persistence]]).
-- **A left-over seed ends itself** (2026-11-05, built, untested; [[playtest-2026-11-04]] items 7–8). A seed whose stall
-  the table has moved on to a different seed (an old cycle's stock the master could not find to discard, or a stall
-  restocked while its island was unloaded) is left over. Every client can tell from the table it mirrors, so nothing is
-  sent: the client simulating it despawns it when the table changes, when it takes over simulating it, when its state
-  arrives or when a hand lets go (`Seed.CheckSuperseded`, `ShopKeeper.IsSuperseded`). One nobody simulates goes the
-  moment someone in its sector does. An empty stall alone is not enough (a new seed can arrive before the table names
-  it), and a held seed is left alone (a purchase may be under way). If a purchase still reaches the master for one, it
-  is discarded, not sold; a seed whose id names the stall's stock but whose kind is wrong is discarded and the stall
-  emptied, so it asks for its real stock. A seed that has just
-  spawned on a proxy asks its owner for its state (`SeedMessageType.stateRequest`), so nothing is re-sent on a timer.
-- **Each stall listens to its own stall** (`ShopKeeper.Watch`): it adopts what the table says and asks when empty. No
-  per-frame lookup. The Almanac's stall count listens to `ShopKeeper.StockChanged`.
-- **The sign** (`StallDisplay`, on the `BuyPoint` prefab, so every Garden and island stall) shows what is on the
-  shelf: name, then since 2026-11-02 a **tagline** in small italics under it, the crop's `SeedDefinition.tagline`,
-  saying what makes it worth buying ("grows a cinema screen", "fruits three times"), then `B:` buy price and `S:` sell
-  value (`S: -` for something that is not sold, like popcorn). It follows the seed in the socket, not the roll, so
-  every client agrees; an unstocked stall shows the prefab's placeholder text (carrot's).
-- **One sale per stall per cycle.** A sale marks the stall sold out on every client until the next cycle; the list
-  is sent whole to late joiners, so a new master already has it.
-- **A pinned stall restocks after every sale.** A stall with an `_override` (the Garden's carrot, turnip and
-  pumpkin) is never marked sold out: its stock leaves the table when bought, the stall asks again, and the master
-  spawns another of the same crop.
-- **The cycle** (`WorldManager`, every 300 s, master): every unsold seed is discarded by whoever simulates it, the
-  sold-out list is cleared, and every stall asks again.
-- **Everyone knows when the next cycle is.** The master sends the seconds left (message id 11 on SceneManager's
-  messenger) at every cycle and to each late joiner, and every client sets its own deadline from it, so a new master
-  carries the cycle on where the old one left it.
+- **The database's stall rows are the fact,** one per stall per instance (the instance: the middle of the Photon room
+  name): the crop stocked, sold this cycle or not, pinned or not, the stall's rarity multiplier, its pose, and the
+  network id of the seed the master spawned for it. Every client reads its own instance's rows through the
+  `my_stalls` view; `ShopKeeper` mirrors them into the table every stall and seed reads.
+- **A stall with no row registers itself** (`register_stall`), once its client has joined with its room. It sends its
+  pose, its `_rarityMultiplier` and its pinned crop, since the master may not have the stall loaded. The first stall
+  of an instance opens the instance and its restock timer.
+- **The module rolls.** A pinned stall (an `_override`) always gets that crop; any other rolls among public crops,
+  weighted by rarity and the multiplier (an island stall's is 1–100 from the world seed, skewed low: `1 + 99·u⁴`, so half
+  are x7 or below). A crop with `spawn_weight` w under 1 weighs w × multiplier^(1 − w), so the rarer the crop the more a
+  rare stall favours it. What that comes to across all island stalls is in [[crops#Balance|crops → Balance]].
+- **The master stocks what the rows name.** For each unsold row with no seed it spawns that crop at the row's pose
+  (`Seed.PlaceInShop`) and reports the seed's id (`stocked`). A row naming a seed the master cannot find (it went with
+  a closed shop, or with a master that left) is emptied and stocked again. A crop whose behaviour says not now
+  (`MayBeStocked`: Yggdrasil while one stands) is left until the next restock.
+- **A seed that goes unsold** (`OnSeedGone`) makes the master empty its row, by seed as well as stall, so a late one
+  never empties the next stock; the stall is stocked again.
+- **A left-over seed ends itself** ([[playtest-2026-11-04]] items 7–8): one whose stall's row has moved on to a different
+  seed despawns on the client simulating it, once nobody holds it (`Seed.CheckSuperseded`, `ShopKeeper.IsSuperseded`).
+- **The sign** (`StallDisplay`, on the `BuyPoint` prefab) shows what is on the shelf: name, the crop's tagline in small
+  italics, then `B:` buy price and `S:` sell value (`S: -` for something that is not sold). It follows the seed in the
+  socket, so every client agrees; "Closed" while the database is not connected.
+- **One sale per stall per cycle.** A sale marks the row sold until the next restock. A pinned stall (the Garden's
+  carrot, turnip and pumpkin) is never sold out: its row's seed is cleared and the master spawns another.
+- **The cycle is per instance** (`restock_seconds` in `Config`, 300; a change applies to instances opened after it). Each
+  restock: every row's sold mark clears and every unpinned row rolls again; the old seeds are left over and end
+  themselves.
 - **The restock timer** (`RestockTimer`, on SceneManager): a button on the tablet's sidebar under World Spawn,
-  "Restock 4:32", counting down to that deadline; "Restock --:--" until the master has said. Built through
-  `TabletManager.AddQuickAction` ([[tablet#The sidebar|tablet → The sidebar]]). Pressing it does nothing.
+  "Restock 4:32", counting down to the instance's next restock from the `my_instance` view; "Restock --:--" until it
+  arrives. Built through `TabletManager.AddQuickAction` ([[tablet#The sidebar|tablet → The sidebar]]). Pressing it does nothing.
+- **Retired message ids** on SceneManager's messenger: 3-6 (request, taken, taken set, recycled), 11 (the clock) and 16-19
+  (stocked, emptied, table, table request). Never reuse them.
 
 ## The purchase flow
 
