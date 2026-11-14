@@ -107,7 +107,7 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
 - **A stall stocks a crop only if `is_public`** and its behaviour allows it (`MayBeStocked`: Yggdrasil, one at a time).
 - A duration changed live still moves crops already in the ground; the Gardens step stamps durations at planting.
 
-**Economy (built 2026-11-14, untested in-world).** Thatch moves to the database, and with it every earning and spending.
+**Economy (built 2026-11-14; tested in-world alone: buy, sell, a refused buy, the scoreboard; two players untested).** Thatch moves to the database, and with it every earning and spending.
 
 - **How a purchase runs:** the master checks the seed and stall as before, then sends the buyer a pay request
   (ShopKeeper messages 24-26). The buyer's client calls `buy(seed_id, room)`; the database checks the price from
