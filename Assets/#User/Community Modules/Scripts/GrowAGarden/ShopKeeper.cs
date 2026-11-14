@@ -219,6 +219,8 @@ namespace Vulps.GrowAGarden
             Seed.AnyPurchased += OnAnyPurchased;
             WorldBridge.NetworkReady += FlushRequests;
             Persistence.CropCatalog.CropsChanged += FlushRequests;
+            Persistence.PersistenceBridge.PersistenceConnected += FlushRequests;
+            Persistence.PersistenceBridge.PersistenceLost += OnPersistenceLost;
             WorldBridge.NetworkReady += AskForTable;
             if (WorldBridge.IsNetworkReady) AskForTable();
             WorldManager.StockRecycled += OnStockRecycled;
@@ -233,6 +235,8 @@ namespace Vulps.GrowAGarden
             Seed.AnyPurchased -= OnAnyPurchased;
             WorldBridge.NetworkReady -= FlushRequests;
             Persistence.CropCatalog.CropsChanged -= FlushRequests;
+            Persistence.PersistenceBridge.PersistenceConnected -= FlushRequests;
+            Persistence.PersistenceBridge.PersistenceLost -= OnPersistenceLost;
             WorldBridge.NetworkReady -= AskForTable;
             WorldManager.StockRecycled -= OnStockRecycled;
             if (_instance == this) _instance = null;
@@ -317,9 +321,10 @@ namespace Vulps.GrowAGarden
             if (isPinned) _pinned.Add(stall);
             if (!PlayerManager.IsMaster) return;
             if ((!isPinned && _taken.Contains(stall)) || _stock.ContainsKey(stall)) return;
-            if (!WorldManager.CanSpawn || !Persistence.CropCatalog.IsLoaded)
+            if (!WorldManager.CanSpawn || !Persistence.CropCatalog.IsLoaded || !Persistence.PersistenceBridge.IsConnected)
             {
-                // Served once Fusion can spawn (WorldBridge.NetworkReady) and the crop table is in (CropsChanged); the master's own ask loops back here then.
+                // Served once Fusion can spawn (WorldBridge.NetworkReady), the crop table is in (CropsChanged) and the database is
+                // connected (PersistenceConnected): a closed shop stocks nothing. The master's own ask loops back here then.
                 if (_bridge.CanSend) _pendingRequests[stall] = data;
                 return;
             }
@@ -493,6 +498,14 @@ namespace Vulps.GrowAGarden
             foreach (uint id in new List<uint>(_stock.Values))
                 WorldManager.Find<Seed>(id)?.RequestDiscard();
             if (_bridge.CanSend) _bridge.SendToAll(RECYCLED_ID, new byte[0]);
+        }
+
+        /// <summary>The shop closes with the database: every unsold seed goes, and the stalls' asks wait for it to return.</summary>
+        private void OnPersistenceLost()
+        {
+            if (!PlayerManager.IsMaster) return;
+            Logger.Info($"OnPersistenceLost() '{gameObject.name}' — the database is gone; closing the shop");
+            OnStockRecycled();
         }
 
         private static void ApplyRecycled()
