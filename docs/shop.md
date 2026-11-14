@@ -31,7 +31,7 @@ island when it places it.
 
 ## What a buy point sells
 
-**Status (2026-11-14):** moved to the database ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]); compiles clean, untested in-world.
+**Status (2026-11-14):** moved to the database ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]); tested in-world alone: registration by Garden and island cell, the restock timer, island buy points staying sold, a Garden buy point restocking after a sale. Two players untested.
 
 - **The database's buy point rows are the fact,** one per buy point per instance (the instance: the middle of the Photon room
   name): the crop stocked, sold this cycle or not, pinned or not, the buy point's rarity multiplier, its pose, and the

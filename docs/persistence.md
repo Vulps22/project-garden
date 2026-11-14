@@ -69,7 +69,7 @@ unless Somnium names something better (asked of Shodah).
 - The name says nothing about public or private.
 - The room name arrives about 3 s after the database connects, so anything keyed by instance waits for it.
 
-**BuyPoints (built 2026-11-14, untested in-world; [[shop#What a buy point sells|shop → What a buy point sells]]).** Move as much off the master as the database can hold: fewer master switches,
+**BuyPoints (built 2026-11-14; tested in-world alone: registration by Garden and island cell, the restock timer, island buy points staying sold; two players untested; [[shop#What a buy point sells|shop → What a buy point sells]]).** Move as much off the master as the database can hold: fewer master switches,
 less to carry over when one leaves.
 
 - **Per instance:** every instance starts a fresh world, so each has its own row: its cycle number and next restock,
