@@ -248,6 +248,10 @@ module, `PersistenceBridge.Config`/`ConfigLong` in the world). Today only
 `Persistence/PersistenceBridge`; `SpaceTimeDbClient` and `PersistenceStatus` sit on `SceneManager`. The token is kept
 through `StorageBridge`.
 
+**Gardens, ownership and access (built 2026-11-14, untested in-world; [[plot-ownership#On the database|plot-ownership → On the database]]).**
+`plot`, `plot_access` and the scheduled `plot_release`, each tied to its instance; claims and teammate changes from
+the acting client; harvesting needs access. The per-slot plant rows (durations stamped at planting) are the next step.
+
 **An unreachable database (decided, built 2026-11-14, untested in-world).** The world still loads. While it cannot connect, a notification
 ([[notifier]]) shows for 50 s every minute: "Database unreachable. Ping vulps22 on Discord for support", with retries
 running between them; on connecting, "Connected!" replaces it. After the migration, world load events move onto a

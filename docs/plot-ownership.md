@@ -26,6 +26,27 @@ designed, not built.
 - An **unclaimed** Plot allows no planting at all.
 - The claimant can **add and remove** teammates.
 
+## On the database
+
+**Status (2026-11-14):** built, compiles clean, untested in-world. Supersedes the messages and the master-side claim,
+teammate and departure handling described below ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]).
+
+- **Owners and access are rows, per instance.** `plot` (one per claimed Plot, keyed by instance and plot, no row while
+  free) and `plot_access` (one per player who may use it: the owner and each teammate). The Gardens are the same in
+  every instance, so a Plot's id (`Plot <x>,<z> #<index>`: where its Garden stands, to the metre, and its place in
+  `Garden.Plots`) only names it together with the instance. Every client reads its own instance through the
+  `my_plots` and `my_plot_access` views; `PlotLeaseManager` mirrors them and keeps its events.
+- **The client that acts calls the database.** The deed's holder claims (`claim_plot`); the owner accepts an application
+  (`add_teammate`, four at most) and revokes one (`remove_teammate`). The master only discards the scroll.
+- **Departures:** a player whose database connection closes while others stay gets a release scheduled 180 s later
+  (`plot_grace_seconds`); rejoining the instance cancels it. When it runs, their Plots are freed and their access there
+  is gone. The master uproots a Plot as it is freed. `PlotCleanup` now only discards the departed player's loose seeds.
+  The last connection out of an instance deletes all of its plots and access.
+- **Harvesting needs access.** The grabbing client lets go of unharvested produce from a Plot it cannot use ("That's
+  not your Plot"), and the master refuses a harvest request whose harvester has no access.
+- **Retired:** Plot messages 0 (owner changed), 5 (teammates changed) and 6 (teammate remove request).
+- **Still to move:** what grows in each slot (crop, planting time, durations) is still the master's.
+
 ## Ownership is a fact, not state authority
 
 **Status (2026-11-04):** built.
