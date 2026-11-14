@@ -109,12 +109,12 @@ the target, only for the condition.
 
 ## 3. Generalised spawn slots with rarity
 
-**Status (2026-11-04):** built: every stall rolls from one spawn table with a rarity multiplier ([[shop]]). Still an
+**Status (2026-11-04):** built: every buy point rolls from one spawn table with a rarity multiplier ([[shop]]). Still an
 idea: a tooling pass over `SceneNetworking._networkPrefabs`, registered by hand, once it passes about thirty prefabs.
 
 ## 4. The world cycles
 
-**Status (2026-11-04):** built: every 300 s the stalls re-roll, and every client knows when ([[shop]]). Still open: a
+**Status (2026-11-04):** built: every 300 s the buy points re-roll, and every client knows when ([[shop]]). Still open: a
 cycle can discard a rare find before the player who spotted it gets there; whether that is the price of hesitating is
 undecided.
 
@@ -134,7 +134,7 @@ Nothing here needs a new networking concept. That is the good sign.
 
 ## Future — islands that generate themselves
 
-**Status (2026-11-04):** built: premade island prefabs placed by the world seed, with stalls on them
+**Status (2026-11-04):** built: premade island prefabs placed by the world seed, with buy points on them
 ([[procgen-islands]]). Still ideas: the two below.
 
 **And the good problem: getting it home.** A seed found six islands out has to be carried back through
@@ -219,7 +219,7 @@ meaningful.
 
 ## Future — Yggdrasil, the god seed
 
-**Status (2026-11-09):** built, in the stalls (about 1 island stall in 1,000) and the Developer Market, untested in-world: [[yggdrasil]].
+**Status (2026-11-09):** built, in the buy points (about 1 island buy point in 1,000) and the Developer Market, untested in-world: [[yggdrasil]].
 
 ## Future — the portal seed
 

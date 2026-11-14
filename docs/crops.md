@@ -103,7 +103,7 @@ and a plant whose sockets are all spent withers.
 
 `HarvestCount` starts from the crop's `SeedDefinition.harvestCount` (default 1) but belongs to the plant,
 because a plant's stats are meant to be rolled later (bigger plants worth more and harvested less often,
-buffed or golden ones, possibly from the stall's rarity), so a season cannot be fixed at 3 per crop.
+buffed or golden ones, possibly from the buy point's rarity), so a season cannot be fixed at 3 per crop.
 Rolling it is not built: today every plant takes its crop's value.
 
 **Networking:** the master owns both counts. They travel in the plant's state with the slot ids:
@@ -322,10 +322,10 @@ after it bears, so the produce would spend its life pointing at a component on a
 overloaded null then makes every `!= null` read false, which is how a carrot came to sell for nothing while its
 ripening still looked right by coincidence.
 
-**To add a crop:** a `SeedDefinition` subclass (with a `tagline` for the stall sign, [[shop]]; a very special one may get an `approachVoice`, [[tutorial#Seed voiceovers]]), three prefabs (copy an existing crop of the same shape and swap the
+**To add a crop:** a `SeedDefinition` subclass (with a `tagline` for the buy point sign, [[shop]]; a very special one may get an `approachVoice`, [[tutorial#Seed voiceovers]]), three prefabs (copy an existing crop of the same shape and swap the
 definition, models, colliders and the references between the three), all three registered on `SceneNetworking`, a
 `Buyable_<Crop>` object under SceneManager carrying the definition, listed in `WorldManager._buyables`, and trip
-twins of its materials on `TripManager` ([[trip]]). Nothing points a buy point at it: stalls roll from the buyables. **A crop still being worked on stays out of
+twins of its materials on `TripManager` ([[trip]]). Nothing points a buy point at it: buy points roll from the buyables. **A crop still being worked on stays out of
 `_buyables`** and is taken from the Developer Market instead ([[dev-tools]]); listing it is adding it to the list.
 **The fruit's solid collider goes on the body child, not the root**: growth scales only `_bodyToScale`, so a root
 collider stays at the mesh's full size while the fruit is drawn at `_maxScale`, and pushes things away before a hand
@@ -345,7 +345,7 @@ found on the islands earns more a trip, and more the rarer it is. Simulated: far
 hour, exploring 4,000–6,300 depending on trip length. An upgrade sells for nothing; grown, it adds its bonus to the
 profit of everything its Plot grows ([[economy#Upgrade bonus|economy → Upgrade bonus]]).
 
-| Crop | Buy / sell (Thatch) | Profit a plant (upgrade: its bonus) | Per trip | Timing | `spawnWeight` | Island stalls |
+| Crop | Buy / sell (Thatch) | Profit a plant (upgrade: its bonus) | Per trip | Timing | `spawnWeight` | Island buy points |
 |---|---|---|---|---|---|---|
 | Carrot | 10 / 15 | 5 | 2.5 | grows 10 s | 1.0 | 1 in 5 |
 | Turnip | 18 / 26 | 8 | 4 | grows 15 s | 0.6 | 1 in 6 |

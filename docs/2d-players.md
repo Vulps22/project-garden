@@ -56,14 +56,14 @@ From `WorldCreatorContext.md`. These are the platform's own statements, not test
 script) does all of it, and does nothing for a VR player.
 
 - **The prompt.** The first thing on the line of sight, within 3 m of the head, that F would act on is highlighted
-  blue and "Press F to …" shows at the bottom of the screen: **Grab**, **Buy** (a seed in a stall), **Harvest** (a
+  blue and "Press F to …" shows at the bottom of the screen: **Grab**, **Buy** (a seed in a buy point), **Harvest** (a
   produce still on its plant), **Plant**, **Sell**, **Claim**, **Use** (an in-world `SettingsButton`), or **Drop**
   with nothing else to act on. Solid things hide what is behind them; triggers do not. A sell point or a hut the
   player stands inside counts too, so they need not look at it. The highlight is a shell with the tutorial glow's
   shader, in blue (`Materials/Desktop/DesktopHighlight`), referenced by the script so the upload keeps it.
 - **Two hands, above the head.** Each hand is an XRI interactor of our own (`HandSocket`) on a socket above the
   head, left and right. Taking something is a real XRI select by it, so everything that hears a grab works
-  unchanged: the holder, a stall's purchase as the seed leaves it, a harvest, `NetworkGrabbable` taking authority.
+  unchanged: the holder, a buy point's purchase as the seed leaves it, a harvest, `NetworkGrabbable` taking authority.
   The holder simulates what it holds, so everyone sees it over their head, as they see a VR player's hands.
   What a hand holds has its colliders off until it is let go, on the holder's client only: overhead or at the mouth
   they would otherwise shove the player's own body into the air (Vulps, 2026-11-12). Eating, smoking and putting

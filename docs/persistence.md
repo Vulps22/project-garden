@@ -69,24 +69,24 @@ unless Somnium names something better (asked of Shodah).
 - The name says nothing about public or private.
 - The room name arrives about 3 s after the database connects, so anything keyed by instance waits for it.
 
-**BuyPoints (built 2026-11-14, untested in-world; [[shop#What a stall sells|shop → What a stall sells]]).** Move as much off the master as the database can hold: fewer master switches,
+**BuyPoints (built 2026-11-14, untested in-world; [[shop#What a buy point sells|shop → What a buy point sells]]).** Move as much off the master as the database can hold: fewer master switches,
 less to carry over when one leaves.
 
 - **Per instance:** every instance starts a fresh world, so each has its own row: its cycle number and next restock,
   advanced by a scheduled row of its own, made with the instance and deleted with it. The clock starts when the
   instance registers. It replaces the master's clock and message 11; the tablet's restock timer reads the row.
-- **Stall rows,** by instance and `StallId`: the crop stocked, `sold_in_cycle`, and what the roll needs from the stall
-  (its rarity multiplier, its pinned crop). Pinned stalls are never sold out. They replace `ShopKeeper`'s table and
+- **Buy point rows,** by instance and `BuyPointId`: the crop stocked, `sold_in_cycle`, and what the roll needs from the buy point
+  (its rarity multiplier, its pinned crop). Pinned buy points are never sold out. They replace `ShopKeeper`'s table and
   messages 16 to 19.
 - **The module rolls,** with each crop's weight in a crop table. A weight change reaches every instance at its next
   restock, so balance rolls out without an upload.
-- **The master still spawns** the physical seed when a stall's row changes (`WorldBridge.Spawn` is master-only).
-  Spawning a stall's seed only when a player is near waits for the buy point rework; today's works.
+- **The master still spawns** the physical seed when a buy point's row changes (`WorldBridge.Spawn` is master-only).
+  Spawning a buy point's seed only when a player is near waits for the buy point rework; today's works.
 - **The purchase decision is Economy's;** a database the world cannot reach is the foundation's.
-- **As built:** tables `instance`, `stall` and `restock_timer`; views `my_instance` and `my_stalls`; reducers
-  `register_stall`, `stocked`, `emptied`, the scheduled `restock`, and `buy(stall_id, seed_net_id, seed_id, room)`, which
+- **As built:** tables `instance`, `buy_point` and `restock_timer`; views `my_instance` and `my_buy_points`; reducers
+  `register_buy_point`, `stocked`, `emptied`, the scheduled `restock`, and `buy(stall_id, seed_net_id, seed_id, room)`, which
   refuses a seed that is not the row's ("wrong seed"). `restock_seconds` (300) in `Config` applies to instances opened
-  after a change. The last connection out of a room deletes its instance, stalls and timer.
+  after a change. The last connection out of a room deletes its instance, buy points and timer.
 
 **Seed definitions (built 2026-11-14, untested in-world).** The public `crop` table holds each crop's numbers and
 text, imported once (2026-11-14) with the values the world's code had that day, and the world's code no longer has
@@ -98,22 +98,22 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
   voices, and `seedId`, `fruitPerPlant` and `harvestCount` in `Init()` (its models are built around them).
 - **`CropCatalog`** applies the rows to every `SeedDefinition`: live ones register in `OnEnable`; `WorldManager`,
   `DeveloperMarket` and `TutorialPlatform` register the prefab definitions they hold. A change applies at once;
-  `StallDisplay` and the tutorial barrel re-show on `CropsChanged`.
+  `BuyPointDisplay` and the tutorial barrel re-show on `CropsChanged`.
 - **The database is the only source, so the world waits for it:** until a crop's row has arrived
   (`SeedDefinition.IsLoaded`) nothing stocks it, nothing is planted or sold ("Crops are still loading. Try again in a
   moment"), and growth, ripening and withering clocks hold at 0.
-- **A stall is closed while the database is not connected:** its sign reads "Closed" / "waiting for database
+- **A buy point is closed while the database is not connected:** its sign reads "Closed" / "waiting for database
   connection" with no prices, and the master refuses a purchase there. A closed shop offers no stock: when the
   master loses the database it discards every unsold seed (as a cycle does, so sold-out marks clear too), holds every
-  stall's ask, and stocks them all once it reconnects. Crop values from an earlier connection stay
+  buy point's ask, and stocks them all once it reconnects. Crop values from an earlier connection stay
   in memory across instance changes (the assembly outlives them), so only a client that has never connected this
   session waits for the crop table before it plants, sells or grows.
-- **A stall stocks a crop only if `is_public`** and its behaviour allows it (`MayBeStocked`: Yggdrasil, one at a time).
+- **A buy point stocks a crop only if `is_public`** and its behaviour allows it (`MayBeStocked`: Yggdrasil, one at a time).
 - A duration changed live still moves crops already in the ground; the Gardens step stamps durations at planting.
 
 **Economy (built 2026-11-14; tested in-world alone: buy, sell, a refused buy, the scoreboard; two players untested).** Thatch moves to the database, and with it every earning and spending.
 
-- **How a purchase runs:** the master checks the seed and stall as before, then sends the buyer a pay request
+- **How a purchase runs:** the master checks the seed and buy point as before, then sends the buyer a pay request
   (ShopKeeper messages 24-26). The buyer's client calls `buy(seed_id, room)`; the database checks the price from
   `crop` and the balance ("cannot afford" shows "Not enough Thatch"), takes it and writes `thatch_log`. The buyer
   tells the master paid or unpaid; paid completes the sale, unpaid or 5 s of silence puts the seed back.
@@ -129,12 +129,12 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
   seed; the master logs it and `thatch_log` has the row, so it is refunded by hand. A master that arrives after a
   player has left no longer learns of them from the balances, so their plots wait until the Gardens step.
 
-- **Clients ask, the database decides,** as an MMO's server would: "player wishes to buy the seed at this stall",
+- **Clients ask, the database decides,** as an MMO's server would: "player wishes to buy the seed at this buy point",
   "player wishes to sell this crop". The module prices it from the crop table, saves the balance and answers yes or
   no; the synchronised balance updates every client.
-- **A purchase names the stall and the seed in hand.** If the seed is not what the stall's row says, the database
-  refuses ("Something went wonky. Seed updated. Please try again"), and the stall swaps in the right one from its row.
-  The stall row stays the truth, and a stale seed in the world corrects itself.
+- **A purchase names the buy point and the seed in hand.** If the seed is not what the buy point's row says, the database
+  refuses ("Something went wonky. Seed updated. Please try again"), and the buy point swaps in the right one from its row.
+  The buy point row stays the truth, and a stale seed in the world corrects itself.
 - **A sale is taken on trust:** the produce lives in Fusion, so the database cannot see it is real. If forged sales
   ever become a problem (parked for cost): the player's row records what each hand carries (`carrying_slot_1`,
   `carrying_slot_2`) and where it came from, set on pick-up, and a sale must match a hand.
@@ -144,8 +144,8 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
 
 **Islands (decided, not built).** Island definitions live in the database as JSON, one row per island type: each
 piece as an asset id with position, rotation and scale, and each buy point socket as position and rotation. The seed
-decides where islands go, which sockets open and each stall's rarity, the same for every instance with that seed;
-what a stall stocks is per instance.
+decides where islands go, which sockets open and each buy point's rarity, the same for every instance with that seed;
+what a buy point stocks is per instance.
 
 - **A seed uses only islands uploaded before it:** each row has an upload time, and the islands for a seed are those
   uploaded before that seed's midnight. An island uploaded today first appears tomorrow, so instances sharing a seed
@@ -273,4 +273,4 @@ unlock a flag on the account.
 **Item ids exist** (2026-11-05): `Interaction/ItemIdentity`, a field typed on every carryable prefab (Vulps): `seed.<crop>`,
 `crop.<crop>` (crop as in `SeedDefinition.seedId`, e.g. `seed.spotlight_tulip`) and `item.<name>` (`item.deed`,
 `item.blank_scroll`, `item.splif`, `item.grow_wand`, `item.sps_receiver`). Never change one once players have stored it.
-The stock table already carries them, so the stall and the master check a seed is the kind they expect ([[shop]]).
+The stock table already carries them, so the buy point and the master check a seed is the kind they expect ([[shop]]).

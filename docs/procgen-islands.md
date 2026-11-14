@@ -8,7 +8,7 @@ tags:
 # Procgen islands
 
 The step doc for [[roadmap]]'s *Future — islands that generate themselves*: islands placed in the sky by the world
-seed, with stalls on them. Vulps's design; the engineering notes are flagged as such.
+seed, with buy points on them. Vulps's design; the engineering notes are flagged as such.
 
 ---
 
@@ -75,22 +75,22 @@ file that knows Somnium's map layout (`Tablet.XR(Clone)/…/Tablet.XR.MapTab/…
 
 ## Buy points everywhere
 
-**Status (2026-11-01):** both uploads built and played alone in-world: Garden and island stalls stock and sell, and
-island stalls open by the seed with a seeded rarity. Multiplayer untested. Decided by Vulps 2026-11-01.
+**Status (2026-11-01):** both uploads built and played alone in-world: Garden and island buy points stock and sell, and
+island buy points open by the seed with a seeded rarity. Multiplayer untested. Decided by Vulps 2026-11-01.
 
-Every buy point behaves the same, Garden or island: the master decides its stock by stall id without having it
+Every buy point behaves the same, Garden or island: the master decides its stock by buy point id without having it
 loaded, a player in its sector simulates it, and it sells once per cycle.
 
-1. **This upload:** sectors as the interest table, authority by sector, sector-plus-distance loading, and the stall
-   split into `BuyPoint` and `ShopKeeper`. The Garden's three stalls go through it.
+1. **This upload:** sectors as the interest table, authority by sector, sector-plus-distance loading, and the buy point
+   split into `BuyPoint` and `ShopKeeper`. The Garden's three buy points go through it.
    [[networking#Authority by sector|networking → Authority by sector]], [[shop]].
-2. **Island stalls:** an island marks where a stall *could* stand with `StallSocket`s; the world seed picks which
+2. **Island buy points:** an island marks where a buy point *could* stand with `BuyPointSocket`s; the world seed picks which
    open. When `IslandField` places an island it hashes the seed and the cell, opens anywhere from none to all of
    its sockets, and puts `IslandField._buyPoint` (the Garden's `BuyPoint` prefab,
-   no override, so it rolls) on each. Every client picks the same sockets with nothing sent. A stall's id is its
+   no override, so it rolls) on each. Every client picks the same sockets with nothing sent. A buy point's id is its
    socket's place among the island's sockets in hierarchy order, so it does not depend on which others opened;
-   reordering sockets renames stalls, moving them does not.
-   Each opened stall also gets a rarity from 1 to 100 from the same hash, set as its `_rarityMultiplier`: it
+   reordering sockets renames buy points, moving them does not.
+   Each opened buy point also gets a rarity from 1 to 100 from the same hash, set as its `_rarityMultiplier`: it
    gates nothing, but a high one makes rare crops far likelier ([[shop]]). `Island_A` has 2 sockets; `Island_B` has 3 (two on the
    plateau, one on the lower shelf).
 
@@ -107,15 +107,15 @@ Unity prefabs.**
 - **Players spawn at Garden 0** ([[towns]]).
 - **The seed is one number** for the instance, the UTC midnight of the moment the first master joins (*Phase 1*).
 - **The seed places islands on an unbounded grid of cells**, loaded as players come into range (*Phase 1*).
-- **Every island has stall sockets**, and the seed opens anywhere from none to all of them (*Buy points
+- **Every island has buy point sockets**, and the seed opens anywhere from none to all of them (*Buy points
   everywhere*): `Island_A` has 2, `Island_B` 3.
-- **The loop:** fly out, find a stall, decide whether you want what it is offering or whether to keep exploring,
+- **The loop:** fly out, find a buy point, decide whether you want what it is offering or whether to keep exploring,
   collect one or two seeds, and come home.
 - **Anything that falls out of the world is gone**: the world floor destroys dropped grabbables and returns a falling
   player to the nearest Garden (`WorldFloor`, [[towns]] → *What is one per Garden*).
-- **Every player sees the same islands, in the same places, with the same stalls, selling the same items.**
-- **Each island stall has a rarity from 1 to 100**, hashed from the seed and the cell and skewed low, which weighs its
-  roll toward rare crops ([[shop#What a stall sells|shop → What a stall sells]]). It does not depend on distance.
+- **Every player sees the same islands, in the same places, with the same buy points, selling the same items.**
+- **Each island buy point has a rarity from 1 to 100**, hashed from the seed and the cell and skewed low, which weighs its
+  roll toward rare crops ([[shop#What a buy point sells|shop → What a buy point sells]]). It does not depend on distance.
 - **Nothing is ever planted out there.** Gardens are the only places a player can plant or harvest. Exploration
   islands are places you *find* things, not places you farm.
 - **Flight** is ours, hand-driven: [[flight]].
@@ -128,11 +128,11 @@ Unity prefabs.**
 
 ### The map is a derivation, and nothing about it goes on the wire
 
-Seed plus coordinate gives island prefab, position, and stall sockets, identically on every client.
+Seed plus coordinate gives island prefab, position, and buy point sockets, identically on every client.
 "Generating as they come into range" is *instantiation*, not decision. There is no island manifest to
 sync, no late-join path, and no repair channel. This is `GetGrowthCompletion()` at world scale and it
 is the property to protect above every other — the moment any part of the layout has to be
-*announced*, the design stops being free. What the master does decide is each stall's stock, by stall id
+*announced*, the design stops being free. What the master does decide is each buy point's stock, by buy point id
 ([[shop]]).
 
 ### ⚠ Radius is bounded twice, and the tighter bound is not the one you expect
@@ -152,7 +152,7 @@ since every client would need a different offset while everything networked live
 **~5 km is a realistic outer bound.**
 
 **By cycle time, which binds much tighter.** `WorldManager._recycleSeconds` is 300. The furthest
-*useful* stall is the one you can reach and return from inside one cycle, because anything beyond
+*useful* buy point is the one you can reach and return from inside one cycle, because anything beyond
 that has re-rolled before you arrive. Effective radius is `flightSpeed × 150 s`:
 
 | flight speed | effective radius |
@@ -162,7 +162,7 @@ that has re-rolled before you arrive. Effective radius is `flightSpeed × 150 s`
 | 50 m/s | 7.5 km |
 
 **So flight speed and cycle length are the two knobs, and the radius falls out of them.** 2 km is a reasonable
-starting size, with density tuned to make the trip feel right. If a genuinely larger world is wanted, island stalls
+starting size, with density tuned to make the trip feel right. If a genuinely larger world is wanted, island buy points
 should cycle on a slower clock than the Gardens'. They serve different purposes and there is no reason they share a
 heartbeat.
 
@@ -172,5 +172,5 @@ heartbeat.
 
 **Status (2026-11-04):** open.
 
-1. **Cycle length for island stalls** — shared with the Gardens', or its own slower clock.
+1. **Cycle length for island buy points** — shared with the Gardens', or its own slower clock.
 2. **Radius and island spacing**, which fall out of flight speed and 1.

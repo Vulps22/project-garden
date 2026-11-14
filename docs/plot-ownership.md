@@ -35,7 +35,7 @@ Fusion's state authority is the obvious candidate for "whose is this" and is the
 1. **It follows a grab.** Seeds and produce pass authority to whoever last held them, so authority-as-ownership
    would make anything you pick up yours
    ([[networking#Three notions of ownership|networking → Three notions of ownership]]).
-2. **Authority is the master's action channel.** `SellPoint`, the stalls and `AuthorityController` take authority
+2. **Authority is the master's action channel.** `SellPoint`, the buy points and `AuthorityController` take authority
    as routine business; if authority meant ownership, each of those would be the shop confiscating something.
 3. **`DestroyWhenStateAuthorityLeaves` cannot wait** for a player to come back ([[#Departures]]).
 
@@ -169,7 +169,7 @@ index).
 **Status (2026-11-04):** built; joining switched off.
 
 - **The barrel is a `DispensingEntity`** (`DeedHut/ItemDispenser`): spawns one free scroll at a time, hovers it,
-  restocks when it is taken, the master deciding the take. The same holder-requests, master-decides shape as a stall
+  restocks when it is taken, the master deciding the take. The same holder-requests, master-decides shape as a buy point
   ([[shop]]).
 - **An application scroll is a `CollectibleEntity`** (`Collectible_BlankDeedScroll`, `collectibleId`
   `blank_scroll`) with a `PlotApplication` beside it: which Plot it was dropped on, and the accept when carried into

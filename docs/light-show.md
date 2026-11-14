@@ -35,7 +35,7 @@ Community Modules' audio-reactive system (`Scripts/ARS Plugin/`, manual `Documen
   `QuietFor` is how long every band has been silent. It also keeps the **night**: how far this client is inside a
   closed dome.
 - **`ShowManager.InEarshot(point)`**: within 75 m of the screen this client listens to. Beyond it, the grooves stay
-  still: there are hundreds of stalls across the islands. Earshot changes only when the screen does, so a stall works
+  still: there are hundreds of buy points across the islands. Earshot changes only when the screen does, so a buy point works
   it out on `ArsBridge.ScreenChanged` and switches its own `Update` off while out of it.
 - **Shader globals**, set every frame so a shader can dance with no script: `Show_Levels` (the four levels),
   `Show_Beat` (a beat count stepping with the tempo, creeping with none), `Show_Kick` (a flash fading over 0.25 s) and
@@ -49,7 +49,7 @@ The props carry the show on their own surfaces, so a dark Garden under the dome 
 
 - **Under the dome only**: the fences, hut, scoreboard and the sell point's tarp follow `Show_Night`; by day,
   Moonflower or not, they are as they were, and the hut's and scoreboard's scripts do not update at all: they wake on
-  `ShowManager.NightChanged`. The stalls and the clouds dance whenever the screen plays within earshot.
+  `ShowManager.NightChanged`. The buy points and the clouds dance whenever the screen plays within earshot.
 - **Fences: the equaliser** (`Fence_Eq`, `ShowFenceEq`, an additive second material on all 28 fence panels): each panel
   is a whole equaliser in its own object space, bass at its left end, highs at its right; its pickets light up in ten
   rows of LED cells from the bottom to the spectrum's level, green through yellow to magenta, with peak caps held from
@@ -79,9 +79,9 @@ The props carry the show on their own surfaces, so a dark Garden under the dome 
   are outside the repo's allowlist.
 - **Scoreboard** (`ScoreboardGroove`): the ten name rows bob in a wave down the board, a beat long; the leader's row
   punches 18% bigger on each kick.
-- **Stalls: speaker barrels** (`StallGroove` on the `BuyPoint` prefab): the barrel and sign squash on each kick like a
-  speaker cone and pump with the stall's band; the crop's name lights up in the stall's colour; a pool of that colour
-  (`GrooveGlow`, `ShowGlow`) glows on the ground under it, stronger at night. Colour and band come from where the stall
+- **Buy points: speaker barrels** (`BuyPointGroove` on the `BuyPoint` prefab): the barrel and sign squash on each kick like a
+  speaker cone and pump with the buy point's band; the crop's name lights up in the buy point's colour; a pool of that colour
+  (`GrooveGlow`, `ShowGlow`) glows on the ground under it, stronger at night. Colour and band come from where the buy point
   stands.
 - **Clouds** (`CloudGenerator`): each kick lights two random clouds from inside in a colour, fading over 0.6 s, while
   the player is in earshot. `CloudBlob.mat` has emission on (black) for it.

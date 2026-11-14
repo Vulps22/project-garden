@@ -11,7 +11,7 @@ screen plays whatever a player links. The screen's sound is what the light show 
 
 ## The design
 
-**Status (2026-11-04):** built; played in-world. In the stalls (untested there) and the Developer Market.
+**Status (2026-11-04):** built; played in-world. In the buy points (untested there) and the Developer Market.
 
 Vulps's design:
 
@@ -62,7 +62,7 @@ near their players ([[towns]]).
 **Status (2026-11-03):** built; played in-world.
 
 - **`PopcornSeed`**: nothing to sell; its price, grow time and rarity are in [[crops#Balance|crops → Balance]].
-  `Buyable_Popcorn` sits under SceneManager and is in `WorldManager._buyables`, so the stalls sell it.
+  `Buyable_Popcorn` sits under SceneManager and is in `WorldManager._buyables`, so the buy points sell it.
 - **`StandingPlant`** (`Crops/`): grows, then stands, bearing nothing and never withering; the plant shape for
   upgrades ([[crops]]).
 - **`ScreenManager`** (`Video/`, one per screen, on its video player): which grown popcorn plant in the Garden holds

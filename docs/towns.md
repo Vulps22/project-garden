@@ -20,7 +20,7 @@ Vulps 2026-11-03.
   islands you explore.
 - **A neighbourhood feel** (Vulps): Gardens cluster into **towns**, with open sky and islands between towns.
 - **Every Garden is identical** (Vulps): its own deed hut, screen and dome, besides its four Plots, sell point, three
-  stalls and scoreboard. A town is only a layout.
+  buy points and scoreboard. A town is only a layout.
 - **40–60 Plots is plenty** for the foreseeable future. Plots only have to cover the players in one instance at once:
   a Plot is freed soon after its owner leaves ([[plot-ownership#Departures|plot-ownership → Departures]]), and Plots
   and crops do not persist between sessions ([[persistence]]).
@@ -79,7 +79,7 @@ Town_Capital
 - **Falling out of the world** puts you back at the return point of the Garden nearest where you fell (`WorldFloor`,
   told by `PlayerTracker` when your head crosses the floor). Grabbables that fall are caught by a trigger volume under
   the floor (100 km wide, 1 km deep, on the Ignore Raycast layer) and the master destroys them.
-- **Stall ids** name a Garden's stalls by where the Garden stands ([[shop#Stall ids|shop → Stall ids]]).
+- **Buy point ids** name a Garden's buy points by where the Garden stands ([[shop#Buy point ids|shop → Buy point ids]]).
 
 ### What stays one
 
@@ -96,7 +96,7 @@ Town_Capital
 > Everything here compiles and was checked in the Editor, not in-world. Worth watching: **14 Somnium video players in
 > one world**, a first (each also starts with no link); 14 Gardens' Plots and sell points with real players; claiming
 > at an outer hut; popcorn and a Moonflower dome in an outer Garden; the music following a player between Gardens;
-> the stalls stocking in all 14.
+> the buy points stocking in all 14.
 
 ## Not built
 

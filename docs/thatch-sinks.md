@@ -21,7 +21,7 @@ Ranked by how much each would drain:
 2. **Show seeds as luxuries:** Moonflower about 1,200, tulip about 400, popcorn about 800 ([[fun-seeds]]).
 3. **Grow Wand charges:** 50–150, at or above the crop's profit ([[dev-tools]]).
 4. **Standing-crop upgrades** as rare seeds at 300–1,000 ([[roadmap]]).
-5. **Paid early restock of one stall,** 100–300; the restock timer button does nothing yet ([[shop]]).
+5. **Paid early restock of one buy point,** 100–300; the restock timer button does nothing yet ([[shop]]).
 6. **Plot decorations.** Needs assets.
 
 - **Not ranking by Thatch earned** (Vulps, 2026-11-04): the board ranks current Thatch, so spending is a decision.

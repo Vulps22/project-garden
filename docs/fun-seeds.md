@@ -15,7 +15,7 @@ Seeds whose plant is an upgrade to the Garden rather than a crop to sell. Each h
 | Moonflower | beams up and closes a dome over the Garden, the light show's stage | [[moonflower]] |
 | Spotlight Tulip | a stage light that sweeps the Garden to the music | [[spotlight-tulip]] |
 
-All three are in the stalls. Grown, each raises the profit of what its Plot grows
+All three are in the buy points. Grown, each raises the profit of what its Plot grows
 ([[economy#Upgrade bonus|economy → Upgrade bonus]]); each one's bonus, price and rarity are in
 [[crops#Balance|crops → Balance]].
 

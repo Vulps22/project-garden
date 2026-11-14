@@ -100,7 +100,7 @@ All sync goes through `NetworkMessenger` carrying `(byte messageId, byte[] data)
 file rather than in every send site and every handler.
 
 **Fusion drops an RPC over 512 bytes** (logged as "payload is too large"), and the whole stock table, balance table or
-access list outgrows that (the stock table at about 36 stalls; there are 42 in the Gardens alone). So the messenger
+access list outgrows that (the stock table at about 36 buy points; there are 42 in the Gardens alone). So the messenger
 splits any message over 400 bytes into numbered pieces (marker id **255, reserved**; the message id, a per-sender key,
 index and count) and raises it once, whole, when every piece has arrived, in any order (built 2026-11-04 after the
 stock table never reached a joiner; round-trip checked in the Editor, untested in-world). Up to 255 pieces. `SendToAll`, `SendToProxies`, `SendToController` and
@@ -192,8 +192,8 @@ Most severe first; every fix hooks an event.
    `PlayerManager.HoldDeparted`). Their grace restarts from when this master learned of them.
 8. **A scroll's chosen Plot is not in its state sync** (`PlotApplication.AssociatedPlotId`). **Built:** the master
    announces it again to every joiner.
-9. **Minor:** a new master marked a pinned stall sold out on its first sale (`ShopKeeper._pinned` was master-only).
-   **Built:** every client learns pinned stalls from the stalls' requests. A purchase or sale in flight when the
+9. **Minor:** a new master marked a pinned buy point sold out on its first sale (`ShopKeeper._pinned` was master-only).
+   **Built:** every client learns pinned buy points from the buy points' requests. A purchase or sale in flight when the
    master leaves was lost (the seed stayed unbought in the hand, the produce hidden for good). **Built:** every
    client remembers the requests it hears until they are decided (`ShopKeeper._asked`, `SellPoint._offered`), and on
    `BecameWorldMaster` the new master decides those still open: a seed still stock and still in a hand, an item

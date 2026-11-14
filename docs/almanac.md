@@ -17,21 +17,21 @@ Pokédex (Vulps): a numbered entry per crop, and a silhouette for the ones you h
 **Status (2026-11-03):** decided by Vulps; built, compiles clean, untested in-world.
 
 - **Every page is open from the start**, so a player can read what a crop does before buying it. **Its picture stays a
-  silhouette until the player has bought that seed from a stall**: the silhouette is the sign it is not collected yet.
+  silhouette until the player has bought that seed from a buy point**: the silhouette is the sign it is not collected yet.
   A seed from the Developer Market does not count (Vulps).
-- **Every crop has a page.** A crop not in the stalls yet says **coming soon**; today every crop is in the stalls.
+- **Every crop has a page.** A crop not in the buy points yet says **coming soon**; today every crop is in the buy points.
   Developer-only items, the SPS Receiver among them, are not crops and have no page.
 - **A page shows:** the picture, number and name; the kind (crop, root crop, regrowing crop and how many times it
-  fruits, or upgrade); the stall sign's tagline and a description; **rarity as a tier with its share**, e.g.
-  "Rare · 4.2% of stall rolls"; the seed's price and what the produce sells for; grow and ripen times; **how many stalls
+  fruits, or upgrade); the buy point sign's tagline and a description; **rarity as a tier with its share**, e.g.
+  "Rare · 4.2% of buy point rolls"; the seed's price and what the produce sells for; grow and ripen times; **how many buy points
   stock it right now**; and **the player's own record**: planted, harvested, sold, best single sale.
-- Not in the first version: map pins for the stalls stocking it, and hints.
+- Not in the first version: map pins for the buy points stocking it, and hints.
 
 ## Rarity
 
 **Status (2026-11-03):** built.
 
-A crop's share is its `spawnWeight` over the total of every crop in the stall pool (`WorldManager._buyables`). Tiers:
+A crop's share is its `spawnWeight` over the total of every crop in the buy point pool (`WorldManager._buyables`). Tiers:
 **Common** from 15%, **Uncommon** from 5%, **Rare** from 1%, **Very Rare** below (thresholds set 2026-11-04 with
 the rebalance, [[crops#Balance|crops → Balance]]).
 
@@ -49,7 +49,7 @@ the rebalance, [[crops#Balance|crops → Balance]]).
 | 10 | Popcorn | 1.6% | Rare |
 | 11 | Yggdrasil | 0.03% | Very Rare |
 
-The share is the base roll. Island stalls also weigh rare crops up by their own rarity ([[shop]]), so far stalls find
+The share is the base roll. Island buy points also weigh rare crops up by their own rarity ([[shop]]), so far buy points find
 the rare ones more often than the table says ([[crops#Balance|crops → Balance]]).
 
 ## How it is built
@@ -57,15 +57,15 @@ the rare ones more often than the table says ([[crops#Balance|crops → Balance]
 **Status (2026-11-03):** built, compiles clean, untested in-world.
 
 - **`Almanac/AlmanacBook`** (on SceneManager): the entries and the record.
-  - **Entries**, numbered in order: the stall pool in `WorldManager`'s order, then `_comingSoon`, the definitions of
-    crops not in the stalls (empty: every crop is in the pool). A crop added to the pool takes its place there by
+  - **Entries**, numbered in order: the buy point pool in `WorldManager`'s order, then `_comingSoon`, the definitions of
+    crops not in the buy points (empty: every crop is in the pool). A crop added to the pool takes its place there by
     itself.
   - **The kind** comes from the plant its seed grows: `StandingPlant` an upgrade, `RootedPlant` a root crop,
     `MultiHarvestPlant` a regrowing crop.
   - **The record**, per crop: collected, planted, harvested, sold and best sale, saved on this device under `almanac`
     through `StorageBridge`, like World Settings, two seconds after a change. It listens to:
-    - `Seed.AnyPurchased` (new, every client): collected when the buyer is this player and the seed came from a stall
-      (`HasStall`);
+    - `Seed.AnyPurchased` (new, every client): collected when the buyer is this player and the seed came from a buy point
+      (`HasBuyPoint`);
     - `Seed.AnyPlanted` (new, every client, on the master's yes): planted, for the seed's buyer;
     - `Produce.AnyLifecycleChanged`: harvested, once a produce is harvested and this player holds it, counted once per
       produce (as the tutorial does);
@@ -75,15 +75,15 @@ the rare ones more often than the table says ([[crops#Balance|crops → Balance]
 - **`Almanac/AlmanacApp`** (on SceneManager): the home-screen app, built in code onto Somnium's tablet like the
   Developer Market ([[dev-tools]]): a grid of numbered cells, four across, and a page per crop, shown in place of the grid. A silhouette is the
   picture tinted black; the market's pictures have transparent backgrounds. An open page redraws when the record
-  changes (`AlmanacBook.Changed`) or any stall's stock does (`ShopKeeper.StockChanged`), not on a timer. Icon: `Textures/Almanac.png`, a book with a leaf.
+  changes (`AlmanacBook.Changed`) or any buy point's stock does (`ShopKeeper.StockChanged`), not on a timer. Icon: `Textures/Almanac.png`, a book with a leaf.
 - **`SeedDefinition`** gained a `description`, set in each crop's `Init()` like its tagline, and a `picture`, the seed's
   market picture (`Textures/Market/<Crop>Seed.png`), set on each definition.
-- **The stall count** is `ShopKeeper.Stocked(seedId)`: unsold seeds in the stock table this client keeps.
+- **The buy point count** is `ShopKeeper.Stocked(seedId)`: unsold seeds in the stock table this client keeps.
 
 > [!info] Networking
-> Nothing new is sent. The crops are the scene's, the stall count is the stock table every client already keeps, and
+> Nothing new is sent. The crops are the scene's, the buy point count is the stock table every client already keeps, and
 > the record is this player's, from events every client already receives.
 
 > [!warning] Untested
-> Whether the stall count matches what is out there: the stock table holds the seeds this client has loaded, so far
-> islands' stalls may be missing from it. Worth comparing with a fly-around.
+> Whether the buy point count matches what is out there: the stock table holds the seeds this client has loaded, so far
+> islands' buy points may be missing from it. Worth comparing with a fly-around.

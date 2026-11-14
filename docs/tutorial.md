@@ -56,7 +56,7 @@ follow. The recorded **tips** stay, under *Tips* below.
   new piece is whole (`TutorialStage.SECONDS`, `SmokePuff`).
 - **Pieces stand where the Garden stands them.** The Garden's ground is 0.5 m above its pieces' roots, so the plot is
   sunk by that (1 cm proud of the void floor so the floor does not draw over its grass), and the barrel's root sits
-  0.35 m up. The barrel keeps its own labels (name, tagline, buy and sell price, filled as `StallDisplay` fills
+  0.35 m up. The barrel keeps its own labels (name, tagline, buy and sell price, filled as `BuyPointDisplay` fills
   them) and is turned so they face the player. The seed sits at the barrel's socket with its rotation, and the carrot
   grows at the dirt pile's anchor, half in the soil, as a real plant does.
 - **Pieces build in front of the player**, not at fixed spots (Vulps: the barrel built behind them on the second
@@ -95,7 +95,7 @@ follow. The recorded **tips** stay, under *Tips* below.
 
 - **The carrot's numbers are the real carrot's:** its price on the barrel, and its growing time in step 5b and in the
   growing itself, come from `Seed_Carrot`'s `CarrotSeed`.
-- **Step 9's seeds are found, not listed:** any seed in the stalls (`WorldManager.Buyables`) or the Developer Market
+- **Step 9's seeds are found, not listed:** any seed in the buy points (`WorldManager.Buyables`) or the Developer Market
   with a `buffMultiplier` over 1 is a buffing seed, and any with an `upgradeBonus` is an upgrade seed. A new one joins
   the loop with no change here. Crops get no visual (Vulps). Today that is Yggdrasil (buffing) and the Moonflower, Spotlight Tulip and popcorn (upgrades).
 - **Step 9's copy:** crops grow into things you harvest and sell; buffing seeds give you multipliers to the size and
@@ -250,7 +250,7 @@ runs, not with Voice Tips off. Nothing is sent: each player hears it on their ow
 > [!question] Open
 > - **Once ever** is mine, from it being a tip; every approach, or once per session, are the alternatives.
 > - **The zone's size** (4 × 3 × 4 m) is mine: check it in-world.
-> - **Yggdrasil stocks about 1 island stall in 1,000** ([[yggdrasil]]), so hearing the line by chance is unlikely: pinning a
->   test stall to it (`BuyPoint._override`) is the way to check it.
+> - **Yggdrasil stocks about 1 island buy point in 1,000** ([[yggdrasil]]), so hearing the line by chance is unlikely: pinning a
+>   test buy point to it (`BuyPoint._override`) is the way to check it.
 
 Related: [[flight]] (the send-off), [[plot-ownership]] (the real deed the tutorial's scroll stands in for).
