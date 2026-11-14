@@ -71,18 +71,15 @@ namespace Vulps.GrowAGarden
             SetCurrentSeed(null);
         }
 
-        /// <summary>This stall's stock or sold-out mark changed: take what the table says, and ask if the master has nothing here.</summary>
+        /// <summary>This stall's row changed: take what it names onto the shelf, and register the stall if the database has no row for it.</summary>
         private void OnStallChanged()
         {
             Seed stock = ShopKeeper.StockAt(_id);
             if (stock != _currentSeed) Adopt(stock);
 
-            // Not before this client has the master's table (it arrives as an event), and not if the master has stocked it
-            // but the seed has not reached this client yet: that arrives as its own event.
-            if (!ShopKeeper.HasTable || ShopKeeper.HasStock(_id)) return;
-            if (_override == null && ShopKeeper.IsTaken(_id)) return;
-            ShopKeeper.RequestStock(_id, _socket.transform.position, _socket.transform.rotation, _rarityMultiplier,
-                                    _override == null ? null : _override.seedId);
+            if (!ShopKeeper.HasTable || ShopKeeper.HasRow(_id)) return;
+            ShopKeeper.RegisterStall(_id, _socket.transform.position, _socket.transform.rotation, _rarityMultiplier,
+                                     _override == null ? null : _override.seedId);
         }
 
         /// <summary>

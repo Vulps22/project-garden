@@ -51,5 +51,19 @@ namespace Vulps.GrowAGarden
         public override bool Equals(object obj) => obj is StallId other && Equals(other);
         public override int GetHashCode() => HashCode.Combine((byte)Kind, X, Z, Index);
         public override string ToString() => $"{Kind} {X},{Z} #{Index}";
+
+        /// <summary>Reads ToString's form back ("Garden 2,7 #0").</summary>
+        public static bool TryParse(string text, out StallId id)
+        {
+            id = default;
+            if (string.IsNullOrEmpty(text)) return false;
+            string[] words = text.Split(' ');
+            if (words.Length != 3 || !Enum.TryParse(words[0], out Place kind) || !words[2].StartsWith("#")) return false;
+            string[] xz = words[1].Split(',');
+            if (xz.Length != 2 || !int.TryParse(xz[0], out int x) || !int.TryParse(xz[1], out int z)) return false;
+            if (!byte.TryParse(words[2].Substring(1), out byte index)) return false;
+            id = new StallId(kind, x, z, index);
+            return true;
+        }
     }
 }

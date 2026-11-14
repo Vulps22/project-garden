@@ -22,7 +22,7 @@ namespace Vulps.GrowAGarden
         {
             if (_button == null || TabletReplaced()) { _button = null; TryBuild(); return; }
 
-            float seconds = WorldManager.SecondsToRestock;
+            float seconds = ShopKeeper.SecondsToRestock;
             int whole = seconds < 0f ? -1 : Mathf.CeilToInt(seconds);
             if (whole == _shown) return;
             _shown = whole;

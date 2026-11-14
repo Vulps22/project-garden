@@ -45,12 +45,18 @@ namespace Vulps.GrowAGarden.Persistence
             }
         }
 
-        /// <summary>Pays for a seed at the database's price. done: whether it was paid, and the database's reason if not.</summary>
-        public static void Buy(string seedId, Action<bool, string> done)
+        /// <summary>Pays for the seed in a stall. done: whether it was paid, and the database's reason if not ("wrong seed", "cannot afford").</summary>
+        public static void Buy(string stallId, uint seedNetId, string seedId, Action<bool, string> done)
         {
             if (_client == null) { done?.Invoke(false, "not connected"); return; }
-            _client.Call("buy", done, seedId, Room);
+            _client.Call("buy", done, stallId, seedNetId, seedId, Room);
         }
+
+        /// <summary>The join naming this room has committed: views filtered by room now show this instance.</summary>
+        public static bool InRoom { get; private set; }
+
+        /// <summary>Raised when InRoom becomes true.</summary>
+        public static event Action RoomJoined;
 
         /// <summary>Collects a sale's value. done: whether it was paid, and the database's reason if not.</summary>
         public static void Sell(string seedId, int value, Action<bool, string> done)
@@ -88,6 +94,13 @@ namespace Vulps.GrowAGarden.Persistence
 
         /// <summary>Asks the database to run a reducer. Returns the request id, or 0 when not connected.</summary>
         public static uint Call(string reducer, params object[] args) => _client == null ? 0 : _client.Call(reducer, args);
+
+        /// <summary>Asks the database to run a reducer and reports how it ended: committed, or refused with the database's reason.</summary>
+        public static uint Call(string reducer, Action<bool, string> done, params object[] args)
+        {
+            if (_client == null) { done?.Invoke(false, "not connected"); return 0; }
+            return _client.Call(reducer, done, args);
+        }
 
         /// <summary>A world setting as text, or the fallback when the database has not got it.</summary>
         public static string Config(string key, string fallback)
@@ -127,11 +140,13 @@ namespace Vulps.GrowAGarden.Persistence
             WorldBridge.NetworkReady -= Join;
             _client = null;
             _joinedAs = null;
+            InRoom = false;
         }
 
         private static void OnReady()
         {
             _joinedAs = null;
+            InRoom = false;
             Join();
             ReadLocalPlayer();
             ReadRoomPlayers();
@@ -141,6 +156,7 @@ namespace Vulps.GrowAGarden.Persistence
         private static void OnLost()
         {
             _joinedAs = null;
+            InRoom = false;
             PersistenceLost?.Invoke();
         }
 
@@ -153,7 +169,13 @@ namespace Vulps.GrowAGarden.Persistence
             string room = Room;
             string joinedAs = player.Id + "|" + room;
             if (!IsConnected || !player.Exists || _joinedAs == joinedAs) return;
-            if (Call("join", player.Id, player.Name, room) == 0) return;
+            uint sent = Call("join", (joined, why) =>
+            {
+                if (!joined || room.Length == 0 || _joinedAs != joinedAs) return;
+                InRoom = true;
+                RoomJoined?.Invoke();
+            }, player.Id, player.Name, room);
+            if (sent == 0) return;
             _joinedAs = joinedAs;
             Logger.Info($"Join() 'PersistenceBridge' — joining as '{player.Name}' ({player.Id}), room '{room}'");
         }
