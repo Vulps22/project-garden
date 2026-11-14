@@ -1055,6 +1055,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.6
+  isPublic: 0
   buyPrice: 18
   sellValue: 26
   harvestCount: 1
@@ -1342,6 +1343,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.2
+  isPublic: 0
   buyPrice: 30
   sellValue: 55
   harvestCount: 1
@@ -3297,6 +3299,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.25
+  isPublic: 0
   buyPrice: 60
   sellValue: 75
   harvestCount: 1
@@ -3360,6 +3363,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.008
+  isPublic: 0
   buyPrice: 600
   sellValue: 0
   harvestCount: 1
@@ -8934,7 +8938,7 @@ MonoBehaviour:
     =)
   PreviewPicturePath: 
   PreviewTexture: {fileID: 2800000, guid: c578d2cd28dafead0a5adb6811f61db1, type: 3}
-  LastBuildSizeBytes: 91293800
+  LastBuildSizeBytes: 91292380
   BoundsIsDisplay: 0
   IsOpen360Preview: 0
   IsEditSpawnPos: 0
@@ -8962,7 +8966,7 @@ MonoBehaviour:
     Free:
       Count: 6
       MaxCount: 10
-      AvailableSize: 203780814
+      AvailableSize: 203782234
     Paid:
       Entries: []
   OwnedTokens: []
@@ -10684,6 +10688,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 1
+  isPublic: 0
   buyPrice: 10
   sellValue: 15
   harvestCount: 1
@@ -15946,6 +15951,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.02
+  isPublic: 0
   buyPrice: 200
   sellValue: 140
   harvestCount: 1
@@ -24418,6 +24424,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.04
+  isPublic: 0
   buyPrice: 250
   sellValue: 0
   harvestCount: 1
@@ -32086,6 +32093,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.5
+  isPublic: 0
   buyPrice: 20
   sellValue: 22
   harvestCount: 3
@@ -37604,6 +37612,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.08
+  isPublic: 0
   buyPrice: 90
   sellValue: 50
   harvestCount: 3
@@ -37786,6 +37795,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 8300000, guid: c93d535be315cb298912fd3e6215cc91, type: 3}
   spawnWeight: 0.0008
+  isPublic: 0
   buyPrice: 2000
   sellValue: 0
   harvestCount: 1
@@ -42553,6 +42563,7 @@ MonoBehaviour:
     type: 3}
   approachVoice: {fileID: 0}
   spawnWeight: 0.045
+  isPublic: 0
   buyPrice: 400
   sellValue: 0
   harvestCount: 1
