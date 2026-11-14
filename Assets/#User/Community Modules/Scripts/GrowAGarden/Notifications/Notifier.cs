@@ -39,7 +39,7 @@ namespace Vulps.GrowAGarden.Notifications
         private Material _boxMaterial;
         private float _lastPush = float.NegativeInfinity;
         private float _settledAt = float.PositiveInfinity;
-        private readonly List<(CanvasGroup group, float shownAt, float seconds)> _shown = new List<(CanvasGroup, float, float)>();
+        private readonly List<(CanvasGroup group, float shownAt, float seconds, string text)> _shown = new List<(CanvasGroup, float, float, string)>();
         private readonly Dictionary<PlotLeaseManager, float> _lastHarvestNotice = new Dictionary<PlotLeaseManager, float>();
         private bool _wasDeveloper;
         private bool _onScreen;
@@ -50,6 +50,14 @@ namespace Vulps.GrowAGarden.Notifications
         {
             if (_instance == null) { Logger.Warn($"Push() — no Notifier in the scene; dropped '{text}'"); return; }
             _instance.Show(text, Mathf.Max(0.5f, seconds));
+        }
+
+        /// <summary>Takes down every toast showing this text, before its time is up.</summary>
+        public static void Withdraw(string text)
+        {
+            if (_instance == null) return;
+            for (int i = _instance._shown.Count - 1; i >= 0; i--)
+                if (_instance._shown[i].text == text) _instance.Drop(i);
         }
 
         private void Awake()
@@ -140,7 +148,7 @@ namespace Vulps.GrowAGarden.Notifications
             Logger.Info($"Show() '{gameObject.name}' — '{text}'{(chime ? string.Empty : ", silent")}");
 
             while (_shown.Count >= MAX_SHOWN) Drop(0);
-            _shown.Add((MakeToast(text), Time.time, seconds));
+            _shown.Add((MakeToast(text), Time.time, seconds, text));
             enabled = true;
         }
 
@@ -148,7 +156,7 @@ namespace Vulps.GrowAGarden.Notifications
         {
             for (int i = _shown.Count - 1; i >= 0; i--)
             {
-                (CanvasGroup group, float shownAt, float seconds) = _shown[i];
+                (CanvasGroup group, float shownAt, float seconds, _) = _shown[i];
                 if (group == null) { _shown.RemoveAt(i); continue; }
                 float age = Time.time - shownAt;
                 if (age >= seconds) { Drop(i); continue; }

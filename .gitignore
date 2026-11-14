@@ -37,6 +37,12 @@ Assets/#User/Community Modules/Scripts/ARS Plugin/VideoPlayer/*
 !/Audacity/
 !/Audacity/**
 
+# The SpacetimeDB module — outside Assets/, so Unity never compiles it (docs/persistence.md)
+!/stdb/
+!/stdb/**
+/stdb/spacetimedb/bin/
+/stdb/spacetimedb/obj/
+
 # Design docs — outside Assets/, so Unity never imports them
 !/docs/
 !/docs/**

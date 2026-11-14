@@ -1,6 +1,7 @@
 //using System;
 //using System.Diagnostics;
 //using System.IO;
+using Fusion;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
@@ -34,10 +35,10 @@ namespace Vulps.GrowAGarden
         private static bool _sessionAnnounced;
 
         /// <summary>Raised by one after every upload by BuildNumberBump (Editor), so the log says which build is running.</summary>
-        public const int BUILD = 16;
+        public const int BUILD = 22;
 
         /// <summary>
-        /// Prints one banner at the top of this run's log, once.
+        /// Prints one banner at the top of this run's log, once, and the room on every scene load's join.
         ///
         /// The client log is append-only across sessions and routinely hundreds of megabytes, so
         /// every histogram and every grep is over *every* run the file remembers, not the one you
@@ -45,14 +46,29 @@ namespace Vulps.GrowAGarden
         /// and reported as if they described the current build. The banner is the line that makes
         /// "which run is this" answerable.
         ///
-        /// Idempotent, so wiring it to more than one manager is harmless.
+        /// Called on every scene load: the assembly outlives an instance change, and SceneNetworking
+        /// drops its subscribers on reload, so the room is subscribed again each time.
         /// </summary>
         public static void BeginSession()
         {
+            WorldBridge.NetworkReady -= AnnounceRoom;
+            WorldBridge.NetworkReady += AnnounceRoom;
+
             if (_sessionAnnounced) return;
             _sessionAnnounced = true;
-
             Debug.Log($"[GrowAGarden] Logging Session Started {System.DateTime.Now:yyyy-MM-dd HH:mm:ss} build {BUILD}");
+        }
+
+        /// <summary>The Photon session this client joined, printed on every join.</summary>
+        private static void AnnounceRoom()
+        {
+            SessionInfo session = SceneNetworking.NetworkRunnerRef == null ? null : SceneNetworking.NetworkRunnerRef.SessionInfo;
+            if (session == null || !session.IsValid)
+            {
+                Debug.Log($"[GrowAGarden] Logging Session room unknown (no valid SessionInfo) build {BUILD}");
+                return;
+            }
+            Debug.Log($"[GrowAGarden] Logging Session room '{session.Name}' region {session.Region} visible {session.IsVisible} open {session.IsOpen} players {session.PlayerCount}/{session.MaxPlayers} build {BUILD}");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
