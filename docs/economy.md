@@ -13,27 +13,20 @@ per crop are in [[crops#Balance|crops → Balance]].
 
 ## Balances
 
-**Status (2026-09-13):** built and tested in-world.
+**Status (2026-11-14):** moved to the database; built, compiles clean, untested in-world.
 
-`EconomyManager` (singleton, on `SceneManager` in the scene) holds `Dictionary<playerId, PlayerBalance>` and is the
-only writer. Mutations are master-only; every change re-broadcasts the **entire** balance table to all clients,
-which rebuild their dictionary from scratch and refresh the [[scoreboard]]. `PlayerBalanceChanged` fires locally
-afterward.
-
-- `RemoveBalance` deliberately applies locally on non-master clients before the broadcast arrives (optimistic
-  deduction, from #39). `AddBalance` does not.
-- Because the table is cleared and rebuilt on every broadcast, `GetLocalPlayer()` can be **transiently null**.
-  Refuse rather than guess when it is; the next broadcast restores it.
-- A departing player's balance row is removed by `PlayerLifecycle` after the departure grace
-  ([[plot-ownership#Departures|plot-ownership → Departures]]).
+Thatch lives in the database and persists between sessions; only the database moves it, through the `buy` and `sell`
+reducers ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]). `EconomyManager` (on `SceneManager`) is a
+read-only mirror of the `room_players` view: everyone connected in this room, with their Thatch. It redraws the
+[[scoreboard]] and raises `PlayerBalanceChanged` for the local player. `GetLocalPlayer()` is null until the
+database has answered.
 
 ## Starting balance
 
-**Status (2026-11-04):** built; 10 in the scene.
+**Status (2026-11-14):** in the database.
 
-A new player starts with `EconomyManager._startingBalance` Thatch, a serialized field on `EconomyManager` in the
-scene. **10 is the real value.** It may be raised for a test build, so the rarer seeds can be reached without many
-manual loops in VR; putting it back is on the pre-upload list ([[todolist]]).
+A new player starts with the `starting_balance` row of the database's `Config` table, 10 today. Raising it for a
+test changes every new player's start, so put it back afterwards.
 
 ## Upgrade bonus
 

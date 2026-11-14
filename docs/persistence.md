@@ -99,13 +99,31 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
   (`SeedDefinition.IsLoaded`) nothing stocks it, nothing is planted or sold ("Crops are still loading. Try again in a
   moment"), and growth, ripening and withering clocks hold at 0.
 - **A stall is closed while the database is not connected:** its sign reads "Closed" / "waiting for database
-  connection" with no prices, and the master refuses a purchase there. Crop values from an earlier connection stay
+  connection" with no prices, and the master refuses a purchase there. A closed shop offers no stock: when the
+  master loses the database it discards every unsold seed (as a cycle does, so sold-out marks clear too), holds every
+  stall's ask, and stocks them all once it reconnects. Crop values from an earlier connection stay
   in memory across instance changes (the assembly outlives them), so only a client that has never connected this
   session waits for the crop table before it plants, sells or grows.
 - **A stall stocks a crop only if `is_public`** and its behaviour allows it (`MayBeStocked`: Yggdrasil, one at a time).
 - A duration changed live still moves crops already in the ground; the Gardens step stamps durations at planting.
 
-**Economy (decided, not built).** Thatch moves to the database, and with it every earning and spending.
+**Economy (built 2026-11-14, untested in-world).** Thatch moves to the database, and with it every earning and spending.
+
+- **How a purchase runs:** the master checks the seed and stall as before, then sends the buyer a pay request
+  (ShopKeeper messages 24-26). The buyer's client calls `buy(seed_id, room)`; the database checks the price from
+  `crop` and the balance ("cannot afford" shows "Not enough Thatch"), takes it and writes `thatch_log`. The buyer
+  tells the master paid or unpaid; paid completes the sale, unpaid or 5 s of silence puts the seed back.
+- **How a sale runs:** the master takes the item as before, then asks the seller to collect. The seller's client calls
+  `sell(seed_id, value, room)`; the value comes from the world (upgrades and buffs live in plots until the Gardens
+  step) and must lie between the crop's `sell_value` and that times the largest `buff_multiplier` times one plus
+  every `upgrade_bonus`. Paid announces the sale; unpaid or 5 s hands the item back. Only crops can be sold.
+- **`thatch_log`** (private) records every change with the balance after it; a scheduled reducer deletes rows older
+  than 30 days once a day.
+- **The scoreboard** reads the `room_players` view: name and Thatch of everyone connected in the caller's room
+  (`Login.room`, set by `join`, cleared on disconnect). `EconomyManager` is a read-only mirror of it.
+- **Known gaps:** a buyer whose payment commits after the master has gone (or the seed has gone) is charged with no
+  seed; the master logs it and `thatch_log` has the row, so it is refunded by hand. A master that arrives after a
+  player has left no longer learns of them from the balances, so their plots wait until the Gardens step.
 
 - **Clients ask, the database decides,** as an MMO's server would: "player wishes to buy the seed at this stall",
   "player wishes to sell this crop". The module prices it from the crop table, saves the balance and answers yes or
