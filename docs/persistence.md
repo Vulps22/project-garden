@@ -85,7 +85,7 @@ less to carry over when one leaves.
 - **The purchase decision is Economy's;** a database the world cannot reach is the foundation's.
 
 **Seed definitions (built 2026-11-14, untested in-world).** The public `crop` table holds each crop's numbers and
-text; the module's `Init` seeded it with the values the world's code had that day, and the world's code no longer has
+text, imported once (2026-11-14) with the values the world's code had that day, and the world's code no longer has
 them. Columns, which the world reads by position: `seed_id`, `display_name`, `tagline`, `description`,
 `buy_price`, `sell_value`, `spawn_weight`, `growth_duration`, `ripen_duration`, `wither_duration`,
 `upgrade_bonus`, `buff_multiplier`, `is_public`, then the timestamps.
@@ -182,6 +182,10 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
   finds that player or makes one and binds the caller's identity to it. A new PC or cleared storage just binds a new
   identity. A token is never sent back: the identity is the login, the binding moves.
 - **Each client sees only its own row,** through the `my_player` view; `PersistenceBridge.LocalPlayer` holds it.
+- **Changing the schema never wipes data.** A new table, a new reducer or view, or a new column at the end of a
+  table with `[Default(...)]` publishes over live data. Anything else (renaming, removing, reordering or retyping a
+  column) is a migration, planned with Vulps; `--delete-data` is never used without asking. New rows are added by a
+  one-use reducer, removed once it has run, or inserted by hand; `Init` seeds nothing.
 - **Every table carries `created_at` and `updated_at`,** for looking back at a player's history or dealing with a
   cheater. A new column goes at the very end of its table, with a default: the only change SpacetimeDB makes to a
   table with data in it without a migration. The world reads columns by position, so earlier ones never move.
@@ -210,10 +214,8 @@ makes in-world, are not touched by this migration or any other.
 
 **Live config (built 2026-11-14, untested in-world).** World settings that are not a crop's live in a key/value
 `Config` table (public), one row per setting; code casts each value to the type it expects (`ConfigLong` in the
-module, `PersistenceBridge.Config`/`ConfigLong` in the world). The module's `Init` seeds missing keys; today only
-`starting_balance` = 10. A typed row with a column per setting was rejected:
-past experience says it is hell to maintain and to read. When each change takes effect was settled with each item
-above.
+module, `PersistenceBridge.Config`/`ConfigLong` in the world). Today only
+`starting_balance` = 10.
 
 **The client (built 2026-11-14, compiles clean, untested in-world).** The module lives in `stdb/` (database
 `project-garden-0il6w`; run `spacetime` from inside `stdb/`). World code reaches it only through

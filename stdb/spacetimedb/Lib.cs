@@ -69,8 +69,6 @@ public static partial class Module
     [Reducer(ReducerKind.Init)]
     public static void Init(ReducerContext ctx)
     {
-        SeedConfig(ctx, STARTING_BALANCE, "10");
-        SeedCrops(ctx);
         Log.Info("Grow a Garden database initialised");
     }
 
@@ -133,75 +131,6 @@ public static partial class Module
     {
         if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login) throw new Exception("not joined");
         return ctx.Db.Player.SomniumId.Find(login.SomniumId) ?? throw new Exception($"no player {login.SomniumId}");
-    }
-
-    /// <summary>The crops as they were in the world's code when they moved here (2026-11-14).</summary>
-    private static void SeedCrops(ReducerContext ctx)
-    {
-        SeedCrop(ctx, "carrot", "Carrot", "quick to grow, quick to sell",
-            "The staple. Ready in seconds and always wanted at the sell point: plant a row and keep the Thatch coming.",
-            10, 15, 1, 10, 1, 0);
-        SeedCrop(ctx, "corn", "Corn", "three cobs a stalk",
-            "A tall stalk bearing three cobs at once. Each cob sells on its own.",
-            30, 55, 0.2, 20, 15, 20);
-        SeedCrop(ctx, "eggplant", "Eggplant", "did someone say SPS? ;)",
-            "Fruits three times on three branches: nine to sell from one seed. Some say it has other uses.",
-            90, 50, 0.08, 40, 25, 20);
-        SeedCrop(ctx, "moonflower", "Moonflower", "brings the night",
-            "Grown, it beams into the sky and closes a black dome over the Garden, a light show to the screen's music. Grow two and the beams meet overhead.",
-            600, 0, 0.008, 60, 0, 0, upgradeBonus: 0.30);
-        SeedCrop(ctx, "popcorn", "Popcorn", "grows a cinema screen",
-            "Not for eating. Grown, it sends its popcorn flying to build the Garden's cinema screen.",
-            400, 0, 0.045, 60, 0, 0, upgradeBonus: 0.05);
-        SeedCrop(ctx, "pumpkin", "Pumpkin", "big, slow and worth it",
-            "A long wait for one big fruit, and the best price a single crop fetches.",
-            60, 75, 0.25, 60, 60, 30);
-        SeedCrop(ctx, "spotlight_tulip", "Spotlight Tulip", "a stage light for the Garden",
-            "A stage light on a stem. It rises over the Garden and sweeps it in time with the music.",
-            250, 0, 0.04, 40, 0, 0, upgradeBonus: 0.07);
-        SeedCrop(ctx, "tomato", "Tomato", "fruits three times",
-            "A cheap plant that fruits three times before it withers, so one seed keeps paying.",
-            20, 22, 0.5, 20, 15, 20);
-        SeedCrop(ctx, "turnip", "Turnip", "a little slower, a little richer",
-            "The carrot's patient cousin: a few seconds longer in the ground, a few more Thatch when you sell it.",
-            18, 26, 0.6, 15, 1, 0);
-        SeedCrop(ctx, "weed", "Weed", "sell the bloom, or eat it raw",
-            "Thanks DamDamDaaam for the models! You can sell it for a spliff OR eat it!",
-            200, 140, 0.02, 90, 60, 30);
-        SeedCrop(ctx, "yggdrasil", "Yggdrasil", "the world tree",
-            "Grows a sapling that raises the world tree behind your Plot. For thirty minutes everything your Plot grows grows huge, and worth as much more. Then it falls.",
-            2000, 0, 0.0008, 180, 0, 34, buffMultiplier: 20);
-    }
-
-    private static void SeedCrop(ReducerContext ctx, string seedId, string name, string tagline, string description,
-        long buyPrice, long sellValue, double spawnWeight, double growth, double ripen, double wither,
-        double upgradeBonus = 0, double buffMultiplier = 1)
-    {
-        if (ctx.Db.Crop.SeedId.Find(seedId) is not null) return;
-        ctx.Db.Crop.Insert(new Crop
-        {
-            SeedId = seedId,
-            DisplayName = name,
-            Tagline = tagline,
-            Description = description,
-            BuyPrice = buyPrice,
-            SellValue = sellValue,
-            SpawnWeight = spawnWeight,
-            GrowthDuration = growth,
-            RipenDuration = ripen,
-            WitherDuration = wither,
-            UpgradeBonus = upgradeBonus,
-            BuffMultiplier = buffMultiplier,
-            IsPublic = true,
-            CreatedAt = ctx.Timestamp,
-            UpdatedAt = ctx.Timestamp,
-        });
-    }
-
-    private static void SeedConfig(ReducerContext ctx, string key, string value)
-    {
-        if (ctx.Db.Config.Key.Find(key) is null)
-            ctx.Db.Config.Insert(new Config { Key = key, Value = value, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
     }
 
     private static long ConfigLong(ReducerContext ctx, string key, long fallback)
