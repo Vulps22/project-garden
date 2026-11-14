@@ -100,7 +100,7 @@ public static partial class Module
         public ScheduleAt ScheduledAt;
     }
 
-    /// <summary>One world instance: its stock cycle and when the next restock is. Made when its first stall registers, gone with its last connection.</summary>
+    /// <summary>One world instance: its stock cycle and when the next restock is. Made when its first buy point registers, gone with its last connection.</summary>
     [Table(Accessor = "Instance")]
     public partial struct Instance
     {
@@ -112,15 +112,15 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
-    /// <summary>One stall in one instance: the crop it stocks, whether it has sold this cycle, and the seed the master spawned for it.</summary>
-    [Table(Accessor = "Stall")]
-    public partial struct Stall
+    /// <summary>One buy point in one instance: the crop it stocks, whether it has sold this cycle, and the seed the master spawned for it.</summary>
+    [Table(Accessor = "BuyPoint")]
+    public partial struct BuyPoint
     {
         [PrimaryKey]
         public string Key;
         [SpacetimeDB.Index.BTree]
         public string InstanceId;
-        public string StallId;
+        public string BuyPointId;
         public string SeedId;
         public bool Sold;
         public bool Pinned;
@@ -232,39 +232,39 @@ public static partial class Module
         CloseInstance(ctx, InstanceOf(room));
     }
 
-    /// <summary>The caller pays for the seed in a stall. The seed must be the one the stall's row names, unsold, or it is refused as "wrong seed".</summary>
+    /// <summary>The caller pays for the seed in a buy point. The seed must be the one the buy point's row names, unsold, or it is refused as "wrong seed".</summary>
     [Reducer]
-    public static void Buy(ReducerContext ctx, string stallId, uint seedNetId, string seedId, string room)
+    public static void Buy(ReducerContext ctx, string buyPointId, uint seedNetId, string seedId, string room)
     {
         Player player = CallerOf(ctx);
-        string key = StallKey(CallerInstance(ctx), stallId);
-        if (ctx.Db.Stall.Key.Find(key) is not { } stall || stall.SeedNetId != seedNetId || stall.SeedId != seedId || stall.Sold)
+        string key = BuyPointKey(CallerInstance(ctx), buyPointId);
+        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.SeedNetId != seedNetId || buyPoint.SeedId != seedId || buyPoint.Sold)
             throw new Exception("wrong seed");
         Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
         if (player.Thatch < crop.BuyPrice) throw new Exception("cannot afford");
         Change(ctx, player, -crop.BuyPrice, "buy", seedId, room);
-        stall.Sold = !stall.Pinned;
-        stall.SeedNetId = 0;
-        stall.UpdatedAt = ctx.Timestamp;
-        ctx.Db.Stall.Key.Update(stall);
+        buyPoint.Sold = !buyPoint.Pinned;
+        buyPoint.SeedNetId = 0;
+        buyPoint.UpdatedAt = ctx.Timestamp;
+        ctx.Db.BuyPoint.Key.Update(buyPoint);
     }
 
-    /// <summary>A stall the caller's instance has no row for yet: rolled now (or pinned), with its pose so the master can stock it unloaded.</summary>
+    /// <summary>A buy point the caller's instance has no row for yet: rolled now (or pinned), with its pose so the master can stock it unloaded.</summary>
     [Reducer]
-    public static void RegisterStall(ReducerContext ctx, string stallId, string pinnedSeedId, double rarity,
+    public static void RegisterBuyPoint(ReducerContext ctx, string buyPointId, string pinnedSeedId, double rarity,
         double x, double y, double z, double qx, double qy, double qz, double qw)
     {
         string instance = CallerInstance(ctx);
         EnsureInstance(ctx, instance);
-        string key = StallKey(instance, stallId);
-        if (ctx.Db.Stall.Key.Find(key) is not null) return;
+        string key = BuyPointKey(instance, buyPointId);
+        if (ctx.Db.BuyPoint.Key.Find(key) is not null) return;
         bool pinned = pinnedSeedId.Length > 0 && ctx.Db.Crop.SeedId.Find(pinnedSeedId) is not null;
         double rare = Math.Max(1, rarity);
-        ctx.Db.Stall.Insert(new Stall
+        ctx.Db.BuyPoint.Insert(new BuyPoint
         {
             Key = key,
             InstanceId = instance,
-            StallId = stallId,
+            BuyPointId = buyPointId,
             SeedId = pinned ? pinnedSeedId : Roll(ctx, rare),
             Sold = false,
             Pinned = pinned,
@@ -276,30 +276,30 @@ public static partial class Module
         });
     }
 
-    /// <summary>The master spawned this stall's seed; every client finds it by this id.</summary>
+    /// <summary>The master spawned this buy point's seed; every client finds it by this id.</summary>
     [Reducer]
-    public static void Stocked(ReducerContext ctx, string stallId, uint seedNetId)
+    public static void Stocked(ReducerContext ctx, string buyPointId, uint seedNetId)
     {
-        string key = StallKey(CallerInstance(ctx), stallId);
-        if (ctx.Db.Stall.Key.Find(key) is not { } stall) throw new Exception($"no stall {stallId}");
-        if (stall.SeedNetId == seedNetId) return;
-        stall.SeedNetId = seedNetId;
-        stall.UpdatedAt = ctx.Timestamp;
-        ctx.Db.Stall.Key.Update(stall);
+        string key = BuyPointKey(CallerInstance(ctx), buyPointId);
+        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint) throw new Exception($"no buy point {buyPointId}");
+        if (buyPoint.SeedNetId == seedNetId) return;
+        buyPoint.SeedNetId = seedNetId;
+        buyPoint.UpdatedAt = ctx.Timestamp;
+        ctx.Db.BuyPoint.Key.Update(buyPoint);
     }
 
-    /// <summary>This stall's seed went without being sold; the master stocks it again. A late one never empties the next seed.</summary>
+    /// <summary>This buy point's seed went without being sold; the master stocks it again. A late one never empties the next seed.</summary>
     [Reducer]
-    public static void Emptied(ReducerContext ctx, string stallId, uint seedNetId)
+    public static void Emptied(ReducerContext ctx, string buyPointId, uint seedNetId)
     {
-        string key = StallKey(CallerInstance(ctx), stallId);
-        if (ctx.Db.Stall.Key.Find(key) is not { } stall || stall.SeedNetId != seedNetId) return;
-        stall.SeedNetId = 0;
-        stall.UpdatedAt = ctx.Timestamp;
-        ctx.Db.Stall.Key.Update(stall);
+        string key = BuyPointKey(CallerInstance(ctx), buyPointId);
+        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.SeedNetId != seedNetId) return;
+        buyPoint.SeedNetId = 0;
+        buyPoint.UpdatedAt = ctx.Timestamp;
+        ctx.Db.BuyPoint.Key.Update(buyPoint);
     }
 
-    /// <summary>One instance's cycle turns: every stall may sell again, and every unpinned stall rolls new stock.</summary>
+    /// <summary>One instance's cycle turns: every buy point may sell again, and every unpinned buy point rolls new stock.</summary>
     [Reducer]
     public static void Restock(ReducerContext ctx, RestockTimer timer)
     {
@@ -313,17 +313,17 @@ public static partial class Module
         instance.NextRestockMs = Ms(ctx.Timestamp) + ConfigLong(ctx, RESTOCK_SECONDS, 300) * 1000;
         instance.UpdatedAt = ctx.Timestamp;
         ctx.Db.Instance.InstanceId.Update(instance);
-        foreach (Stall stall in ctx.Db.Stall.InstanceId.Filter(instance.InstanceId).ToList())
+        foreach (BuyPoint buyPoint in ctx.Db.BuyPoint.InstanceId.Filter(instance.InstanceId).ToList())
         {
-            Stall next = stall;
+            BuyPoint next = buyPoint;
             next.Sold = false;
-            if (!stall.Pinned)
+            if (!buyPoint.Pinned)
             {
-                next.SeedId = Roll(ctx, stall.Rarity);
+                next.SeedId = Roll(ctx, buyPoint.Rarity);
                 next.SeedNetId = 0;
             }
             next.UpdatedAt = ctx.Timestamp;
-            ctx.Db.Stall.Key.Update(next);
+            ctx.Db.BuyPoint.Key.Update(next);
         }
     }
 
@@ -338,12 +338,12 @@ public static partial class Module
         return mine;
     }
 
-    /// <summary>Every stall in the caller's instance.</summary>
-    [View(Accessor = "MyStalls", Public = true)]
-    public static List<Stall> MyStalls(ViewContext ctx)
+    /// <summary>Every buy point in the caller's instance.</summary>
+    [View(Accessor = "MyBuyPoints", Public = true)]
+    public static List<BuyPoint> MyBuyPoints(ViewContext ctx)
     {
-        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<Stall>();
-        return ctx.Db.Stall.InstanceId.Filter(InstanceOf(login.Room)).ToList();
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<BuyPoint>();
+        return ctx.Db.BuyPoint.InstanceId.Filter(InstanceOf(login.Room)).ToList();
     }
 
     /// <summary>
@@ -427,7 +427,7 @@ public static partial class Module
         return instance.Length > 0 ? instance : throw new Exception("not in a room");
     }
 
-    private static string StallKey(string instance, string stallId) => instance + "|" + stallId;
+    private static string BuyPointKey(string instance, string buyPointId) => instance + "|" + buyPointId;
 
     private static long Ms(Timestamp at) => at.MicrosecondsSinceUnixEpoch / 1000;
 
@@ -448,11 +448,11 @@ public static partial class Module
         Log.Info($"instance {instance} opened, restocking every {seconds} s");
     }
 
-    /// <summary>Deletes an instance with its stalls and timer.</summary>
+    /// <summary>Deletes an instance with its buy points and timer.</summary>
     private static void CloseInstance(ReducerContext ctx, string instance)
     {
         if (instance.Length == 0) return;
-        foreach (string key in ctx.Db.Stall.InstanceId.Filter(instance).Select(stall => stall.Key).ToList()) ctx.Db.Stall.Key.Delete(key);
+        foreach (string key in ctx.Db.BuyPoint.InstanceId.Filter(instance).Select(point => point.Key).ToList()) ctx.Db.BuyPoint.Key.Delete(key);
         foreach (ulong id in ctx.Db.RestockTimer.InstanceId.Filter(instance).Select(timer => timer.ScheduledId).ToList()) ctx.Db.RestockTimer.ScheduledId.Delete(id);
         if (ctx.Db.Instance.InstanceId.Find(instance) is not null)
         {
@@ -461,7 +461,7 @@ public static partial class Module
         }
     }
 
-    /// <summary>A weighted pick of a public crop; the rarer the crop, the more a rare stall favours it.</summary>
+    /// <summary>A weighted pick of a public crop; the rarer the crop, the more a rare buy point favours it.</summary>
     private static string Roll(ReducerContext ctx, double rarity)
     {
         List<(string id, double weight)> pool = new List<(string, double)>();
