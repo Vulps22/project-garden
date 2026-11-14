@@ -1667,9 +1667,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 456224aeaeed55249b6514f2677544ca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GrowAGarden::GrowAGarden.EconomyManager
-  _bridge: {fileID: 163550767}
   _balanceDisplayManager: {fileID: 181789820}
-  _startingBalance: 10
 --- !u!114 &163550769
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8938,7 +8936,7 @@ MonoBehaviour:
     =)
   PreviewPicturePath: 
   PreviewTexture: {fileID: 2800000, guid: c578d2cd28dafead0a5adb6811f61db1, type: 3}
-  LastBuildSizeBytes: 91292380
+  LastBuildSizeBytes: 91292297
   BoundsIsDisplay: 0
   IsOpen360Preview: 0
   IsEditSpawnPos: 0
@@ -8966,7 +8964,7 @@ MonoBehaviour:
     Free:
       Count: 6
       MaxCount: 10
-      AvailableSize: 203782234
+      AvailableSize: 203782317
     Paid:
       Entries: []
   OwnedTokens: []
