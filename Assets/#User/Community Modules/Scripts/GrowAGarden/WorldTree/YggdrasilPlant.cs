@@ -25,7 +25,7 @@ namespace Vulps.GrowAGarden.WorldTree
         public long PlantedAt => _plantedTimestamp;
 
         /// <summary>When the sapling is grown and the tree starts being built, or 0 before the state has arrived.</summary>
-        public long GrownAt => _plantedTimestamp == 0 ? 0 : _plantedTimestamp + (long)Mathf.Ceil(seedDefinition.growthDuration);
+        public long GrownAt => _plantedTimestamp == 0 || !seedDefinition.IsLoaded ? 0 : _plantedTimestamp + (long)Mathf.Ceil(seedDefinition.growthDuration);
         public long FormedAt => GrownAt == 0 ? 0 : GrownAt + (long)Mathf.Ceil(YggdrasilTree.BuildSeconds);
 
         /// <summary>When it starts to fall: its time up, or sooner if its Plot is claimed again. 0 while it stands.</summary>
@@ -76,8 +76,9 @@ namespace Vulps.GrowAGarden.WorldTree
         private void ApplyRunes()
         {
             if (_runes == null) return;
-            double grown = _plantedTimestamp == 0 ? 0 : (System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - _plantedTimestamp) / Mathf.Max(0.01f, seedDefinition.growthDuration);
-            bool flowing = _plantedTimestamp != 0 && grown < 1.0;
+            bool known = _plantedTimestamp != 0 && seedDefinition.IsLoaded;
+            double grown = !known ? 0 : (System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - _plantedTimestamp) / Mathf.Max(0.01f, seedDefinition.growthDuration);
+            bool flowing = known && grown < 1.0;
             float g = Mathf.Clamp01((float)grown), swell = g * g;
             ParticleSystem.EmissionModule emission = _runes.emission;
             emission.rateOverTime = flowing ? Mathf.Lerp(_runeRate.x, _runeRate.y, swell) : 0f;

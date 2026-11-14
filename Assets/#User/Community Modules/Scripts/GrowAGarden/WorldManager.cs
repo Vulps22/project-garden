@@ -107,6 +107,8 @@ namespace Vulps.GrowAGarden
 
             // First thing this assembly prints, so everything after it belongs to this run.
             Logger.BeginSession();
+
+            if (_buyables != null) foreach (SeedDefinition definition in _buyables) Persistence.CropCatalog.Register(definition);
         }
 
         private void OnEnable()
@@ -130,6 +132,7 @@ namespace Vulps.GrowAGarden
         private void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            if (_buyables != null) foreach (SeedDefinition definition in _buyables) Persistence.CropCatalog.Unregister(definition);
             if (_bridge != null) _bridge.MessageToAll -= OnMessageToAll;
             PlayerManager.OtherPlayerJoined -= SendClock;
 

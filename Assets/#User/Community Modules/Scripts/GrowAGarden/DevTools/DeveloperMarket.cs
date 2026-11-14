@@ -84,7 +84,12 @@ namespace Vulps.GrowAGarden.DevTools
             _instance._bridge.SendToAll(GROW_ID, writer.Data);
         }
 
-        private void Awake() => _instance = this;
+        private void Awake()
+        {
+            _instance = this;
+            for (int i = 0; i < _items.Length; i++)
+                if (SeedOf(i) is SeedDefinition seed) Persistence.CropCatalog.Register(seed);
+        }
 
         private void Start()
         {
@@ -93,6 +98,8 @@ namespace Vulps.GrowAGarden.DevTools
 
         private void OnDestroy()
         {
+            for (int i = 0; i < _items.Length; i++)
+                if (SeedOf(i) is SeedDefinition seed) Persistence.CropCatalog.Unregister(seed);
             if (_bridge != null) _bridge.MessageToAll -= OnMessageToAll;
             if (_instance == this) _instance = null;
             Delivered = null;

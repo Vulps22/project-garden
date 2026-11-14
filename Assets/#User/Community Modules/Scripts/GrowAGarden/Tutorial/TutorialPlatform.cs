@@ -139,6 +139,8 @@ namespace Vulps.GrowAGarden.Tutorial
             foreach (AudioClip clip in _voiceClips) if (LineNumber(clip, out int line)) _clips[line] = clip;
             RememberLayout();
             PlayerManager.LocalPlayerJoined += OnLocalPlayerJoined;
+            if (_carrot != null) Persistence.CropCatalog.Register(_carrot);
+            Persistence.CropCatalog.CropsChanged += FillBarrel;
             TutorialManager.Started += OnStarted;
             TutorialManager.SkipRequested += OnSkipRequested;
             FlightController.Launched += OnLaunched;
@@ -160,6 +162,8 @@ namespace Vulps.GrowAGarden.Tutorial
         private void OnDestroy()
         {
             PlayerManager.LocalPlayerJoined -= OnLocalPlayerJoined;
+            if (_carrot != null) Persistence.CropCatalog.Unregister(_carrot);
+            Persistence.CropCatalog.CropsChanged -= FillBarrel;
             TutorialManager.Started -= OnStarted;
             TutorialManager.SkipRequested -= OnSkipRequested;
             FlightController.Launched -= OnLaunched;
@@ -706,7 +710,7 @@ namespace Vulps.GrowAGarden.Tutorial
 
         private void FillBarrel()
         {
-            if (_carrot == null) return;
+            if (_carrot == null || !_carrot.IsLoaded) return;
             if (_barrelName != null) _barrelName.text = _carrot.displayName;
             if (_barrelTagline != null) _barrelTagline.text = _carrot.tagline ?? string.Empty;
             if (_barrelBuy != null) _barrelBuy.text = $"B: {_carrot.buyPrice}";

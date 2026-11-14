@@ -120,6 +120,11 @@ namespace Vulps.GrowAGarden
             if (sellable == null) return;
             if (!sellable.CanBeSold || sellable.IsPending) return;
             if (!sellable.IsHeld) return;
+            if (!Persistence.CropCatalog.IsLoaded)
+            {
+                Notifications.Notifier.Push("Crops are still loading. Try again in a moment");
+                return;
+            }
 
             PlayerIdentity seller = PlayerManager.GetLocalPlayer();
             if (!seller.Exists)
@@ -204,6 +209,12 @@ namespace Vulps.GrowAGarden
                 // Nothing to hand back to — the named object cannot be resolved on this client.
                 Logger.Warn($"DecideSale() '{gameObject.name}' — nothing sellable with NetworkId={itemId}");
                 _offered.Remove(itemId);
+                return;
+            }
+
+            if (!Persistence.CropCatalog.IsLoaded)
+            {
+                Reject(sellable, "the crop table has not arrived, so nothing has a price");
                 return;
             }
 

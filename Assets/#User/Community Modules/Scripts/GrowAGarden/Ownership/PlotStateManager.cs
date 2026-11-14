@@ -142,6 +142,11 @@ namespace Vulps.GrowAGarden.Ownership
         {
             if (plantable == null || plantable.NetworkId == 0) return;
             if (_slotIndices == null || !_slotIndices.TryGetValue(slot, out int slotIndex)) return;
+            if (!Persistence.CropCatalog.IsLoaded)
+            {
+                Notifications.Notifier.Push("Crops are still loading. Try again in a moment");
+                return;
+            }
 
             // The plot asks whether the planter may use it, not the seed's buyer: a seed handed to someone is theirs to plant.
             string planter = PlayerManager.LocalPlayerId ?? string.Empty;
@@ -201,6 +206,12 @@ namespace Vulps.GrowAGarden.Ownership
             if (_slots[slotIndex].IsOccupied)
             {
                 Logger.Warn($"OnPlantRequested() '{gameObject.name}' — slot {slotIndex} is already occupied; refused");
+                return;
+            }
+
+            if (!Persistence.CropCatalog.IsLoaded)
+            {
+                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — the crop table has not arrived; refused");
                 return;
             }
 

@@ -11,15 +11,6 @@ namespace Vulps.GrowAGarden.Seeds
         protected override void Init()
         {
             seedId = "turnip";
-            displayName = "Turnip";
-            tagline = "a little slower, a little richer";
-            description = "The carrot's patient cousin: a few seconds longer in the ground, a few more Thatch when you sell it.";
-            buyPrice = 18;
-            sellValue = 26;
-            growthDuration = 15f;
-            ripenDuration = 1f;
-            witherDuration = 0f;
-            spawnWeight = 0.6f;      // rarer than the staple, and dearer
         }
     }
 }

@@ -218,6 +218,7 @@ namespace Vulps.GrowAGarden
             PlayerManager.BecameWorldMaster += DecideOpenPurchases;
             Seed.AnyPurchased += OnAnyPurchased;
             WorldBridge.NetworkReady += FlushRequests;
+            Persistence.CropCatalog.CropsChanged += FlushRequests;
             WorldBridge.NetworkReady += AskForTable;
             if (WorldBridge.IsNetworkReady) AskForTable();
             WorldManager.StockRecycled += OnStockRecycled;
@@ -231,6 +232,7 @@ namespace Vulps.GrowAGarden
             PlayerManager.BecameWorldMaster -= DecideOpenPurchases;
             Seed.AnyPurchased -= OnAnyPurchased;
             WorldBridge.NetworkReady -= FlushRequests;
+            Persistence.CropCatalog.CropsChanged -= FlushRequests;
             WorldBridge.NetworkReady -= AskForTable;
             WorldManager.StockRecycled -= OnStockRecycled;
             if (_instance == this) _instance = null;
@@ -315,9 +317,9 @@ namespace Vulps.GrowAGarden
             if (isPinned) _pinned.Add(stall);
             if (!PlayerManager.IsMaster) return;
             if ((!isPinned && _taken.Contains(stall)) || _stock.ContainsKey(stall)) return;
-            if (!WorldManager.CanSpawn)
+            if (!WorldManager.CanSpawn || !Persistence.CropCatalog.IsLoaded)
             {
-                // Served once Fusion can spawn (WorldBridge.NetworkReady); the master's own ask loops back here then.
+                // Served once Fusion can spawn (WorldBridge.NetworkReady) and the crop table is in (CropsChanged); the master's own ask loops back here then.
                 if (_bridge.CanSend) _pendingRequests[stall] = data;
                 return;
             }
@@ -359,7 +361,8 @@ namespace Vulps.GrowAGarden
             WorldManager world = WorldManager.Instance;
             if (world == null || world.Buyables == null) return null;
             foreach (SeedDefinition definition in world.Buyables)
-                if (definition != null && definition.seedPrefab != null && definition.seedId == seedId) return definition;
+                if (definition != null && definition.seedPrefab != null && definition.seedId == seedId)
+                    return definition.IsLoaded ? definition : null;
             Logger.Warn($"Pinned() 'ShopKeeper' — pinned crop '{seedId}' is not in WorldManager's buyables; rolling instead");
             return null;
         }
@@ -389,7 +392,7 @@ namespace Vulps.GrowAGarden
         /// <summary>A crop's chance at a stall: the multiplier lifts anything rarer than the staple's weight of 1.</summary>
         private static float WeightOf(SeedDefinition definition, float rarityMultiplier)
         {
-            if (definition == null || definition.seedPrefab == null || !definition.MayBeStocked) return 0f;
+            if (definition == null || definition.seedPrefab == null || !definition.IsLoaded || !definition.isPublic || !definition.MayBeStocked) return 0f;
             float weight = definition.spawnWeight;
             if (weight <= 0f) return 0f;
             if (weight >= 1f) return weight;
@@ -605,6 +608,7 @@ namespace Vulps.GrowAGarden
             // Priced from the seed itself, so a cycle mid-sale never charges for a different crop.
             SeedDefinition sold = seed.seedDefinition;
             if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return true; }
+            if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return true; }
 
             string buyerId = buyer.Id;
             PlayerBalance balance = EconomyManager.Instance == null ? null : EconomyManager.Instance.GetPlayer(buyerId);

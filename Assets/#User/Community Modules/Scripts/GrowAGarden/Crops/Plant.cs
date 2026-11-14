@@ -64,7 +64,7 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>Growth completion [0,1], derived from the clock on every client.</summary>
         public float GetGrowthCompletion()
         {
-            if (_plantedTimestamp == 0) return 0f;
+            if (_plantedTimestamp == 0 || seedDefinition == null || !seedDefinition.IsLoaded) return 0f;
             float duration = Mathf.Max(0.01f, seedDefinition.growthDuration);
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return Mathf.Clamp01((now - _plantedTimestamp) / duration);
@@ -73,7 +73,7 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>Wither completion [0,1]. Zero while the plant is still alive.</summary>
         public float GetWitherCompletion()
         {
-            if (_witherTimestamp == 0) return 0f;
+            if (_witherTimestamp == 0 || seedDefinition == null || !seedDefinition.IsLoaded) return 0f;
             float duration = Mathf.Max(0.01f, seedDefinition.witherDuration);
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return Mathf.Clamp01((now - _witherTimestamp) / duration);
@@ -172,7 +172,7 @@ namespace Vulps.GrowAGarden.Crops
         /// </summary>
         public void GrowNow()
         {
-            if (!PlayerManager.IsMaster || !HasLocalAuthority) return;
+            if (!PlayerManager.IsMaster || !HasLocalAuthority || seedDefinition == null || !seedDefinition.IsLoaded) return;
             _ripeAtOnce = true;
             if (_hasBorne) { OnGrownTouched(); return; }
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -188,7 +188,7 @@ namespace Vulps.GrowAGarden.Crops
         protected long RipenStart()
         {
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            if (!_ripeAtOnce || seedDefinition == null) return now;
+            if (!_ripeAtOnce || seedDefinition == null || !seedDefinition.IsLoaded) return now;
             return now - (long)Mathf.Ceil(Mathf.Max(0.01f, seedDefinition.ripenDuration)) - 1;
         }
 

@@ -26,14 +26,28 @@ namespace Vulps.GrowAGarden
         [SerializeField] private TMP_Text _sellValue;
         [SerializeField] private TMP_Text _tagline;
 
+        private SeedDefinition _shown;
+
+        private void OnEnable() => Persistence.CropCatalog.CropsChanged += OnCropsChanged;
+
+        private void OnDisable() => Persistence.CropCatalog.CropsChanged -= OnCropsChanged;
+
+        /// <summary>Shows this crop's name, prices and tagline, once its values are in; again whenever they change.</summary>
         public void Show(SeedDefinition definition)
         {
             if (definition == null) return;
+            _shown = definition;
+            if (!definition.IsLoaded) return;
 
             if (_name != null) _name.text = definition.displayName;
             if (_buyPrice != null) _buyPrice.text = $"B: {definition.buyPrice}";
             if (_sellValue != null) _sellValue.text = definition.sellValue > 0 ? $"S: {definition.sellValue}" : "S: -";
             if (_tagline != null) _tagline.text = definition.tagline ?? string.Empty;
+        }
+
+        private void OnCropsChanged()
+        {
+            if (_shown != null) Show(_shown);
         }
 
         private void OnValidate()

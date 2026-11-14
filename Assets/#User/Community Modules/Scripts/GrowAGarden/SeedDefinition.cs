@@ -1,16 +1,14 @@
 using Fusion;
 using UnityEngine;
+using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden
 {
     /// <summary>
-    /// One crop's numbers, hardcoded in Init() so balance changes are code changes rather than
-    /// Inspector edits. The same definition is referenced by all three of a crop's prefabs — the
-    /// seed, the plant and the produce — so there is one place per crop to read and to change.
-    ///
-    /// The multi-phase `phases` list is gone. Phases existed because one object had to be a seed, a
-    /// vine and a fruit in turn; now the plant owns its own growth and the produce owns its own
-    /// ripening, and each is a single duration.
+    /// One crop: its id and the counts its models are built around set in Init(), its numbers and text from the
+    /// database's crop table (CropCatalog, docs/persistence.md). The same definition is referenced by all three of a
+    /// crop's prefabs — the seed, the plant and the produce. Until its row arrives it is not loaded, and the world
+    /// does not stock, plant, sell or grow it.
     /// </summary>
     public abstract class SeedDefinition : MonoBehaviour
     {
@@ -39,6 +37,9 @@ namespace Vulps.GrowAGarden
         [Tooltip("Relative chance of a slot rolling this crop. Higher is more common. Set in " +
                  "Init() with the rest of the balance, not in the Inspector.")]
         public float spawnWeight = 1f;
+
+        [Tooltip("Whether stalls may stock this crop at all. From the database.")]
+        public bool isPublic;
 
         [Header("Economy")]
         public int buyPrice;
@@ -77,14 +78,38 @@ namespace Vulps.GrowAGarden
                  "plants, which are replaced by their produce the moment they are grown.")]
         public float witherDuration = 30f;
 
+        /// <summary>The database's values for this crop have been applied.</summary>
+        public bool IsLoaded { get; private set; }
+
         private void OnEnable()
         {
             Init();
-            Logger.Log($"SeedDefinition.OnEnable() '{seedId}' — buy={buyPrice} sell={sellValue} grow={growthDuration}s");
+            CropCatalog.Register(this);
         }
+
+        private void OnDisable() => CropCatalog.Unregister(this);
 
         private void OnValidate() => Init();
 
+        /// <summary>Takes this crop's numbers and text from its database row.</summary>
+        public void Apply(CropValues values)
+        {
+            displayName = values.DisplayName;
+            tagline = values.Tagline;
+            description = values.Description;
+            buyPrice = values.BuyPrice;
+            sellValue = values.SellValue;
+            spawnWeight = values.SpawnWeight;
+            growthDuration = values.GrowthDuration;
+            ripenDuration = values.RipenDuration;
+            witherDuration = values.WitherDuration;
+            upgradeBonus = values.UpgradeBonus;
+            buffMultiplier = values.BuffMultiplier;
+            isPublic = values.IsPublic;
+            IsLoaded = true;
+        }
+
+        /// <summary>Sets the crop's id and the counts its models are built around; everything else comes from the database.</summary>
         protected abstract void Init();
     }
 }

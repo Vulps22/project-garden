@@ -44,7 +44,7 @@ namespace Vulps.GrowAGarden.Crops
         {
             get
             {
-                if (seedDefinition == null) return 0;
+                if (seedDefinition == null || !seedDefinition.IsLoaded) return 0;
                 PlotStateManager grownIn = GrownIn;
                 float bonus = grownIn == null ? 0f : grownIn.UpgradeBonus;
                 float profit = seedDefinition.ProfitPerFruit;
@@ -161,8 +161,8 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>Ripeness [0,1], derived from the clock on every client.</summary>
         public float GetRipeness()
         {
-            if (_ripenTimestamp == 0) return 0f;
-            float duration = Mathf.Max(0.01f, seedDefinition == null ? 1f : seedDefinition.ripenDuration);
+            if (_ripenTimestamp == 0 || seedDefinition == null || !seedDefinition.IsLoaded) return 0f;
+            float duration = Mathf.Max(0.01f, seedDefinition.ripenDuration);
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return Mathf.Clamp01((now - _ripenTimestamp) / duration);
         }
@@ -290,8 +290,8 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>The grow wand touched it. Whoever simulates it moves the ripening start back so it is ripe now, and says so.</summary>
         public void RipenNow()
         {
-            if (!HasLocalAuthority || IsRipe) return;
-            float duration = Mathf.Max(0.01f, seedDefinition == null ? 1f : seedDefinition.ripenDuration);
+            if (!HasLocalAuthority || IsRipe || seedDefinition == null || !seedDefinition.IsLoaded) return;
+            float duration = Mathf.Max(0.01f, seedDefinition.ripenDuration);
             _ripenTimestamp = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (long)Mathf.Ceil(duration) - 1;
             ApplyRipeness();
             broadcastState();

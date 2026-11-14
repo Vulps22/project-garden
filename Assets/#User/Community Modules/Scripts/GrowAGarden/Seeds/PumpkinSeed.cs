@@ -16,15 +16,6 @@ namespace Vulps.GrowAGarden.Seeds
         protected override void Init()
         {
             seedId = "pumpkin";
-            displayName = "Pumpkin";
-            tagline = "big, slow and worth it";
-            description = "A long wait for one big fruit, and the best price a single crop fetches.";
-            buyPrice = 60;
-            sellValue = 75;           // pinned at every Garden: the reliable home crop, below anything found
-            growthDuration = 60f;
-            ripenDuration = 60f;
-            witherDuration = 30f;
-            spawnWeight = 0.25f;     // also an island find
         }
     }
 }
