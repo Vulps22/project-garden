@@ -45,7 +45,12 @@ teammate and departure handling described below ([[persistence#SpacetimeDB|persi
 - **Harvesting needs access.** The grabbing client lets go of unharvested produce from a Plot it cannot use ("That's
   not your Plot"), and the master refuses a harvest request whose harvester has no access.
 - **Retired:** Plot messages 0 (owner changed), 5 (teammates changed) and 6 (teammate remove request).
-- **Still to move:** what grows in each slot (crop, planting time, durations) is still the master's.
+- **Slots (2026-11-15):** what grows in each slot is the database's too (`plant_slot`; [[persistence#SpacetimeDB|persistence]]).
+  The planter's client calls `plant`; the row appearing takes the seed out of every hand, and the master spawns the
+  plant with the row's planting time. Plants and produce take their durations from the row, so a live crop change
+  never moves what is in the ground. The owner's client calls `clear_slot` when a crop is done: withered
+  (`Plant`), pulled (`Produce`), or a formed world tree (`YggdrasilTree`). An owner who is away leaves a done slot
+  taken until they return or the Plot is freed. Plot messages 1 to 4 retired.
 
 ## Ownership is a fact, not state authority
 
@@ -236,9 +241,9 @@ object never sits inside another; `NetworkGrabbable` moves it to the scene root 
   sent to say so, and no master ever spawns a second.
 - **Claimed, it is hidden; relinquished, shown.** Every client applies the replicated owner (`PlotLeaseManager.ShowDeed`
   on `OwnerChanged`, and at start): hidden, its grab is off (a hand holding it lets go), its renderers and colliders are off,
-  it is kinematic, and the client simulating it puts it straight back in its socket (`Socket.SnapHere`). If nobody
-  simulates it at that moment, auto-recall brings it home unseen once someone does. Shown again, it is held at its
-  socket and called back if it is away. Nothing is despawned, so who holds it never matters.
+  it is kinematic, and its socket lets it go (`Socket.Release`), so nothing moves it from wherever the hand let go
+  (2026-11-15: snapping and realigning a hidden, kinematic deed logged a warning every physics step). Shown again, it
+  is held at its socket and called back if it is away. Nothing is despawned, so who holds it never matters.
 - Claiming is unchanged: the holder carries it into the hut, `DeedClaimZone` asks, the master announces the owner.
 
 Test: two players. The second claims a Plot (the deed vanishes for both, is back in its socket when shown, and no

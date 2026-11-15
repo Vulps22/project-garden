@@ -164,14 +164,18 @@ already has a row.
 
 - **Storing and taking out are requests,** as buying and selling are: the item is despawned and its row written, or
   the row removed and the item spawned. Each client subscribes to its own warehouse only, so it is private, not just
-  hidden. The unlock is a flag on the player's row, set by the planting reducer.
+  hidden. The unlock is a key (below), granted by the planting reducer.
+- **Keys** (2026-11-15): a `player_key` table, one row per Somnium id and key (`warehouse`, and whatever else a player
+  unlocks for good later), with no other state. Having the row is having the unlock; nothing has to be planted to keep
+  it. Each client reads its own keys through a view. This replaces the player row's `warehouse_unlocked`, which stays
+  in the table unused, since dropping a column would need a migration.
 - **The unlock is per player,** teammates or not, and opens every Garden's warehouse.
 - **An upgrade is registered to its owner's warehouse when it is planted** and stays there for good, if a slot is
   free. With none free, it is lost when its Garden expires. It cannot be pulled back mid-session.
 - **Slots are a column on the player's row,** `warehouse_slots`. The number is not decided; it is a column from day
   one so upgrades to the warehouse, or donations, can raise it later.
 
-**Gardens (decided, not built).** The master's plot state (`PlotLeaseManager`, `PlotStateManager`, messages 0 to 6)
+**Gardens (built and tested in-world alone 2026-11-15: ownership, access, slots; singletons untested).** The master's plot state (`PlotLeaseManager`, `PlotStateManager`, messages 0 to 6)
 moves to per-instance rows; the master still spawns plants and produce.
 
 - **`Plot`:** id, owner, and whatever else the plot itself needs. **`PlotAccess`:** plot id, player identity, one row
@@ -180,6 +184,18 @@ moves to per-instance rows; the master still spawns plants and produce.
   in hand; the module checks access and one seed, one plant. Harvesting checks access, ripeness and that it is not
   taken, which ends harvesting someone else's Garden.
 - **A slot row stamps the crop's durations at planting,** so a live change to a crop never moves what is in the ground.
+  Growth and ripeness stay on each client, as now: only where the numbers are held moves (2026-11-15). Harvesting
+  checks access in the database; ripeness is the clients'.
+- **The Plot's owner clears a slot** (`clear_slot`) when what stands in it is done: withered away, harvested for the
+  last time, or uprooted. It is the owner's Plot, so the owner's client tells the database directly.
+- **Singleton seeds** (Yggdrasil): every crop has `singleton` and `available` (true unless a singleton is out). Rolling
+  a singleton for a buy point sets `available` false and `sent_to` to that instance, so no other instance can roll it.
+  It is out until that instance ends, whatever happens to it there (sold or not, rerolled, discarded), and comes back
+  only if it is not in a warehouse slot then; one in a warehouse stays out. Kept this simple on purpose: it rolls so
+  rarely that nobody notices, and it is truly unique across all instances. To a player, their world simply never
+  rolled it. This replaces `YggdrasilPlant.MayBePlanted`.
+- **To do once the migration is finished:** a developer tool to override a buy point with a chosen seed in-game, so
+  a singleton (Yggdrasil) can be tested. Untested until then; everything else here was tested in-world 2026-11-15.
 - **Departures:** a cleanup row scheduled on disconnect frees the player's plots after the grace (180 s today),
   cancelled if the same identity reconnects first.
 - **What lasts:** what is in a warehouse persists; upgrades are always in it, even while their seed is out in the
@@ -250,7 +266,10 @@ through `StorageBridge`.
 
 **Gardens, ownership and access (built 2026-11-14, untested in-world; [[plot-ownership#On the database|plot-ownership → On the database]]).**
 `plot`, `plot_access` and the scheduled `plot_release`, each tied to its instance; claims and teammate changes from
-the acting client; harvesting needs access. The per-slot plant rows (durations stamped at planting) are the next step.
+the acting client; harvesting needs access. Slots (2026-11-15): `plant_slot`, one row per planted slot per instance,
+read through `my_plant_slots`; `plant` from the planter's client, `clear_slot` from the owner's; freeing a Plot or
+closing an instance deletes its slots. Crops gained `singleton`, `available` and `sent_to` (Yggdrasil set by hand).
+Reducers probed live: refusals, one seed one plant, teammates planting, clearing, singleton out and back.
 
 **An unreachable database (decided, built 2026-11-14, untested in-world).** The world still loads. While it cannot connect, a notification
 ([[notifier]]) shows for 50 s every minute: "Database unreachable. Ping vulps22 on Discord for support", with retries
