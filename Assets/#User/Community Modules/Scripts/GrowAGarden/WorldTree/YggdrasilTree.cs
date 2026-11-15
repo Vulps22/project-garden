@@ -136,7 +136,9 @@ namespace Vulps.GrowAGarden.WorldTree
         // Master: free the slot once formed, and start the fall when its time is up.
         private void Decide(double now, bool formed)
         {
-            if (!PlayerManager.IsMaster || !_plant.HasLocalAuthority || !formed) return;
+            if (!formed) return;
+            _plant.SlotDone();
+            if (!PlayerManager.IsMaster || !_plant.HasLocalAuthority) return;
             _plant.FreeSlot();
             if (_lease != null && !_lease.IsClaimed) _released = true;   // its owner left while it was built
             if (_plant.FallAt == 0 && now >= _plant.FormedAt + Seeds.YggdrasilSeed.LifeSeconds) _plant.BeginFall("its thirty minutes are up");

@@ -131,7 +131,7 @@ namespace Vulps.GrowAGarden.Crops
                 Produce produce = SpawnProduce(_producePrefab, slot.socket.position, slot.socket.rotation);
                 if (produce == null) continue;
 
-                produce.Init(null, -1, RipenStart(), _plot);
+                produce.Init(null, -1, RipenStart(), _plot, 0, RipenSeconds);
                 slot.produceId = produce.NetworkId;
                 Watch(slot, produce);
             }

@@ -24,10 +24,16 @@ namespace Vulps.GrowAGarden
         /// <summary>What grows when this is planted. Must be registered on SceneNetworking.</summary>
         NetworkObject PlantPrefab { get; }
 
+        /// <summary>The crop this grows: its seed id in the database's crop table.</summary>
+        string CropId { get; }
+
+        /// <summary>Already planted, as this client has heard: it is on its way out of the world.</summary>
+        bool IsPlanted { get; }
+
         /// <summary>True when this is in a state where planting is allowed at all.</summary>
         bool CanBePlanted { get; }
 
-        /// <summary>The master said yes. Runs on every client; take yourself out of the world.</summary>
+        /// <summary>Its slot row appeared. Runs on every client; take yourself out of the world.</summary>
         void ApplyPlanted();
     }
 }

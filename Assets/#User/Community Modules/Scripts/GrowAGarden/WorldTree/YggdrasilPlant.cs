@@ -14,9 +14,6 @@ namespace Vulps.GrowAGarden.WorldTree
         // Every Yggdrasil in the world, on every client.
         private static readonly HashSet<YggdrasilPlant> _all = new HashSet<YggdrasilPlant>();
 
-        /// <summary>One at a time, worldwide: none may be planted while another exists.</summary>
-        public override bool MayBePlanted => _all.Count == 0;
-
         /// <summary>Whether a Yggdrasil exists anywhere in the world, sapling to falling tree.</summary>
         public static bool AnyStanding => _all.Count > 0;
 
@@ -25,7 +22,7 @@ namespace Vulps.GrowAGarden.WorldTree
         public long PlantedAt => _plantedTimestamp;
 
         /// <summary>When the sapling is grown and the tree starts being built, or 0 before the state has arrived.</summary>
-        public long GrownAt => _plantedTimestamp == 0 || !seedDefinition.IsLoaded ? 0 : _plantedTimestamp + (long)Mathf.Ceil(seedDefinition.growthDuration);
+        public long GrownAt => _plantedTimestamp == 0 || !TryGetTimes(out CropTimes times) ? 0 : _plantedTimestamp + (long)Mathf.Ceil(times.Growth);
         public long FormedAt => GrownAt == 0 ? 0 : GrownAt + (long)Mathf.Ceil(YggdrasilTree.BuildSeconds);
 
         /// <summary>When it starts to fall: its time up, or sooner if its Plot is claimed again. 0 while it stands.</summary>
@@ -76,8 +73,8 @@ namespace Vulps.GrowAGarden.WorldTree
         private void ApplyRunes()
         {
             if (_runes == null) return;
-            bool known = _plantedTimestamp != 0 && seedDefinition.IsLoaded;
-            double grown = !known ? 0 : (System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - _plantedTimestamp) / Mathf.Max(0.01f, seedDefinition.growthDuration);
+            bool known = _plantedTimestamp != 0 && GrowthSeconds > 0f;
+            double grown = !known ? 0 : (System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 - _plantedTimestamp) / Mathf.Max(0.01f, GrowthSeconds);
             bool flowing = known && grown < 1.0;
             float g = Mathf.Clamp01((float)grown), swell = g * g;
             ParticleSystem.EmissionModule emission = _runes.emission;
@@ -87,6 +84,12 @@ namespace Vulps.GrowAGarden.WorldTree
             ParticleSystem.ShapeModule shape = _runes.shape;
             shape.radius = Mathf.Lerp(0.1f, 0.45f, g) * _maxScale;
             if (flowing && !_runes.isPlaying) _runes.Play();
+        }
+
+        /// <summary>The tree is formed: the Plot's owner frees its slot in the database, wherever they are.</summary>
+        public void SlotDone()
+        {
+            if (_plot != null && _slotIndex >= 0) _plot.Done(_slotIndex);
         }
 
         /// <summary>The tree is formed: it takes no slot from here on, and outlives its owner's Plot being cleaned up. Master only.</summary>

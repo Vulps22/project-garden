@@ -74,7 +74,12 @@ namespace Vulps.GrowAGarden.Crops
 
         // When its growing began: at planting for a rooted crop, when it was borne for a bearing one.
         private long GrowthStart => _growthStart != 0 ? _growthStart : _ripenTimestamp;
-        private long RipeAt => _ripenTimestamp + (long)Mathf.Ceil(Mathf.Max(0.01f, seedDefinition == null ? 1f : seedDefinition.ripenDuration));
+        private long RipeAt => _ripenTimestamp + (long)Mathf.Ceil(Mathf.Max(0.01f, RipenSeconds > 0f ? RipenSeconds : 1f));
+
+        /// <summary>How long this takes to ripen: as its plant was planted with, or the crop's own for one grown outside a Plot; 0 while unknown.</summary>
+        private float RipenSeconds => _ripenSeconds > 0f ? _ripenSeconds
+            : seedDefinition != null && seedDefinition.IsLoaded ? seedDefinition.ripenDuration : 0f;
+        private float _ripenSeconds;
         private long _growthStart;
         private float _cropScale;   // 0 until the master stamps it
 
@@ -161,8 +166,8 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>Ripeness [0,1], derived from the clock on every client.</summary>
         public float GetRipeness()
         {
-            if (_ripenTimestamp == 0 || seedDefinition == null || !seedDefinition.IsLoaded) return 0f;
-            float duration = Mathf.Max(0.01f, seedDefinition.ripenDuration);
+            if (_ripenTimestamp == 0 || RipenSeconds <= 0f) return 0f;
+            float duration = Mathf.Max(0.01f, RipenSeconds);
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return Mathf.Clamp01((now - _ripenTimestamp) / duration);
         }
@@ -257,9 +262,10 @@ namespace Vulps.GrowAGarden.Crops
         /// overloaded null then makes every `seedDefinition != null` read false, which is how a
         /// carrot came to sell for nothing while its ripening still looked correct by coincidence.
         /// </summary>
-        public void Init(PlotStateManager plot, int slotIndex, long ripenTimestamp, PlotStateManager grownIn = null, long growthStart = 0)
+        public void Init(PlotStateManager plot, int slotIndex, long ripenTimestamp, PlotStateManager grownIn = null, long growthStart = 0, float ripenSeconds = 0f)
         {
             _growthStart = growthStart;
+            _ripenSeconds = ripenSeconds;
             _grownIn = grownIn;
             _grownInId = grownIn == null ? 0u : grownIn.NetworkId;
             if (seedDefinition == null)
@@ -290,8 +296,8 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>The grow wand touched it. Whoever simulates it moves the ripening start back so it is ripe now, and says so.</summary>
         public void RipenNow()
         {
-            if (!HasLocalAuthority || IsRipe || seedDefinition == null || !seedDefinition.IsLoaded) return;
-            float duration = Mathf.Max(0.01f, seedDefinition.ripenDuration);
+            if (!HasLocalAuthority || IsRipe || RipenSeconds <= 0f) return;
+            float duration = Mathf.Max(0.01f, RipenSeconds);
             _ripenTimestamp = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (long)Mathf.Ceil(duration) - 1;
             ApplyRipeness();
             broadcastState();
@@ -387,6 +393,9 @@ namespace Vulps.GrowAGarden.Crops
 
             RaiseLifecycleChanged();
 
+            // Pulled from its slot: the Plot's owner frees it, wherever they are.
+            if (_plot != null) _plot.Done(_slotIndex);
+
             // The PlantSlot, and the plant, only care on the master — they make decisions, and decisions
             // happen in one place.
             if (!PlayerManager.IsMaster) return;
@@ -424,7 +433,7 @@ namespace Vulps.GrowAGarden.Crops
             if (networkBridge == null || networkBridge.Object == null) return;
             if (!networkBridge.Object.HasStateAuthority || !_stateKnown) return;
 
-            BytesWriter writer = new BytesWriter(BytesWriter.IntSize * 5 + BytesWriter.ByteSize * 2 + BytesWriter.FloatSize);
+            BytesWriter writer = new BytesWriter(BytesWriter.IntSize * 5 + BytesWriter.ByteSize * 2 + BytesWriter.FloatSize * 2);
             writer.AddInt((int)(_ripenTimestamp >> 32));
             writer.AddInt((int)(_ripenTimestamp & 0xFFFFFFFFL));
             writer.AddByte(IsHarvested ? (byte)1 : (byte)0);
@@ -433,6 +442,7 @@ namespace Vulps.GrowAGarden.Crops
             writer.AddInt((int)(_growthStart >> 32));
             writer.AddInt((int)(_growthStart & 0xFFFFFFFFL));
             writer.AddFloat(_cropScale);
+            writer.AddFloat(_ripenSeconds);
             networkBridge.SendToProxies((byte)ProduceMessageType.stateSync, writer.Data);
         }
 
@@ -480,6 +490,7 @@ namespace Vulps.GrowAGarden.Crops
             low = (uint)reader.NextInt();
             _growthStart = (high << 32) | low;
             _cropScale = reader.NextFloat();
+            _ripenSeconds = reader.NextFloat();
             if (!harvested && !IsHarvested && slotIndex != 255 && _plot == null && GrownIn != null)
             {
                 _plot = GrownIn;

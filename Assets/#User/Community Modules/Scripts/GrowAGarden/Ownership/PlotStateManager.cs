@@ -1,29 +1,29 @@
 using Fusion;
+using Newtonsoft.Json.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Vulps.GrowAGarden.Crops;
+using Vulps.GrowAGarden.Notifications;
+using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.Ownership
 {
     /// <summary>
-    /// Owns all 24 of a Plot's PlantSlots through the Plot's one shared NetworkObject/NetworkMessenger
-    /// — the same one PlotLeaseManager already uses, not a second one. This is what used to be 24
-    /// separate NetworkObjects, one per slot, each with its own bridge and its own broadcasting;
-    /// see PlantSlot's docstring for why that was wrong, and this project's own logs for what it
-    /// cost (~100 lines of ReassignNullObjectsAuthority churn per master transfer).
-    ///
-    /// Everything here scoped to slot occupancy today. plot-ownership.md's roadmap step envisions
-    /// this class growing to own whatever else is a fact about the whole Plot rather than about
-    /// one slot — fences, say — which is exactly why it is not called PlantSlotManager.
+    /// A Plot's 24 PlantSlots. What stands in each is the database's row for this instance (my_plant_slots;
+    /// docs/persistence.md → Gardens), mirrored here on every client: the planter's client asks to plant, the master
+    /// spawns the plant when the row appears, and the Plot's owner clears the slot when its crop is done. Growth is still
+    /// derived on every client from the planted time, with the durations stamped on the row. Its upgrades and buffs are
+    /// local facts every client keeps for itself.
     /// </summary>
     public class PlotStateManager : MonoBehaviour
     {
+        private const string SLOTS = "my_plant_slots";
+
         [SerializeField] private NetworkMessenger _networkBridge;
 
-        [Tooltip("The Plot's ownership authority. Planting checks this: an unclaimed Plot allows " +
-                 "no planting at all, and a claimed one allows only its owner.")]
+        [Tooltip("The Plot's ownership: its id names the slot rows, and planting asks whether the planter may use it.")]
         [SerializeField] private PlotLeaseManager _lease;
 
 
@@ -91,165 +91,145 @@ namespace Vulps.GrowAGarden.Ownership
                 _slotIndices[slots[i]] = i;
                 slots[i].AttachTo(this);
             }
+            PersistenceBridge.Subscribe($"SELECT * FROM {SLOTS}");
         }
 
         private void Start()
         {
-            if (_networkBridge == null)
-            {
-                Logger.Error($"Start() '{gameObject.name}' — _networkBridge is NULL! Slot state will never leave this client!");
-                return;
-            }
-            _networkBridge.MessageToAll += OnMessageToAll;
-            PlayerBridge.OtherPlayerJoined += OnOtherPlayerJoined;
+            if (_networkBridge == null) Logger.Error($"Start() '{gameObject.name}' — no NetworkMessenger; its plants can never find this Plot");
+            PersistenceBridge.TableChanged += OnTableChanged;
+            PersistenceBridge.RoomJoined += ApplyRows;
+            ApplyRows();
         }
 
         private void OnDestroy()
         {
-            if (_networkBridge != null) _networkBridge.MessageToAll -= OnMessageToAll;
-            PlayerBridge.OtherPlayerJoined -= OnOtherPlayerJoined;
+            PersistenceBridge.TableChanged -= OnTableChanged;
+            PersistenceBridge.RoomJoined -= ApplyRows;
         }
 
-        /// <summary>
-        /// A late joiner never saw any of this Plot's past occupancy broadcasts — Fusion does not
-        /// replay RPCs — so without this its shadow copy of every slot reads "empty" regardless of
-        /// what is actually growing. Harmless while the master stays the master, but a real
-        /// correctness bug the moment host migration ever hands that client the role: it would
-        /// make planting decisions off a copy it never actually received.
-        /// </summary>
-        private void OnOtherPlayerJoined()
+        private void OnTableChanged(string table)
         {
-            if (PlayerManager.IsMaster) BroadcastFullState();
+            if (table == SLOTS) ApplyRows();
         }
 
         /// <summary>Which of this Plot's slots a PlantSlot is, or -1.</summary>
         public int IndexOf(PlantSlot slot) =>
             _slotIndices != null && slot != null && _slotIndices.TryGetValue(slot, out int index) ? index : -1;
 
-        /// <summary>What stands in a slot, as the master knows it: a plant, a rooted produce, or null.</summary>
+        /// <summary>What stands in a slot, as this client knows it: a plant, a rooted produce, or null.</summary>
         public IPlantSlotOccupant OccupantOf(int slotIndex) =>
             slotIndex >= 0 && slotIndex < _slots.Length ? _slots[slotIndex].Occupant : null;
 
         public Transform AnchorFor(int slotIndex) =>
             (slotIndex >= 0 && slotIndex < _slots.Length) ? _slots[slotIndex].Anchor : null;
 
-        // ── Planter's side ────────────────────────────────────────────────────────
+        /// <summary>Something stands in this slot: the database has a row for it, or this client knows its occupant.</summary>
+        public bool IsTaken(int slotIndex) =>
+            slotIndex >= 0 && slotIndex < _slots.Length && (_slots[slotIndex].HasRow || _slots[slotIndex].Occupant != null);
 
-        /// <summary>Called by a PlantSlot's own RequestPlant — see that class. Resolves which of
-        /// this Plot's slots it is before sending, so proxies never need to know slot identity at
-        /// all beyond the index.</summary>
-        public void RequestPlant(PlantSlot slot, IPlantable plantable)
+        /// <summary>The durations the crop in this slot was planted with, so a live change to the crop never moves it.</summary>
+        public bool TryGetTimes(int slotIndex, out CropTimes times)
         {
-            if (plantable == null || plantable.NetworkId == 0) return;
-            if (_slotIndices == null || !_slotIndices.TryGetValue(slot, out int slotIndex)) return;
-            if (!Persistence.CropCatalog.IsLoaded)
-            {
-                Notifications.Notifier.Push("Crops are still loading. Try again in a moment");
-                return;
-            }
-
-            // The plot asks whether the planter may use it, not the seed's buyer: a seed handed to someone is theirs to plant.
-            string planter = PlayerManager.LocalPlayerId ?? string.Empty;
-            int size = BytesWriter.ByteSize + BytesWriter.IntSize + sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(planter);
-            var writer = new BytesWriter(size);
-            writer.AddByte((byte)slotIndex);
-            writer.AddInt((int)plantable.NetworkId);
-            writer.AddAutoString(planter);
-            _networkBridge.SendToAll((byte)PlotMessageType.PlantRequest, writer.Data);
+            bool known = slotIndex >= 0 && slotIndex < _slots.Length && _slots[slotIndex].HasRow;
+            times = known ? _slots[slotIndex].Times : default;
+            return known;
         }
 
-        // ── Plot's side ───────────────────────────────────────────────────────────
-
-        /// <summary>Whether this player may plant in this Plot at all. Strict: an unclaimed Plot
-        /// allows no planting, matching plot-ownership.md's stated rule exactly. The owner or any
-        /// accepted teammate may use it — plot-ownership.md's requirement list, "only the claimant
-        /// and their teammates may plant or harvest there," which this had not yet caught up to
-        /// when teammates were added.</summary>
+        /// <summary>Whether this player may plant and harvest here: the owner, or an accepted teammate.</summary>
         public bool CanBeUsedBy(string playerId) =>
             _lease != null && _lease.IsClaimed
             && (_lease.OwnerId == playerId || _lease.TeammateIds.Contains(playerId));
 
-        /// <summary>Master client only — moved verbatim from PlantSlot.OnPlantRequested, now
-        /// addressed by slot index instead of being the slot itself.</summary>
-        // Seeds this master has planted and not yet despawned: a seed brushing two slots asks twice before it hears "planted".
-        private static readonly HashSet<uint> _sown = new HashSet<uint>();
+        // ── Planting ──────────────────────────────────────────────────────────────
 
-        private void OnPlantRequested(byte[] data)
+        // Seeds this client has asked to plant and not heard back about: a seed brushing two slots asks once.
+        private static readonly HashSet<uint> _asking = new HashSet<uint>();
+
+        /// <summary>The holder's client asks the database to plant this here (PlantSlot.RequestPlant). The row appearing is the yes.</summary>
+        public void RequestPlant(PlantSlot slot, IPlantable plantable)
         {
-            if (!PlayerManager.IsMaster) return;
-
-            var reader = new BytesReader(data);
-            if (!reader.IsValid) return;
-            int slotIndex = reader.NextByte();
-            uint plantableId = (uint)reader.NextInt();
-            string planterId = reader.NextAutoString();
-
-            if (slotIndex < 0 || slotIndex >= _slots.Length)
+            if (plantable == null || plantable.NetworkId == 0 || plantable.IsPlanted || _lease == null || _lease.PlotId == null) return;
+            if (_slotIndices == null || !_slotIndices.TryGetValue(slot, out int slotIndex) || IsTaken(slotIndex)) return;
+            uint seedNetId = plantable.NetworkId;
+            if (_asking.Contains(seedNetId)) return;
+            if (!PersistenceBridge.IsConnected || !PersistenceBridge.InRoom)
             {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — slot index {slotIndex} out of range");
+                Notifier.Push("Waiting for the database. Try again in a moment");
+                return;
+            }
+            if (!CanBeUsedBy(PlayerManager.LocalPlayerId))
+            {
+                Notifier.Push("That's not your Plot");
                 return;
             }
 
-            IPlantable plantable = FindPlantable(plantableId);
-            if (plantable == null)
+            _asking.Add(seedNetId);
+            string plotId = _lease.PlotId;
+            PersistenceBridge.Call("plant", (planted, why) =>
             {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — nothing found with NetworkId={plantableId}");
-                return;
-            }
-
-            if (!plantable.CanBePlanted || _sown.Contains(plantableId))
-            {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — '{plantableId}' is not in a plantable state; refused");
-                return;
-            }
-
-            if (_slots[slotIndex].IsOccupied)
-            {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — slot {slotIndex} is already occupied; refused");
-                return;
-            }
-
-            if (!Persistence.CropCatalog.IsLoaded)
-            {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — the crop table has not arrived; refused");
-                return;
-            }
-
-            Plant kind = plantable.PlantPrefab == null ? null : plantable.PlantPrefab.GetComponent<Plant>();
-            if (kind != null && !kind.MayBePlanted)
-            {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — '{kind.name}' may not be planted now (one at a time); refused");
-                return;
-            }
-
-            if (!CanBeUsedBy(planterId))
-            {
-                Logger.Warn($"OnPlantRequested() '{gameObject.name}' — claimed={_lease != null && _lease.IsClaimed} owner='{(_lease == null ? "<no lease>" : _lease.OwnerId)}' refuses planter '{planterId}'");
-                return;
-            }
-
-            Plant plant = SpawnPlant(plantable.PlantPrefab, _slots[slotIndex].Anchor);
-            if (plant == null) return;
-
-            _sown.Add(plantableId);
-            _slots[slotIndex].IsOccupied = true;
-            _slots[slotIndex].Occupant = plant;
-            plant.Init(this, slotIndex, System.DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-            AnnounceOccupancy(slotIndex);
-
-            // Announced to everyone so the seed leaves every hand at once; the despawn follows
-            // once this client has taken ownership of it.
-            var writer = new BytesWriter(BytesWriter.ByteSize + BytesWriter.IntSize);
-            writer.AddByte((byte)slotIndex);
-            writer.AddInt((int)plantableId);
-            _networkBridge.SendToAll((byte)PlotMessageType.Planted, writer.Data);
-
-            Logger.Info($"OnPlantRequested() '{gameObject.name}' — planted '{plant.name}' at slot {slotIndex} for planter '{planterId}'");
-            StartCoroutine(TakeOwnershipAndDespawn(plantableId));
+                _asking.Remove(seedNetId);
+                if (planted) return;
+                Logger.Warn($"RequestPlant() '{gameObject.name}' — seed {seedNetId} not planted in {plotId} slot {slotIndex}: {why}");
+                if (why == "slot taken" || why == "already planted") return;
+                Notifier.Push(why == "not your Plot" || why == "not claimed" ? "That's not your Plot" : "Couldn't plant that. Try again");
+            }, plotId, (uint)slotIndex, plantable.CropId ?? string.Empty, seedNetId);
         }
 
-        /// <summary>Moved verbatim from PlantSlot — see there for why the plot has to ask for the
-        /// seed rather than assume it already owns it.</summary>
+        /// <summary>Takes this Plot's slots from this instance's rows. A new row takes its seed out of every hand; the master grows it.</summary>
+        private void ApplyRows()
+        {
+            if (_lease == null || _lease.PlotId == null || !PersistenceBridge.IsConnected || !PersistenceBridge.InRoom) return;
+
+            var rows = new JArray[_slots.Length];
+            foreach (JArray row in PersistenceBridge.Rows(SLOTS))
+            {
+                if ((string)row[2] != _lease.PlotId) continue;
+                int index = (int)(long)row[3];
+                if (index >= 0 && index < rows.Length) rows[index] = row;
+            }
+
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                PlantSlotState slot = _slots[i];
+                JArray row = rows[i];
+                if (row == null)
+                {
+                    slot.HasRow = false;   // what stood here ends itself; a freed Plot is uprooted by PlotLeaseManager
+                    slot.PlantedAt = 0;
+                    continue;
+                }
+
+                long plantedAt = (long)row[7];
+                if (slot.HasRow && slot.PlantedAt == plantedAt) continue;
+                slot.HasRow = true;
+                slot.PlantedAt = plantedAt;
+                slot.SeedNetId = (uint)(long)row[5];
+                slot.Times = new CropTimes((float)(double)row[8], (float)(double)row[9], (float)(double)row[10]);
+                Grow(i, slot);
+            }
+        }
+
+        // Seeds this master has planted and not yet despawned.
+        private static readonly HashSet<uint> _sown = new HashSet<uint>();
+
+        /// <summary>A slot row this client has not seen: its seed, if still here and unplanted, leaves every hand, and the master spawns the plant.</summary>
+        private void Grow(int slotIndex, PlantSlotState slot)
+        {
+            IPlantable plantable = FindPlantable(slot.SeedNetId);
+            if (plantable == null || plantable.IsPlanted) return;   // planted before this client heard: its plant is already standing
+            plantable.ApplyPlanted();
+            if (!PlayerManager.IsMaster || slot.Occupant != null || _sown.Contains(slot.SeedNetId)) return;
+
+            Plant plant = SpawnPlant(plantable.PlantPrefab, slot.Anchor);
+            if (plant == null) return;
+            _sown.Add(slot.SeedNetId);
+            slot.Occupant = plant;
+            plant.Init(this, slotIndex, slot.PlantedAt);
+            Logger.Info($"Grow() '{gameObject.name}' — planted '{plant.name}' at slot {slotIndex}");
+            StartCoroutine(TakeOwnershipAndDespawn(slot.SeedNetId));
+        }
+
         private IEnumerator TakeOwnershipAndDespawn(uint plantableId)
         {
             try { yield return Despawn(plantableId); }
@@ -285,122 +265,41 @@ namespace Vulps.GrowAGarden.Ownership
 
         // ── Occupancy ─────────────────────────────────────────────────────────────
 
-        /// <summary>Hands a slot from one occupant to the next without ever freeing it — see
-        /// RootedPlant.OnFullyGrown. A rooted plant despawns the moment it is grown, and if the
-        /// slot went free in that gap a player could sow into ground that visibly still holds a
-        /// carrot.</summary>
+        /// <summary>Hands a slot from one occupant to the next without ever freeing it — see RootedPlant.OnFullyGrown.</summary>
         public void SetOccupant(int slotIndex, IPlantSlotOccupant occupant)
         {
             if (slotIndex < 0 || slotIndex >= _slots.Length) return;
             _slots[slotIndex].Occupant = occupant;
         }
 
-        /// <summary>Whatever was standing here has gone. Called by Plant.End()/Produce's harvest
-        /// path — always from an already master-gated call site, matching the old PlantSlot.Release
-        /// contract exactly (it never gated itself either).</summary>
+        /// <summary>Whatever stood here has gone, on this client. The slot stays taken until its row goes (Done).</summary>
         public void Release(int slotIndex)
         {
             if (slotIndex < 0 || slotIndex >= _slots.Length) return;
-            _slots[slotIndex].IsOccupied = false;
             _slots[slotIndex].Occupant = null;
-            AnnounceOccupancy(slotIndex);
         }
 
-        /// <summary>Frees every occupied slot, uprooting what stands in each. Called by
-        /// PlotCleanup when this Plot's owner is gone for good.</summary>
+        /// <summary>
+        /// What stands in this slot is done: withered away, harvested for the last time, or grown into something that takes
+        /// no slot. Called on every client; only the Plot's owner tells the database, once per planting.
+        /// </summary>
+        public void Done(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _slots.Length || _lease == null || _lease.PlotId == null) return;
+            PlantSlotState slot = _slots[slotIndex];
+            if (!slot.HasRow || slot.ClearAsked == slot.PlantedAt || _lease.OwnerId != PlayerManager.LocalPlayerId) return;
+            slot.ClearAsked = slot.PlantedAt;
+            Logger.Info($"Done() '{gameObject.name}' — clearing {_lease.PlotId} slot {slotIndex}");
+            PersistenceBridge.Call("clear_slot", _lease.PlotId, (uint)slotIndex);
+        }
+
+        /// <summary>Uproots every occupant: the Plot has been freed, and the database has dropped its slot rows with it. Master only.</summary>
         public void UprootAll()
         {
             for (int i = 0; i < _slots.Length; i++)
             {
-                if (!_slots[i].IsOccupied) continue;
                 if (_slots[i].Occupant is Object occupant && occupant != null) _slots[i].Occupant.Uproot();   // not one already destroyed
-                _slots[i].IsOccupied = false;
                 _slots[i].Occupant = null;
-                AnnounceOccupancy(i);
-            }
-        }
-
-        /// <summary>Incremental — one slot changed. Not a full resend of all 24; that is
-        /// BroadcastFullState's job, for a late joiner only.</summary>
-        private void AnnounceOccupancy(int slotIndex)
-        {
-            if (!PlayerManager.IsMaster || _networkBridge == null) return;
-
-            var writer = new BytesWriter(BytesWriter.ByteSize * 2);
-            writer.AddByte((byte)slotIndex);
-            writer.AddByte(_slots[slotIndex].IsOccupied ? (byte)1 : (byte)0);
-            _networkBridge.SendToAll((byte)PlotMessageType.SlotOccupancyChanged, writer.Data);
-        }
-
-        /// <summary>All 24 slots as one 3-byte bitmask, per plot-ownership.md's own sizing note —
-        /// no count prefix needed since the slot count is fixed, unlike EconomyManager's variable
-        /// player table.</summary>
-        private void BroadcastFullState()
-        {
-            if (!PlayerManager.IsMaster || _networkBridge == null) return;
-
-            byte b0 = 0, b1 = 0, b2 = 0;
-            for (int i = 0; i < _slots.Length && i < 24; i++)
-            {
-                if (!_slots[i].IsOccupied) continue;
-                int bit = i % 8;
-                switch (i / 8)
-                {
-                    case 0: b0 |= (byte)(1 << bit); break;
-                    case 1: b1 |= (byte)(1 << bit); break;
-                    default: b2 |= (byte)(1 << bit); break;
-                }
-            }
-
-            var writer = new BytesWriter(3);
-            writer.AddByte(b0);
-            writer.AddByte(b1);
-            writer.AddByte(b2);
-            _networkBridge.SendToAll((byte)PlotMessageType.FullStateSync, writer.Data);
-        }
-
-        private void OnMessageToAll(byte id, byte[] data)
-        {
-            switch ((PlotMessageType)id)
-            {
-                case PlotMessageType.SlotOccupancyChanged:
-                    var occReader = new BytesReader(data);
-                    int occIndex = occReader.NextByte();
-                    bool occupied = occReader.NextByte() == 1;
-                    if (occIndex >= 0 && occIndex < _slots.Length)
-                    {
-                        _slots[occIndex].IsOccupied = occupied;
-                        if (!occupied) _slots[occIndex].Occupant = null;
-                    }
-                    break;
-
-                case PlotMessageType.PlantRequest:
-                    OnPlantRequested(data);
-                    break;
-
-                case PlotMessageType.Planted:
-                    var plantedReader = new BytesReader(data);
-                    plantedReader.NextByte();   // slot index — not needed here, the object finds itself
-                    uint plantableId = (uint)plantedReader.NextInt();
-                    FindPlantable(plantableId)?.ApplyPlanted();
-                    break;
-
-                case PlotMessageType.FullStateSync:
-                    var fsReader = new BytesReader(data);
-                    byte fb0 = (byte)fsReader.NextByte();
-                    byte fb1 = (byte)fsReader.NextByte();
-                    byte fb2 = (byte)fsReader.NextByte();
-                    for (int i = 0; i < _slots.Length && i < 24; i++)
-                    {
-                        int bit = i % 8;
-                        byte b = i / 8 == 0 ? fb0 : i / 8 == 1 ? fb1 : fb2;
-                        _slots[i].IsOccupied = (b & (1 << bit)) != 0;
-                        if (!_slots[i].IsOccupied) _slots[i].Occupant = null;
-                    }
-                    break;
-
-                default:
-                    break;   // OwnerChanged belongs to PlotLeaseManager, on the same shared bridge
             }
         }
 
@@ -408,7 +307,7 @@ namespace Vulps.GrowAGarden.Ownership
 
         private IPlantable FindPlantable(uint rawId)
         {
-            NetworkObject obj = FindObject(rawId);
+            NetworkObject obj = rawId == 0 ? null : FindObject(rawId);
             return obj == null ? null : obj.GetComponent<IPlantable>();
         }
 

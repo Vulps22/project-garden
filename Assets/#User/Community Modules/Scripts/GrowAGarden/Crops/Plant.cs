@@ -58,14 +58,33 @@ namespace Vulps.GrowAGarden.Crops
         public bool HasLocalAuthority =>
             networkBridge != null && networkBridge.Object != null && networkBridge.Object.HasStateAuthority;
 
-        /// <summary>Asked of the prefab before planting, on the master: whether one may be planted now. Yggdrasil stands alone.</summary>
-        public virtual bool MayBePlanted => true;
+        private CropTimes _times;
+        private bool _timesStamped;
+
+        /// <summary>
+        /// The durations this was planted with: its slot row's, kept once read so they outlast the slot. One planted
+        /// outside a Plot (the Developer Market, the tutorial) has the crop's own.
+        /// </summary>
+        protected bool TryGetTimes(out CropTimes times)
+        {
+            if (!_timesStamped && _plot != null && _slotIndex >= 0 && _plot.TryGetTimes(_slotIndex, out _times)) _timesStamped = true;
+            if (_timesStamped) { times = _times; return true; }
+            bool own = seedDefinition != null && seedDefinition.IsLoaded;
+            times = own ? new CropTimes(seedDefinition.growthDuration, seedDefinition.ripenDuration, seedDefinition.witherDuration) : default;
+            return own;
+        }
+
+        /// <summary>How long this takes to grow, as planted; 0 while unknown.</summary>
+        protected float GrowthSeconds => TryGetTimes(out CropTimes times) ? times.Growth : 0f;
+
+        /// <summary>How long what this bears takes to ripen, as planted; 0 while unknown.</summary>
+        protected float RipenSeconds => TryGetTimes(out CropTimes times) ? times.Ripen : 0f;
 
         /// <summary>Growth completion [0,1], derived from the clock on every client.</summary>
         public float GetGrowthCompletion()
         {
-            if (_plantedTimestamp == 0 || seedDefinition == null || !seedDefinition.IsLoaded) return 0f;
-            float duration = Mathf.Max(0.01f, seedDefinition.growthDuration);
+            if (_plantedTimestamp == 0 || !TryGetTimes(out CropTimes times)) return 0f;
+            float duration = Mathf.Max(0.01f, times.Growth);
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return Mathf.Clamp01((now - _plantedTimestamp) / duration);
         }
@@ -73,8 +92,8 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>Wither completion [0,1]. Zero while the plant is still alive.</summary>
         public float GetWitherCompletion()
         {
-            if (_witherTimestamp == 0 || seedDefinition == null || !seedDefinition.IsLoaded) return 0f;
-            float duration = Mathf.Max(0.01f, seedDefinition.witherDuration);
+            if (_witherTimestamp == 0 || !TryGetTimes(out CropTimes times)) return 0f;
+            float duration = Mathf.Max(0.01f, times.Wither);
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             return Mathf.Clamp01((now - _witherTimestamp) / duration);
         }
@@ -136,6 +155,9 @@ namespace Vulps.GrowAGarden.Crops
         {
             ApplyBodyScale();
 
+            // Withered away: the Plot's owner frees the slot, wherever they are.
+            if (_witherTimestamp != 0 && _plot != null && GetWitherCompletion() >= 1f) _plot.Done(_slotIndex);
+
             // Every decision below belongs to the master. Growth itself is derived, so proxies
             // stay in step without being told anything.
             if (!HasLocalAuthority || !PlayerManager.IsMaster) return;
@@ -172,11 +194,11 @@ namespace Vulps.GrowAGarden.Crops
         /// </summary>
         public void GrowNow()
         {
-            if (!PlayerManager.IsMaster || !HasLocalAuthority || seedDefinition == null || !seedDefinition.IsLoaded) return;
+            if (!PlayerManager.IsMaster || !HasLocalAuthority || !TryGetTimes(out CropTimes times)) return;
             _ripeAtOnce = true;
             if (_hasBorne) { OnGrownTouched(); return; }
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            _plantedTimestamp = now - (long)Mathf.Ceil(Mathf.Max(0.01f, seedDefinition.growthDuration)) - 1;
+            _plantedTimestamp = now - (long)Mathf.Ceil(Mathf.Max(0.01f, times.Growth)) - 1;
             ApplyBodyScale();
             broadcastState();
         }
@@ -188,8 +210,8 @@ namespace Vulps.GrowAGarden.Crops
         protected long RipenStart()
         {
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            if (!_ripeAtOnce || seedDefinition == null || !seedDefinition.IsLoaded) return now;
-            return now - (long)Mathf.Ceil(Mathf.Max(0.01f, seedDefinition.ripenDuration)) - 1;
+            if (!_ripeAtOnce || !TryGetTimes(out CropTimes times)) return now;
+            return now - (long)Mathf.Ceil(Mathf.Max(0.01f, times.Ripen)) - 1;
         }
 
         /// <summary>Starts the plant dying. Master only; the clock does the rest on every client.</summary>

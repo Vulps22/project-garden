@@ -74,6 +74,7 @@ namespace Vulps.GrowAGarden
         private uint _spawnedId;   // kept from the spawn, so the id is still known while the object is being destroyed
         public NetworkObject PlantPrefab => _plantPrefab;
         public bool CanBePlanted => IsBought && !InShop;
+        public string CropId => seedDefinition == null ? null : seedDefinition.seedId;
 
         public event System.Action LifecycleChanged;
 
