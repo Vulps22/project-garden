@@ -39,7 +39,17 @@ namespace Vulps.GrowAGarden.Ownership
         public uint NetworkId => _networkBridge?.Object == null ? 0u : _networkBridge.Object.Id.Raw;
 
         /// <summary>This Plot's name within an instance: where its Garden stands, to the metre, and its place among the Garden's Plots. The database keys it by instance too.</summary>
-        public string PlotId { get; private set; }
+        public string PlotId => _plotId ??= NameOf();
+        private string _plotId;
+
+        private string NameOf()
+        {
+            Garden garden = GetComponentInParent<Garden>();
+            int index = garden == null ? -1 : System.Array.IndexOf(garden.Plots, this);
+            if (index < 0) return null;
+            Vector3 at = garden.transform.position;
+            return $"Plot {Mathf.RoundToInt(at.x)},{Mathf.RoundToInt(at.z)} #{index}";
+        }
 
         private readonly List<string> _teammateIds = new List<string>();
 
@@ -53,11 +63,7 @@ namespace Vulps.GrowAGarden.Ownership
 
         private void Start()
         {
-            Garden garden = GetComponentInParent<Garden>();
-            int index = garden == null ? -1 : System.Array.IndexOf(garden.Plots, this);
-            if (index < 0) { Logger.Error($"Start() '{gameObject.name}' — not one of a Garden's Plots; it can never be claimed"); return; }
-            Vector3 at = garden.transform.position;
-            PlotId = $"Plot {Mathf.RoundToInt(at.x)},{Mathf.RoundToInt(at.z)} #{index}";
+            if (PlotId == null) { Logger.Error($"Start() '{gameObject.name}' — not one of a Garden's Plots; it can never be claimed"); return; }
 
             PersistenceBridge.TableChanged += OnTableChanged;
             PersistenceBridge.RoomJoined += ApplyRows;
@@ -121,15 +127,15 @@ namespace Vulps.GrowAGarden.Ownership
             return true;
         }
 
-        /// <summary>The deed is shown exactly while the Plot is free, on every client: hidden it is put straight back in its socket; shown it is held there and called back if away.</summary>
+        /// <summary>The deed is shown exactly while the Plot is free, on every client. Hidden it is out of play: nothing moves it from wherever the hand let go. Shown it is held in its socket and called back if away.</summary>
         private void ShowDeed()
         {
             if (_deed == null) return;
             _deed.SetHidden(IsClaimed);
             if (_deedSocket == null) return;
+            if (IsClaimed) { _deedSocket.Release(); return; }
             _deedSocket.Hold(_deed.gameObject);
-            if (IsClaimed) _deedSocket.SnapHere();
-            else if (!_deed.IsHeld && _deedSocket.HasLeft(_deed.gameObject)) _deedSocket.RecallHere();
+            if (!_deed.IsHeld && _deedSocket.HasLeft(_deed.gameObject)) _deedSocket.RecallHere();
         }
 
         // ── Claiming ──────────────────────────────────────────────────────────────
