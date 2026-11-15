@@ -42,6 +42,12 @@ public static partial class Module
         public bool IsPublic;
         public Timestamp CreatedAt;
         public Timestamp UpdatedAt;
+        [Default(false)]
+        public bool Singleton;
+        [Default(true)]
+        public bool Available;
+        [Default("")]
+        public string SentTo;
     }
 
     /// <summary>A player, keyed by the one thing about them that never changes.</summary>
@@ -167,6 +173,29 @@ public static partial class Module
         public string PlotId;
         [SpacetimeDB.Index.BTree]
         public string SomniumId;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>What stands in one slot of a claimed Plot in one instance, with the crop's durations as they were at planting.</summary>
+    [Table(Accessor = "PlantSlot")]
+    public partial struct PlantSlot
+    {
+        [PrimaryKey]
+        public string Key;
+        [SpacetimeDB.Index.BTree]
+        public string InstanceId;
+        public string PlotId;
+        public uint SlotIndex;
+        public string SeedId;
+        public uint SeedNetId;
+        public string PlanterSomniumId;
+        public long PlantedAt;
+        public double GrowthSeconds;
+        public double RipenSeconds;
+        public double WitherSeconds;
+        [SpacetimeDB.Index.BTree]
+        public string PlotKey;
         public Timestamp CreatedAt;
         public Timestamp UpdatedAt;
     }
@@ -318,7 +347,7 @@ public static partial class Module
             Key = key,
             InstanceId = instance,
             BuyPointId = buyPointId,
-            SeedId = pinned ? pinnedSeedId : Roll(ctx, rare),
+            SeedId = pinned ? pinnedSeedId : Roll(ctx, rare, instance),
             Sold = false,
             Pinned = pinned,
             Rarity = rare,
@@ -372,7 +401,7 @@ public static partial class Module
             next.Sold = false;
             if (!buyPoint.Pinned)
             {
-                next.SeedId = Roll(ctx, buyPoint.Rarity);
+                next.SeedId = Roll(ctx, buyPoint.Rarity, instance.InstanceId);
                 next.SeedNetId = 0;
             }
             next.UpdatedAt = ctx.Timestamp;
@@ -432,6 +461,54 @@ public static partial class Module
         foreach (ulong id in ctx.Db.PlotAccess.SomniumId.Filter(release.SomniumId).Where(row => row.InstanceId == release.InstanceId).Select(row => row.Id).ToList())
             ctx.Db.PlotAccess.Id.Delete(id);
         Log.Info($"{release.SomniumId}: grace over in {release.InstanceId}; plots and access released");
+    }
+
+    /// <summary>The caller plants a seed in a free slot of a Plot they may use. One seed, one plant: a seed already in the ground in this instance is refused.</summary>
+    [Reducer]
+    public static void Plant(ReducerContext ctx, string plotId, uint slotIndex, string seedId, uint seedNetId)
+    {
+        Player player = CallerOf(ctx);
+        string instance = CallerInstance(ctx);
+        string plotKey = PlotKey(instance, plotId);
+        if (ctx.Db.Plot.Key.Find(plotKey) is null) throw new Exception("not claimed");
+        if (!ctx.Db.PlotAccess.PlotKey.Filter(plotKey).Any(row => row.SomniumId == player.SomniumId)) throw new Exception("not your Plot");
+        string key = SlotKey(plotKey, slotIndex);
+        if (ctx.Db.PlantSlot.Key.Find(key) is not null) throw new Exception("slot taken");
+        Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
+        if (seedNetId == 0 || ctx.Db.PlantSlot.InstanceId.Filter(instance).Any(row => row.SeedNetId == seedNetId)) throw new Exception("already planted");
+        ctx.Db.PlantSlot.Insert(new PlantSlot
+        {
+            Key = key,
+            InstanceId = instance,
+            PlotId = plotId,
+            SlotIndex = slotIndex,
+            SeedId = seedId,
+            SeedNetId = seedNetId,
+            PlanterSomniumId = player.SomniumId,
+            PlantedAt = ctx.Timestamp.MicrosecondsSinceUnixEpoch / 1_000_000,
+            GrowthSeconds = crop.GrowthDuration,
+            RipenSeconds = crop.RipenDuration,
+            WitherSeconds = crop.WitherDuration,
+            PlotKey = plotKey,
+            CreatedAt = ctx.Timestamp,
+            UpdatedAt = ctx.Timestamp,
+        });
+    }
+
+    /// <summary>The Plot's owner frees a slot whose crop is done: withered away, harvested for the last time, or grown into something that takes no slot.</summary>
+    [Reducer]
+    public static void ClearSlot(ReducerContext ctx, string plotId, uint slotIndex)
+    {
+        Plot plot = OwnedPlot(ctx, plotId);
+        ctx.Db.PlantSlot.Key.Delete(SlotKey(plot.Key, slotIndex));
+    }
+
+    /// <summary>What stands in every slot in the caller's instance.</summary>
+    [View(Accessor = "MyPlantSlots", Public = true)]
+    public static List<PlantSlot> MyPlantSlots(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<PlantSlot>();
+        return ctx.Db.PlantSlot.InstanceId.Filter(InstanceOf(login.Room)).ToList();
     }
 
     /// <summary>Every claimed Plot in the caller's instance.</summary>
@@ -554,6 +631,8 @@ public static partial class Module
 
     private static string PlotKey(string instance, string plotId) => instance + "|" + plotId;
 
+    private static string SlotKey(string plotKey, uint slotIndex) => plotKey + "|" + slotIndex;
+
     /// <summary>A Plot in the caller's instance that the caller owns.</summary>
     private static Plot OwnedPlot(ReducerContext ctx, string plotId)
     {
@@ -565,9 +644,10 @@ public static partial class Module
     private static void GrantAccess(ReducerContext ctx, string plotKey, string instance, string plotId, string somniumId) =>
         ctx.Db.PlotAccess.Insert(new PlotAccess { Id = 0, PlotKey = plotKey, InstanceId = instance, PlotId = plotId, SomniumId = somniumId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
 
-    /// <summary>Deletes a Plot's claim and every access to it.</summary>
+    /// <summary>Deletes a Plot's claim, every access to it and what stands in its slots.</summary>
     private static void FreePlot(ReducerContext ctx, string plotKey)
     {
+        foreach (string key in ctx.Db.PlantSlot.PlotKey.Filter(plotKey).Select(row => row.Key).ToList()) ctx.Db.PlantSlot.Key.Delete(key);
         foreach (ulong id in ctx.Db.PlotAccess.PlotKey.Filter(plotKey).Select(row => row.Id).ToList()) ctx.Db.PlotAccess.Id.Delete(id);
         ctx.Db.Plot.Key.Delete(plotKey);
     }
@@ -614,7 +694,7 @@ public static partial class Module
         Log.Info($"instance {instance} opened, restocking every {seconds} s");
     }
 
-    /// <summary>Deletes an instance with its buy points and timer.</summary>
+    /// <summary>Deletes an instance with its buy points, timer, plots and slots; a singleton sent to it comes back unless it is in a warehouse slot.</summary>
     private static void CloseInstance(ReducerContext ctx, string instance)
     {
         if (instance.Length == 0) return;
@@ -623,6 +703,16 @@ public static partial class Module
         foreach (string key in ctx.Db.Plot.InstanceId.Filter(instance).Select(plot => plot.Key).ToList()) ctx.Db.Plot.Key.Delete(key);
         foreach (ulong id in ctx.Db.PlotAccess.InstanceId.Filter(instance).Select(access => access.Id).ToList()) ctx.Db.PlotAccess.Id.Delete(id);
         foreach (ulong id in ctx.Db.PlotRelease.Iter().Where(release => release.InstanceId == instance).Select(release => release.ScheduledId).ToList()) ctx.Db.PlotRelease.ScheduledId.Delete(id);
+        foreach (string key in ctx.Db.PlantSlot.InstanceId.Filter(instance).Select(slot => slot.Key).ToList()) ctx.Db.PlantSlot.Key.Delete(key);
+        foreach (Crop crop in ctx.Db.Crop.Iter().Where(crop => crop.Singleton && crop.SentTo == instance).ToList())
+        {
+            Crop back = crop;
+            back.Available = true;
+            back.SentTo = "";
+            back.UpdatedAt = ctx.Timestamp;
+            ctx.Db.Crop.SeedId.Update(back);
+            Log.Info($"singleton {crop.SeedId} back from {instance}");
+        }
         if (ctx.Db.Instance.InstanceId.Find(instance) is not null)
         {
             ctx.Db.Instance.InstanceId.Delete(instance);
@@ -630,13 +720,14 @@ public static partial class Module
         }
     }
 
-    /// <summary>A weighted pick of a public crop; the rarer the crop, the more a rare buy point favours it.</summary>
-    private static string Roll(ReducerContext ctx, double rarity)
+    /// <summary>A weighted pick of a public crop; the rarer the crop, the more a rare buy point favours it. A singleton rolled is out, sent to this instance, until it closes.</summary>
+    private static string Roll(ReducerContext ctx, double rarity, string instance)
     {
         List<(string id, double weight)> pool = new List<(string, double)>();
         double total = 0;
         foreach (Crop crop in ctx.Db.Crop.Iter())
         {
+            if (crop.Singleton && !crop.Available) continue;
             double weight = WeightOf(crop, rarity);
             if (weight <= 0) continue;
             pool.Add((crop.SeedId, weight));
@@ -644,12 +735,21 @@ public static partial class Module
         }
         if (total <= 0) return "";
         double pick = ctx.Rng.NextDouble() * total;
+        string picked = pool[pool.Count - 1].id;
         foreach ((string id, double weight) in pool)
         {
             pick -= weight;
-            if (pick <= 0) return id;
+            if (pick <= 0) { picked = id; break; }
         }
-        return pool[pool.Count - 1].id;
+        if (ctx.Db.Crop.SeedId.Find(picked) is { Singleton: true } singleton)
+        {
+            singleton.Available = false;
+            singleton.SentTo = instance;
+            singleton.UpdatedAt = ctx.Timestamp;
+            ctx.Db.Crop.SeedId.Update(singleton);
+            Log.Info($"singleton {picked} sent to {instance}");
+        }
+        return picked;
     }
 
     /// <summary>weight × rarity^(1 − weight) under 1, the weight itself at 1 or more, nothing for a crop that is not public.</summary>
