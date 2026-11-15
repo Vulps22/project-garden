@@ -239,7 +239,11 @@ a join table of Somnium id and seed id, carrying the per-crop record the device 
 
 **Operations.** Maincloud's free tier: 2,500 TeV a month, no card on file. The Dummy World's test session used
 0.063 TeV, roughly 0.00025 TeV a reducer call, so about 100 players a month use a fraction of a percent. Running out
-means the database goes dark until the month resets, which the world already handles as unreachable. Vulps has plans
+means the database goes dark until the month resets, which the world already handles as unreachable.
+First real reading (14 to 15 Nov 2026, testing alone with probes): 0.236 TeV, 64% table storage (about 3.5 TeV a
+month at today's size, charged with nobody online), roughly 0.02 TeV a player-hour, bandwidth the costliest per byte.
+That puts 100 players at about 1% of the free tier. To measure properly once the migration is finished: timed
+sessions and events, with the dashboard read before and after. Vulps has plans
 for that, much later. Schema migrations with real player data are planned when building.
 
 **Developer access stays out of the database, for good.** Vulps's own id in the code, and the one-session grants he
