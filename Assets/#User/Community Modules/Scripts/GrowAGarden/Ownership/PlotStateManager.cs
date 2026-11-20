@@ -119,14 +119,14 @@ namespace Vulps.GrowAGarden.Ownership
 
         /// <summary>What stands in a slot, as this client knows it: a plant, a rooted produce, or null.</summary>
         public IPlantSlotOccupant OccupantOf(int slotIndex) =>
-            slotIndex >= 0 && slotIndex < _slots.Length ? _slots[slotIndex].Occupant : null;
+            slotIndex >= 0 && slotIndex < _slots.Length && _slots[slotIndex].Occupant is Object occupant && occupant != null ? _slots[slotIndex].Occupant : null;
 
         public Transform AnchorFor(int slotIndex) =>
             (slotIndex >= 0 && slotIndex < _slots.Length) ? _slots[slotIndex].Anchor : null;
 
-        /// <summary>Something stands in this slot: the database has a row for it, or this client knows its occupant.</summary>
+        /// <summary>Something stands in this slot: the database has a row for it. The database alone decides; what this client remembers standing there does not.</summary>
         public bool IsTaken(int slotIndex) =>
-            slotIndex >= 0 && slotIndex < _slots.Length && (_slots[slotIndex].HasRow || _slots[slotIndex].Occupant != null);
+            slotIndex >= 0 && slotIndex < _slots.Length && _slots[slotIndex].HasRow;
 
         /// <summary>The durations the crop in this slot was planted with, so a live change to the crop never moves it.</summary>
         public bool TryGetTimes(int slotIndex, out CropTimes times)
@@ -219,7 +219,7 @@ namespace Vulps.GrowAGarden.Ownership
             IPlantable plantable = FindPlantable(slot.SeedNetId);
             if (plantable == null || plantable.IsPlanted) return;   // planted before this client heard: its plant is already standing
             plantable.ApplyPlanted();
-            if (!PlayerManager.IsMaster || slot.Occupant != null || _sown.Contains(slot.SeedNetId)) return;
+            if (!PlayerManager.IsMaster || OccupantOf(slotIndex) != null || _sown.Contains(slot.SeedNetId)) return;
 
             Plant plant = SpawnPlant(plantable.PlantPrefab, slot.Anchor);
             if (plant == null) return;

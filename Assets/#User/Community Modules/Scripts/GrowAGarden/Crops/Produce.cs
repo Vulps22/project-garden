@@ -393,20 +393,17 @@ namespace Vulps.GrowAGarden.Crops
 
             RaiseLifecycleChanged();
 
-            // Pulled from its slot: the Plot's owner frees it, wherever they are.
-            if (_plot != null) _plot.Done(_slotIndex);
-
-            // The PlantSlot, and the plant, only care on the master — they make decisions, and decisions
-            // happen in one place.
-            if (!PlayerManager.IsMaster) return;
-
+            // Pulled from its slot, on every client: the Plot's owner frees it in the database, wherever they are, and
+            // nobody's client remembers it standing there.
             if (_plot != null)
             {
+                _plot.Done(_slotIndex);
                 _plot.Release(_slotIndex);
                 _plot = null;
                 _slotIndex = -1;
             }
 
+            if (!PlayerManager.IsMaster) return;
             Harvested?.Invoke();
             broadcastState();
         }
