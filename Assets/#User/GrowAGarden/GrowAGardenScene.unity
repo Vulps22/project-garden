@@ -1502,6 +1502,8 @@ GameObject:
   - component: {fileID: 163550799}
   - component: {fileID: 163550801}
   - component: {fileID: 163550800}
+  - component: {fileID: 163550802}
+  - component: {fileID: 163550803}
   m_Layer: 0
   m_Name: SceneManager
   m_TagString: Untagged
@@ -2365,6 +2367,32 @@ MonoBehaviour:
   _database: project-garden-0il6w
   _retrySeconds: 5
   _connectTimeoutSeconds: 15
+--- !u!114 &163550802
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163550761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfafc6d73cdde5f748f4cf725470fa28, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Warehouse.WarehouseCourier
+  _bridge: {fileID: 163550767}
+--- !u!114 &163550803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163550761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9cb3bf2fa10cf9fc8b73b7c20099b25a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Warehouse.WarehousePresence
+  _bridge: {fileID: 163550767}
 --- !u!1 &175453682
 GameObject:
   m_ObjectHideFlags: 0
@@ -8936,7 +8964,7 @@ MonoBehaviour:
     =)
   PreviewPicturePath: 
   PreviewTexture: {fileID: 2800000, guid: c578d2cd28dafead0a5adb6811f61db1, type: 3}
-  LastBuildSizeBytes: 91292297
+  LastBuildSizeBytes: 91385404
   BoundsIsDisplay: 0
   IsOpen360Preview: 0
   IsEditSpawnPos: 0
@@ -8964,7 +8992,7 @@ MonoBehaviour:
     Free:
       Count: 6
       MaxCount: 10
-      AvailableSize: 203782317
+      AvailableSize: 203689210
     Paid:
       Entries: []
   OwnedTokens: []
@@ -31858,6 +31886,11 @@ PrefabInstance:
         type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 798292982190097394, guid: 352c2db0c163b0c6689750a609a2de4e,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1806930468178881452, guid: 352c2db0c163b0c6689750a609a2de4e,
         type: 3}

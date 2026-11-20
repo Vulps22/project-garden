@@ -9,6 +9,10 @@ public static partial class Module
     private const string RESTOCK_SECONDS = "restock_seconds";
     private const string PLOT_GRACE_SECONDS = "plot_grace_seconds";
     private const int MAX_TEAMMATES = 4;
+    private const string WAREHOUSE_KEY = "warehouse";
+    private const uint WAREHOUSE_WIDTH = 11;
+    private const uint BOXES_PER_BAY = 8;
+    private const string VULPS = "effa171e-b6a2-43c2-8b71-ee1a312e706d";
     private const long LOG_KEEP_MICROS = 30L * 24 * 60 * 60 * 1_000_000;
 
     /// <summary>World settings, one row per setting; code casts each value to the type it expects.</summary>
@@ -58,8 +62,32 @@ public static partial class Module
         public string SomniumId;
         public string Name;
         public long Thatch;
-        public uint WarehouseSlots;
-        public bool WarehouseUnlocked;
+        public uint Bays;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>Something a player has unlocked for good ("warehouse"): having the row is having the key.</summary>
+    [Table(Accessor = "Keys")]
+    public partial struct Keys
+    {
+        [SpacetimeDB.Index.BTree]
+        public string SomniumId;
+        public string Key;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>One item on one shelf box of a player's warehouse: the box by its socket number (bay × 8 + box), the item by its stable id ("seed.carrot").</summary>
+    [Table(Accessor = "Warehouse")]
+    public partial struct Warehouse
+    {
+        [PrimaryKey]
+        public string Key;
+        [SpacetimeDB.Index.BTree]
+        public string SomniumId;
+        public uint Socket;
+        public string ItemId;
         public Timestamp CreatedAt;
         public Timestamp UpdatedAt;
     }
@@ -234,6 +262,16 @@ public static partial class Module
         public long Thatch;
     }
 
+    /// <summary>What Vulps's key page shows of a player in his room.</summary>
+    [SpacetimeDB.Type]
+    public partial struct DevPlayer
+    {
+        public string SomniumId;
+        public string Name;
+        public uint Bays;
+        public List<string> Keys;
+    }
+
     [Reducer(ReducerKind.Init)]
     public static void Init(ReducerContext ctx)
     {
@@ -263,13 +301,14 @@ public static partial class Module
                 SomniumId = somniumId,
                 Name = name,
                 Thatch = balance,
-                WarehouseSlots = 0,
-                WarehouseUnlocked = false,
+                Bays = 0,
                 CreatedAt = ctx.Timestamp,
                 UpdatedAt = ctx.Timestamp,
             });
             Log.Info($"{name} ({somniumId}): new player, {balance} Thatch");
         }
+
+        DemoWarehouse(ctx, somniumId);
 
         if (ctx.Db.Login.Identity.Find(ctx.Sender) is { } login)
         {
@@ -285,6 +324,99 @@ public static partial class Module
         ctx.Db.Login.Insert(new Login { Identity = ctx.Sender, SomniumId = somniumId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp, Room = room });
         CancelRelease(ctx, somniumId, InstanceOf(room));
         Log.Info($"{name} ({somniumId}): bound to {ctx.Sender}");
+    }
+
+    /// <summary>Vulps gives a player a key.</summary>
+    [Reducer]
+    public static void GrantKey(ReducerContext ctx, string somniumId, string key)
+    {
+        Player vulps = Vulps(ctx);
+        if (ctx.Db.Player.SomniumId.Find(somniumId) is null) throw new Exception($"no player {somniumId}");
+        if (string.IsNullOrWhiteSpace(key)) throw new Exception("no key");
+        if (ctx.Db.Keys.SomniumId.Filter(somniumId).Any(row => row.Key == key)) return;
+        ctx.Db.Keys.Insert(new Keys { SomniumId = somniumId, Key = key, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        Log.Info($"{vulps.Name}: gave {somniumId} the {key} key");
+    }
+
+    /// <summary>Vulps takes a key away.</summary>
+    [Reducer]
+    public static void RevokeKey(ReducerContext ctx, string somniumId, string key)
+    {
+        Player vulps = Vulps(ctx);
+        foreach (Keys row in ctx.Db.Keys.SomniumId.Filter(somniumId).Where(row => row.Key == key).ToList())
+            ctx.Db.Keys.Delete(row);
+        Log.Info($"{vulps.Name}: took the {key} key from {somniumId}");
+    }
+
+    /// <summary>Vulps sets how many warehouse bays a player has.</summary>
+    [Reducer]
+    public static void SetBays(ReducerContext ctx, string somniumId, uint bays)
+    {
+        Vulps(ctx);
+        if (ctx.Db.Player.SomniumId.Find(somniumId) is not { } player) throw new Exception($"no player {somniumId}");
+        player.Bays = bays;
+        player.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Player.SomniumId.Update(player);
+    }
+
+    /// <summary>For Vulps only, everyone else gets nothing: each player in his room with their bays and keys.</summary>
+    [View(Accessor = "DevRoomPlayers", Public = true)]
+    public static List<DevPlayer> DevRoomPlayers(ViewContext ctx)
+    {
+        List<DevPlayer> players = new List<DevPlayer>();
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } me || me.SomniumId != VULPS || me.Room.Length == 0) return players;
+        HashSet<string> seen = new HashSet<string>();
+        foreach (Login login in ctx.Db.Login.Room.Filter(me.Room))
+        {
+            if (!seen.Add(login.SomniumId) || ctx.Db.Player.SomniumId.Find(login.SomniumId) is not { } player) continue;
+            players.Add(new DevPlayer
+            {
+                SomniumId = player.SomniumId,
+                Name = player.Name,
+                Bays = player.Bays,
+                Keys = ctx.Db.Keys.SomniumId.Filter(player.SomniumId).Select(row => row.Key).ToList(),
+            });
+        }
+        return players;
+    }
+
+    /// <summary>The caller puts an item on a free shelf box of their own warehouse.</summary>
+    [Reducer]
+    public static void Store(ReducerContext ctx, uint socket, string itemId)
+    {
+        Player player = CallerOf(ctx);
+        if (!ctx.Db.Keys.SomniumId.Filter(player.SomniumId).Any(row => row.Key == WAREHOUSE_KEY)) throw new Exception("no warehouse");
+        if (!IsShelfSocket(player.Bays, socket)) throw new Exception("not a shelf");
+        if (string.IsNullOrWhiteSpace(itemId)) throw new Exception("no item");
+        string key = ShelfKey(player.SomniumId, socket);
+        if (ctx.Db.Warehouse.Key.Find(key) is not null) throw new Exception("box taken");
+        ctx.Db.Warehouse.Insert(new Warehouse { Key = key, SomniumId = player.SomniumId, Socket = socket, ItemId = itemId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+    }
+
+    /// <summary>The caller takes an item off a shelf box of their own warehouse.</summary>
+    [Reducer]
+    public static void Take(ReducerContext ctx, uint socket)
+    {
+        Player player = CallerOf(ctx);
+        string key = ShelfKey(player.SomniumId, socket);
+        if (ctx.Db.Warehouse.Key.Find(key) is null) throw new Exception("box empty");
+        ctx.Db.Warehouse.Key.Delete(key);
+    }
+
+    /// <summary>The caller's own warehouse, and nobody else's.</summary>
+    [View(Accessor = "MyWarehouse", Public = true)]
+    public static List<Warehouse> MyWarehouse(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login) return new List<Warehouse>();
+        return ctx.Db.Warehouse.SomniumId.Filter(login.SomniumId).ToList();
+    }
+
+    /// <summary>The caller's own keys, and nobody else's.</summary>
+    [View(Accessor = "MyKeys", Public = true)]
+    public static List<Keys> MyKeys(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login) return new List<Keys>();
+        return ctx.Db.Keys.SomniumId.Filter(login.SomniumId).ToList();
     }
 
     /// <summary>The caller's own player row, and nobody else's.</summary>
@@ -457,7 +589,10 @@ public static partial class Module
     {
         if (!ctx.SenderAuth.IsInternal) throw new Exception("the scheduler's alone");
         foreach (string key in ctx.Db.Plot.InstanceId.Filter(release.InstanceId).Where(plot => plot.OwnerSomniumId == release.SomniumId).Select(plot => plot.Key).ToList())
+        {
+            SaveUpgrades(ctx, ctx.Db.PlantSlot.PlotKey.Filter(key).ToList());
             FreePlot(ctx, key);
+        }
         foreach (ulong id in ctx.Db.PlotAccess.SomniumId.Filter(release.SomniumId).Where(row => row.InstanceId == release.InstanceId).Select(row => row.Id).ToList())
             ctx.Db.PlotAccess.Id.Delete(id);
         Log.Info($"{release.SomniumId}: grace over in {release.InstanceId}; plots and access released");
@@ -631,6 +766,20 @@ public static partial class Module
 
     private static string PlotKey(string instance, string plotId) => instance + "|" + plotId;
 
+    private static string ShelfKey(string somniumId, uint socket) => somniumId + "|" + socket;
+
+    /// <summary>
+    /// Whether a socket is a box on a shelf the player has: its bay is one of theirs and stands in a shelf column. The bays
+    /// run left to right up to 11 wide, then row by row; every other column, from the first, is shelving (WarehouseShed).
+    /// </summary>
+    private static bool IsShelfSocket(uint bays, uint socket)
+    {
+        uint bay = socket / BOXES_PER_BAY;
+        if (bay >= bays) return false;
+        uint width = Math.Min(Math.Max(bays, 2u), WAREHOUSE_WIDTH);
+        return bay % width % 2 == 0;
+    }
+
     private static string SlotKey(string plotKey, uint slotIndex) => plotKey + "|" + slotIndex;
 
     /// <summary>A Plot in the caller's instance that the caller owns.</summary>
@@ -643,6 +792,39 @@ public static partial class Module
 
     private static void GrantAccess(ReducerContext ctx, string plotKey, string instance, string plotId, string somniumId) =>
         ctx.Db.PlotAccess.Insert(new PlotAccess { Id = 0, PlotKey = plotKey, InstanceId = instance, PlotId = plotId, SomniumId = somniumId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+
+    /// <summary>
+    /// Planted upgrade seeds (a crop with an upgrade bonus) about to be cleared with their session go back to their planter's
+    /// warehouse, each on its lowest free shelf box. One whose planter has no warehouse key or no free box is lost, as are
+    /// upgrade seeds never planted or stored (accepted, 2026-11-19).
+    /// </summary>
+    private static void SaveUpgrades(ReducerContext ctx, List<PlantSlot> slots)
+    {
+        foreach (PlantSlot slot in slots)
+        {
+            if (ctx.Db.Crop.SeedId.Find(slot.SeedId) is not { } crop || crop.UpgradeBonus <= 0) continue;
+            string owner = slot.PlanterSomniumId;
+            string itemId = "seed." + slot.SeedId;
+            if (ctx.Db.Player.SomniumId.Find(owner) is not { } player
+                || !ctx.Db.Keys.SomniumId.Filter(owner).Any(row => row.Key == WAREHOUSE_KEY)
+                || FreeShelfSocket(ctx, player) is not uint socket)
+            {
+                Log.Warn($"{owner}: planted upgrade {itemId} lost with {slot.PlotId} (no warehouse or no free box)");
+                continue;
+            }
+            ctx.Db.Warehouse.Insert(new Warehouse { Key = ShelfKey(owner, socket), SomniumId = owner, Socket = socket, ItemId = itemId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+            Log.Info($"{player.Name}: planted upgrade {itemId} saved from {slot.PlotId} to box {socket}");
+        }
+    }
+
+    /// <summary>The lowest shelf box of a player's warehouse with nothing on it, or null when every box is full.</summary>
+    private static uint? FreeShelfSocket(ReducerContext ctx, Player player)
+    {
+        HashSet<uint> taken = new HashSet<uint>(ctx.Db.Warehouse.SomniumId.Filter(player.SomniumId).Select(row => row.Socket));
+        for (uint socket = 0; socket < player.Bays * BOXES_PER_BAY; socket++)
+            if (IsShelfSocket(player.Bays, socket) && !taken.Contains(socket)) return socket;
+        return null;
+    }
 
     /// <summary>Deletes a Plot's claim, every access to it and what stands in its slots.</summary>
     private static void FreePlot(ReducerContext ctx, string plotKey)
@@ -703,6 +885,7 @@ public static partial class Module
         foreach (string key in ctx.Db.Plot.InstanceId.Filter(instance).Select(plot => plot.Key).ToList()) ctx.Db.Plot.Key.Delete(key);
         foreach (ulong id in ctx.Db.PlotAccess.InstanceId.Filter(instance).Select(access => access.Id).ToList()) ctx.Db.PlotAccess.Id.Delete(id);
         foreach (ulong id in ctx.Db.PlotRelease.Iter().Where(release => release.InstanceId == instance).Select(release => release.ScheduledId).ToList()) ctx.Db.PlotRelease.ScheduledId.Delete(id);
+        SaveUpgrades(ctx, ctx.Db.PlantSlot.InstanceId.Filter(instance).ToList());
         foreach (string key in ctx.Db.PlantSlot.InstanceId.Filter(instance).Select(slot => slot.Key).ToList()) ctx.Db.PlantSlot.Key.Delete(key);
         foreach (Crop crop in ctx.Db.Crop.Iter().Where(crop => crop.Singleton && crop.SentTo == instance).ToList())
         {
@@ -758,6 +941,28 @@ public static partial class Module
         if (!crop.IsPublic || crop.SpawnWeight <= 0) return 0;
         if (crop.SpawnWeight >= 1) return crop.SpawnWeight;
         return crop.SpawnWeight * Math.Pow(Math.Max(1, rarity), 1 - crop.SpawnWeight);
+    }
+
+    /// <summary>
+    /// TEMPORARY, for building and demoing the warehouse (2026-11-19): a player joining without the warehouse key is given
+    /// it and 55 bays. Remove this and its call in Join when testing is done; Vulps deletes the keys by hand.
+    /// </summary>
+    private static void DemoWarehouse(ReducerContext ctx, string somniumId)
+    {
+        if (ctx.Db.Keys.SomniumId.Filter(somniumId).Any(row => row.Key == WAREHOUSE_KEY)) return;
+        if (ctx.Db.Player.SomniumId.Find(somniumId) is not { } player) return;
+        ctx.Db.Keys.Insert(new Keys { SomniumId = somniumId, Key = WAREHOUSE_KEY, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        player.Bays = 55;
+        player.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Player.SomniumId.Update(player);
+        Log.Info($"{player.Name} ({somniumId}): demo warehouse key and 55 bays");
+    }
+
+    /// <summary>The caller, if they are Vulps; refuses anyone else.</summary>
+    private static Player Vulps(ReducerContext ctx)
+    {
+        Player player = CallerOf(ctx);
+        return player.SomniumId == VULPS ? player : throw new Exception("Vulps only");
     }
 
     /// <summary>The player the caller is bound to; refuses an identity that has not joined.</summary>
