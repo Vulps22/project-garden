@@ -165,10 +165,11 @@ already has a row.
 - **Storing and taking out are requests,** as buying and selling are: the item is despawned and its row written, or
   the row removed and the item spawned. Each client subscribes to its own warehouse only, so it is private, not just
   hidden. The unlock is a key (below), granted by the planting reducer.
-- **Keys** (2026-11-15): a `player_key` table, one row per Somnium id and key (`warehouse`, and whatever else a player
-  unlocks for good later), with no other state. Having the row is having the unlock; nothing has to be planted to keep
-  it. Each client reads its own keys through a view. This replaces the player row's `warehouse_unlocked`, which stays
-  in the table unused, since dropping a column would need a migration.
+- **Keys** (built 2026-11-17, on the database only): `keys`: `somnium_id` and `key` (with the timestamps every table has), one row per key a player holds (`warehouse`, and
+  whatever else a player unlocks for good later). Having the row is having the unlock; nothing has to be planted to
+  keep it. Only Vulps grants and revokes keys and sets bays (`grant_key`, `revoke_key`, `set_bays`, refused for any
+  other Somnium id), from the Dev Market's Keys page; `dev_room_players` shows him everyone in his room with their
+  bays and keys, and shows anyone else nothing. The game does not read keys yet, so no shed opens.
 - **The unlock is per player,** teammates or not, and opens every Garden's warehouse.
 - **An upgrade is registered to its owner's warehouse when it is planted** and stays there for good, if a slot is
   free. With none free, it is lost when its Garden expires. It cannot be pulled back mid-session.
@@ -216,7 +217,7 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
 
 - **`Player`** (private): keyed by the Somnium id, the one thing about a player that never changes; it is the
   foreign key in every table a player owns. Name, Thatch (`starting_balance` from `Config` for a new player),
-  `warehouse_slots` (0 until the warehouse is unlocked), `warehouse_unlocked`.
+  `bays` (warehouse tiles; replaced `warehouse_slots` and `warehouse_unlocked` on 2026-11-17).
 - **`Login`** (private): database identity → Somnium id, one row per identity, so a player on two PCs has two.
 - **The identity only confirms who is asking.** Every reducer finds the caller through `Login` (`CallerOf`) and
   refuses an identity that has not joined.
@@ -226,7 +227,11 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
 - **Each client sees only its own row,** through the `my_player` view; `PersistenceBridge.LocalPlayer` holds it.
 - **Changing the schema never wipes data.** A new table, a new reducer or view, or a new column at the end of a
   table with `[Default(...)]` publishes over live data. Anything else (renaming, removing, reordering or retyping a
-  column) is a migration, planned with Vulps; `--delete-data` is never used without asking. New rows are added by a
+  column) is a migration, planned with Vulps; `--delete-data` is never used without asking. The recipe, first used
+  2026-11-17 for `player`, rehearsed on a throwaway database first: add `player_next` with the new columns and a
+  one-use reducer that moves every row across and empties `player` (a table with rows cannot be dropped); publish
+  with `player` gone and the code on `player_next`; add `player` back with the new columns and a reducer moving the
+  rows home; publish with `player_next` gone. No row is lost and `created_at` is kept. New rows are added by a
   one-use reducer, removed once it has run, or inserted by hand; `Init` seeds nothing.
 - **Every table carries `created_at` and `updated_at`,** for looking back at a player's history or dealing with a
   cheater. A new column goes at the very end of its table, with a default: the only change SpacetimeDB makes to a
@@ -292,10 +297,31 @@ running between them; on connecting, "Connected!" replaces it. After the migrati
 
 ## The warehouse table
 
-**Status (2026-11-04):** designed, not built ([[warehouse]]).
+**Status (2026-11-17):** built, published (data kept), compiles clean; untested in-world.
 
-`warehouse: player_id, socket_index, item_id`: one item per shelf socket, the item by its stable string id, and the
-unlock a flag on the account.
+`warehouse` (private): `key` (`somnium_id|socket`), `somnium_id`, `socket`, `item_id`, `created_at`, `updated_at`. One
+item per shelf box, the item by its stable id. A socket is `bay × 8 + box`: bays count left to right up to 11 wide,
+then row by row, so a bay's number never changes as the warehouse grows; shelving stands on every other column from
+the first (`WarehouseShed`). `store(socket, item_id)` needs the `warehouse` key, a box on one of the caller's shelves
+and a free box; `take(socket)` frees one. Each client reads its own rows through `my_warehouse`.
+
+- **Storing:** a bought seed let go inside a box (VR; `WarehouseShed` hears `Seed.LocalReleased`, nothing is stored
+  while held) or handed to it with F (2D, `IItemReceiver`) calls `store`; once
+  it commits, the seed leaves every hand and is despawned (`ShelfBox`).
+- **Showing:** `WarehouseShed` shows each row on its box as scenery (the prefab's meshes only, found by item id among
+  the registered network prefabs, shrunk to fit 0.45 m), only while the camera is inside, so in any instance the same
+  seed is on the same box.
+- **Taking out:** a shown item is grabbable (a VR hand, or F in 2D: `StoredItem`). Grabbing it calls `take`; once
+  committed, the owner's client asks the master (`WarehouseCourier`, SceneManager message ids 27-28) to spawn one of
+  that kind at the hand, a seed already the owner's, and the hand moves onto it. If none arrives within 6 s, `store`
+  puts it back in its box. The master trusts the ask (the rows are private), as with the rest of the Somnium-id trust.
+- **Planted upgrades are saved (2026-11-19, simpler than the reservation design, not ruling it out):** when a
+  session clears a player's slots (their grace runs out, or the last connection closes the instance), each planted
+  upgrade seed (a crop with an `upgrade_bonus`: popcorn, Spotlight Tulip, Moonflower) goes into its planter's
+  warehouse on the lowest free box (`SaveUpgrades`). Accepted losses: upgrade seeds never planted or stored, and one
+  whose planter has no warehouse key or no free box. Relinquishing a Plot does not save them. No client change.
+- **Not built yet:** upgrades reserving their box, seeds marked taken while out, transfers between warehouses,
+  singletons staying out; stored items are not seen through the doorway from outside.
 
 **Item ids exist** (2026-11-05): `Interaction/ItemIdentity`, a field typed on every carryable prefab (Vulps): `seed.<crop>`,
 `crop.<crop>` (crop as in `SeedDefinition.seedId`, e.g. `seed.spotlight_tulip`) and `item.<name>` (`item.deed`,

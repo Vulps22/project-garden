@@ -9,7 +9,7 @@ tags:
 # The warehouse
 
 A private store on the Garden, opened for good by a rare seed: what a player carries in is kept between sessions.
-Where the stored data lives (accounts, the warehouse table): [[persistence]].
+Where the stored data lives (accounts, the warehouse table): [[persistence]]. The interior, bigger on the inside: [[warehouse-interior]].
 
 ## The design
 
@@ -21,9 +21,9 @@ the world, opens it **for good**: the unlock is recorded on the player's account
 open for them in every session. A one-time purchase priced as a gut punch, on a scoreboard that ranks current Thatch
 ([[scoreboard]]).
 
-**Planting it.** The seed is used up when it is fully planted, so it never stands. It folds in on itself: the tip of
-the plant is pulled down into the ground and the outside follows after it. Vines then sprout around the warehouse
-door and force it open.
+**Opening it** (2026-11-17, replacing the vines: there is no room for them). Unlocking is a key, `warehouse`
+([[persistence]]): when it is given, the boards across the shed door fall to the ground and fade away and the door
+swings open, seen only by the player unlocking it. [[warehouse-interior]].
 
 **Without an account,** planting is refused with a toast: "You need an account to plant this seed. You can sell it
 without planting for your trouble." The seed sells for a little more than it cost, a carrot- or turnip-sized profit,

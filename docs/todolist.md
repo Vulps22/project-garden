@@ -11,6 +11,8 @@ docs, never here; an item is removed once it is done. Milestones are in [[roadma
 
 ## Before any non-test upload
 
+- [ ] **Remove the demo warehouse** (`DemoWarehouse` and its call in `Join`, `stdb/spacetimedb/Lib.cs`): every joiner gets the `warehouse` key and 55 bays; then delete the keys by hand. [[persistence]]
+
 - [ ] **Remove `ScreenStandIn`** once screens near you only works: it hides every screen but world spawn's behind a notice. [[popcorn]]
 - [ ] **Screens near you only:** ask Dene how Base Reality keeps far video players from playing locally, then close far and sunk screens' media. [[towns]]
 - [ ] **Towns:** fly the three towns and claim, plant and sell in an outer Garden; 14 video players; popcorn screen and Moonflower dome there; music switching between screens. [[towns]]
@@ -18,6 +20,8 @@ docs, never here; an item is removed once it is done. Milestones are in [[roadma
 - [ ] `TutorialManager._rememberProgress` and `TipNarrator._rememberProgress` are on (each logs a WARN at startup when off). [[tutorial]]
 
 ## Cleanup
+- [ ] **Walking lag (2026-11-17):** a line in the spawn Garden spikes frames; `SLOW`/`SPIKE`/`Build` timing lines added to find it. Fix it first, then trim the logs. [[testing]]
+- [ ] **Log cleanup, after the lag:** `Player.log` is far too spammy and partly redundant (`GROUNDED` twice a second, `ApplyRestoreToShop` per register, per-grab lines); cut it down, and take out the lag tracing once the lag is fixed. [[conventions]]
 - [ ] **Event driven, phase 1 (built, untested):** `PlayerTracker` samples position once and raises events; sectors, islands, the Gardens' bubbles (drawing is now Unity's LODGroups, rescaled by Draw Distance), the screen ARS listens to, earshot, the dome's night, the world floor, authority by sector (message id 14) and the stranded check now run on events. Test: move items between sectors with two players, fall out of the world, drop something into the void, walk in and out of a dome. [[principles]] [[networking]]
 - [ ] **Event driven, phase 2 (built, untested):** the master owns the stock table (ids 16–19); buy points listen to their own buy point; purchases decide on the grab event; seeds and produce ask for their state on spawn; `ReportLooseState` gone. Test with two players: buy at a pinned and an unpinned buy point, a late joiner sees every buy point stocked, a restock cycle with a peer watching, a Developer Market fruit arrives ripe on the other client, no "already stocked" or "not its buy point's stock" lines in anyone's log. [[shop]]
 - [ ] **Event driven, phase 3:** the tablet (lookups, new-tablet checks, `MapOverlay`). [[principles]]
