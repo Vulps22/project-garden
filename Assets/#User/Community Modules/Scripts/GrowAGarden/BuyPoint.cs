@@ -138,7 +138,6 @@ namespace Vulps.GrowAGarden
                 ? BuyPointId.Island(island.Cell, (byte)index)
                 : BuyPointId.Garden(new Vector2Int(Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z)), (byte)index);
             _hasId = true;
-            Logger.Info($"ResolveId() '{gameObject.name}' — buy point {_id}, rarity x{_rarityMultiplier:0}");
             return true;
         }
 

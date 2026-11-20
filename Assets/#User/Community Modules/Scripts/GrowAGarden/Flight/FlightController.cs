@@ -171,6 +171,7 @@ namespace Vulps.GrowAGarden.Flight
         private float _airborneSince;
 
         private float _nextLogAt;
+        private bool _reportedGrounded;   // one GROUNDED line per landing (and the first after spawn), not one per tick
         private Vector3 _lastWrite;
         private bool _wroteLastFrame;
         private float _driftSum;
@@ -639,7 +640,9 @@ namespace Vulps.GrowAGarden.Flight
 
         private void Report(float pitch, float difference, Vector3 local, bool grounded)
         {
-            if (Time.time < _nextLogAt) return;
+            if (grounded && _reportedGrounded) return;
+            if (!grounded) _reportedGrounded = false;
+            if (!grounded && Time.time < _nextLogAt) return;
             _nextLogAt = Time.time + Mathf.Max(0.25f, _logInterval);
 
             float avg = _driftCount > 0 ? _driftSum / _driftCount : 0f;
@@ -648,6 +651,7 @@ namespace Vulps.GrowAGarden.Flight
 
             if (grounded)
             {
+                _reportedGrounded = true;
                 Logger.Info($"Report() '{gameObject.name}' — GROUNDED at {_root.position} | {drift} | {Body()}");
                 return;
             }

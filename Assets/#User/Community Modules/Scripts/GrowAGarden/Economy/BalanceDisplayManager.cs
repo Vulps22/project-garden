@@ -23,7 +23,6 @@ namespace Vulps.GrowAGarden.Economy
 
         private void Start()
         {
-            Logger.Log($"[BalanceDisplayManager] Start - bridge={(_bridge == null ? "NULL" : "OK")}, displays={_displays?.Length ?? 0}");
             _bridge.MessageToAll += OnMessageToAll;
             Shown += _Set;
 
@@ -33,7 +32,8 @@ namespace Vulps.GrowAGarden.Economy
             {
                 _nameTexts[i] = _displays[i].transform.Find("NameText")?.GetComponent<TMP_Text>();
                 _balanceTexts[i] = _displays[i].transform.Find("BalanceText")?.GetComponent<TMP_Text>();
-                Logger.Log($"[BalanceDisplayManager] Start - display[{i}]: nameText={(_nameTexts[i] == null ? "NULL" : "OK")}, balanceText={(_balanceTexts[i] == null ? "NULL" : "OK")}");
+                if (_nameTexts[i] == null || _balanceTexts[i] == null)
+                    Logger.Warn($"Start() '{gameObject.name}' — display {i} has no NameText or BalanceText; it will stay blank");
             }
         }
 
@@ -49,44 +49,33 @@ namespace Vulps.GrowAGarden.Economy
         /// </summary>
         public void Set(string[] names, int[] balances)
         {
-            Logger.Log($"[BalanceDisplayManager] Set - IsMasterClient={PlayerManager.IsMaster}, names={names?.Length ?? 0}, balances={balances?.Length ?? 0}");
             if (!PlayerManager.IsMaster) return;
 
             int count = Mathf.Min(names.Length, balances.Length, _displays.Length);
-            Logger.Log($"[BalanceDisplayManager] Set - sending {count} entries");
 
             int size = BytesWriter.ByteSize; // entry count byte
             for (int i = 0; i < count; i++)
                 size += sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(names[i])
                       + BytesWriter.IntSize;
 
-            Logger.Log($"[BalanceDisplayManager] Set - payload size={size} bytes");
 
             var writer = new BytesWriter(size);
             writer.AddByte((byte)count);
             for (int i = 0; i < count; i++)
             {
-                Logger.Log($"[BalanceDisplayManager] Set - writing entry [{i}]: name={names[i]}, balance={balances[i]}");
                 writer.AddAutoString(names[i]);
                 writer.AddInt(balances[i]);
             }
 
             _bridge.SendToAll(MESSAGE_ID, writer.Data);
-            Logger.Log($"[BalanceDisplayManager] Set - RPC sent");
         }
 
         private void OnMessageToAll(byte id, byte[] data)
         {
-            Logger.Log($"[BalanceDisplayManager] OnMessageToAll - id={id}, dataLength={data?.Length ?? 0}");
-            if (id != MESSAGE_ID)
-            {
-                Logger.Log($"[BalanceDisplayManager] OnMessageToAll - ignoring, expected MESSAGE_ID={MESSAGE_ID}");
-                return;
-            }
+            if (id != MESSAGE_ID) return;
 
             var reader = new BytesReader(data);
             int count = reader.NextByte();
-            Logger.Log($"[BalanceDisplayManager] OnMessageToAll - reading {count} entries");
 
             var names = new string[count];
             var balances = new int[count];
@@ -94,7 +83,6 @@ namespace Vulps.GrowAGarden.Economy
             {
                 names[i] = reader.NextAutoString();
                 balances[i] = reader.NextInt();
-                Logger.Log($"[BalanceDisplayManager] OnMessageToAll - entry [{i}]: name={names[i]}, balance={balances[i]}");
             }
 
             Shown?.Invoke(names, balances);
@@ -102,7 +90,6 @@ namespace Vulps.GrowAGarden.Economy
 
         private void _Set(string[] names, int[] balances)
         {
-            Logger.Log($"[BalanceDisplayManager] _Set - updating {_displays.Length} display slots");
             for (int i = 0; i < _displays.Length; i++)
             {
                 bool active = i < names.Length;
@@ -111,11 +98,9 @@ namespace Vulps.GrowAGarden.Economy
                 {
                     _nameTexts[i].text = names[i];
                     _balanceTexts[i].text = balances[i].ToString();
-                    Logger.Log($"[BalanceDisplayManager] _Set - slot[{i}] set to name={names[i]}, balance={balances[i]}");
                 }
                 else
                 {
-                    Logger.Log($"[BalanceDisplayManager] _Set - slot[{i}] hidden (no entry)");
                 }
             }
         }

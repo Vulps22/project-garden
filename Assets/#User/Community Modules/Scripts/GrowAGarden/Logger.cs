@@ -35,7 +35,7 @@ namespace Vulps.GrowAGarden
         private static bool _sessionAnnounced;
 
         /// <summary>Raised by one after every upload by BuildNumberBump (Editor), so the log says which build is running.</summary>
-        public const int BUILD = 26;
+        public const int BUILD = 46;
 
         /// <summary>
         /// Prints one banner at the top of this run's log, once, and the room on every scene load's join.
@@ -86,7 +86,9 @@ namespace Vulps.GrowAGarden
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void Write(string level, string message)
         {
-            Debug.Log($"[{level}] {message}");
+            // No stack trace but on errors: Unity walks the stack for every line otherwise, which costs more than the line.
+            LogOption option = level == "ERROR" ? LogOption.None : LogOption.NoStacktrace;
+            Debug.LogFormat(UnityEngine.LogType.Log, option, null, "{0}", $"[{level}] {message}");
             /*
             // Frame 0 = Write, Frame 1 = Log/Info/Warn/Error, Frame 2 = actual caller
             string caller = new StackFrame(2).GetMethod()?.DeclaringType?.Name ?? "?";

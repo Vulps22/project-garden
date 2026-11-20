@@ -16,6 +16,7 @@ namespace Vulps.GrowAGarden.DevTools
     public class FrameTimeLog : MonoBehaviour
     {
         private const float WINDOW_SECONDS = 60f;
+        private const float SPIKE_MS = 100f;
 
         private readonly List<float> _frames = new List<float>(8192);
         private readonly FrameTiming[] _timing = new FrameTiming[1];
@@ -29,7 +30,10 @@ namespace Vulps.GrowAGarden.DevTools
         private void Update()
         {
             if (_windowStart < 0f) { _windowStart = Time.unscaledTime; return; }
-            _frames.Add(Time.unscaledDeltaTime * 1000f);
+            float frame = Time.unscaledDeltaTime * 1000f;
+            _frames.Add(frame);
+            // One line per long frame, with where the player was: lines just above it say what ran (SLOW, Build).
+            if (frame >= SPIKE_MS) Logger.Warn($"Update() '{gameObject.name}' — SPIKE {frame:F0} ms at {PlayerTracker.Position:F1}");
 
             if (FrameTimingManager.IsFeatureEnabled())
             {

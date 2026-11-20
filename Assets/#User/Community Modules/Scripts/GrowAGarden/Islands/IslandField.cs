@@ -80,7 +80,7 @@ namespace Vulps.GrowAGarden.Islands
             WorldSeed.SeedKnown += OnSeedKnown;
             SectorManager.LocalSectorChanged += OnLocalSectorChanged;
             Settings.GameSettings.Changed += OnSettingsChanged;
-            PlayerTracker.Watch(p => CellOf(p - transform.position), OnPlayerMoved);
+            PlayerTracker.Watch("IslandField", p => CellOf(p - transform.position), OnPlayerMoved);
         }
 
         private void OnDisable()
@@ -132,7 +132,6 @@ namespace Vulps.GrowAGarden.Islands
         private void Refresh(Vector3 around)
         {
             Vector3 origin = transform.position;
-            _resolved.Clear();
             _wanted.Clear();
 
             float view = ViewRadius;
@@ -197,14 +196,11 @@ namespace Vulps.GrowAGarden.Islands
             }
         }
 
-        /// <summary>The island a cell holds for a seed, relative to this field's origin. Pure: same inputs, same answer, on every client.</summary>
-        public Placement PlacementFor(long seed, Vector2Int cell)
-        {
-            _resolved.Clear();
-            return Resolve(seed, cell);
-        }
-
-        /// <summary>A cell's final island: its proposal, pushed clear of every higher-ranked neighbour, or nothing if it cannot be.</summary>
+        /// <summary>
+        /// A cell's final island: its proposal, pushed clear of every higher-ranked neighbour, or nothing if it cannot be. Kept
+        /// until the seed changes (Clear): it depends on nothing else, and working the field out again on every cell crossed
+        /// cost about 200 ms a crossing (2026-11-17).
+        /// </summary>
         private Placement Resolve(long seed, Vector2Int cell)
         {
             if (_resolved.TryGetValue(cell, out Placement known)) return known;

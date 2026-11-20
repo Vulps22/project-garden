@@ -319,7 +319,6 @@ namespace Vulps.GrowAGarden
             var ret = GetComponent<ReturnableEntity>();
             if (ret == null || !ret.KeepGrabUntilArrival()) _grabInteractable.enabled = true;
 
-            Logger.Info($"ApplyRestoreToShop() '{gameObject.name}' — InShop={InShop} grab={_grabInteractable.enabled} authority={HasLocalAuthority}");
 
             LifecycleChanged?.Invoke();
             AnyRestoredToShop?.Invoke(this);
