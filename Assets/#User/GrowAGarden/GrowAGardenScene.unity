@@ -1740,8 +1740,6 @@ MonoBehaviour:
   - {fileID: 924002264}
   - {fileID: 1927546514}
   - {fileID: 1449813546}
-  _recycleSeconds: 300
-  _bridge: {fileID: 163550767}
 --- !u!114 &163550773
 MonoBehaviour:
   m_ObjectHideFlags: 0
