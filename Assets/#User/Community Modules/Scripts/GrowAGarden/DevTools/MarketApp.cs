@@ -7,6 +7,7 @@ using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using Vulps.GrowAGarden.Ownership;
+using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.DevTools
 {
@@ -15,7 +16,7 @@ namespace Vulps.GrowAGarden.DevTools
     /// every seed, fruit and the splif. The owner also gets an Access panel, to give or take developer access this session. Point a hand at one and pull the trigger to bring it out of the tablet into that hand, free.
     /// Built entirely in code onto Somnium's tablet through <see cref="TabletManager"/>. See docs/dev-tools.md.
     /// </summary>
-    public class MarketApp : MonoBehaviour
+    public partial class MarketApp : MonoBehaviour
     {
         private const string BUTTON_NAME = "Tablet.XR.AppBtn - Developer Market";
         private const string PAGE_NAME = "Tablet.XR.DeveloperMarketTab";
@@ -59,12 +60,14 @@ namespace Vulps.GrowAGarden.DevTools
         {
             DeveloperMarket.Delivered += OnDelivered;
             DeveloperAccess.Changed += OnAccessChanged;
+            PersistenceBridge.TableChanged += OnKeysTableChanged;
         }
 
         private void OnDestroy()
         {
             DeveloperMarket.Delivered -= OnDelivered;
             DeveloperAccess.Changed -= OnAccessChanged;
+            PersistenceBridge.TableChanged -= OnKeysTableChanged;
             if (_page != null) Destroy(_page.gameObject);
         }
 
@@ -81,6 +84,7 @@ namespace Vulps.GrowAGarden.DevTools
             if (!allowed && _page.gameObject.activeSelf) Close();
             if (!_page.gameObject.activeSelf) return;
             if (_accessDirty && _access != null && _access.gameObject.activeSelf) FillAccess();
+            if (_keysDirty) FillKeys();
 
             // Somnium opened something of its own (the frame's buttons, a notification): step aside.
             if (TabletManager.SomniumPageOpen(_tablet, _page)) { _page.gameObject.SetActive(false); return; }
@@ -130,11 +134,14 @@ namespace Vulps.GrowAGarden.DevTools
             back.onClick.AddListener(Close);
 
             TMP_Text title = Text("Title", _market, "Developer Market", 40, ACCENT, TextAlignmentOptions.Center);
-            Place(title.transform, 160, -14, 640, 60);
+            Place(title.transform, 160, -14, Developer.IsLocalOwner ? 490 : 640, 60);
 
-            // Only the owner gives and takes access; the button never exists for anyone else.
+            // Only the owner gives and takes access and keys; the buttons never exist for anyone else.
             if (Developer.IsLocalOwner)
             {
+                Button keys = MakeButton("Keys", _market, "Keys", 26, KEY);
+                Place(keys.transform, 670, -14, 130, 60);
+                keys.onClick.AddListener(OpenKeys);
                 Button access = MakeButton("Access", _market, "Access", 26, KEY);
                 Place(access.transform, 810, -14, 130, 60);
                 access.onClick.AddListener(OpenAccess);
@@ -206,7 +213,9 @@ namespace Vulps.GrowAGarden.DevTools
 
             for (int i = 0; i < DeveloperMarket.Count; i++) _cells.Add(MakeCell(i, contentRect));
             Filter();
-            if (Developer.IsLocalOwner) BuildAccess();
+            if (!Developer.IsLocalOwner) return;
+            BuildAccess();
+            BuildKeys();
         }
 
         // ── The owner's Access panel ──────────────────────────────────────────────
@@ -305,6 +314,7 @@ namespace Vulps.GrowAGarden.DevTools
             TabletManager.ShowHome(_tablet, false);
             _page.gameObject.SetActive(true);
             ShowAccess(false);
+            ShowKeys(false);
         }
 
         private void Close()

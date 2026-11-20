@@ -17,8 +17,12 @@ namespace Vulps.GrowAGarden
             public Func<Vector3, Vector2Int> Key;
             public Action<Vector3> Changed;
             public Vector2Int Last;
+            public string Name;
+            public bool Camera;   // keyed on where the camera is, not the head: a 2D camera stands behind the player
             public bool Known;
         }
+
+        private const double SLOW_MS = 5.0;
 
         private static readonly List<Watcher> _watchers = new List<Watcher>();
         private static bool _hasPosition;
@@ -30,11 +34,37 @@ namespace Vulps.GrowAGarden
         public static bool HasPosition => _hasPosition;
 
         /// <summary>Calls <paramref name="changed"/> whenever the player's key changes, and at once if the position is known.</summary>
-        public static void Watch(Func<Vector3, Vector2Int> key, Action<Vector3> changed)
+        public static void Watch(string name, Func<Vector3, Vector2Int> key, Action<Vector3> changed)
         {
-            var w = new Watcher { Key = key, Changed = changed };
+            var w = new Watcher { Name = name, Key = key, Changed = changed };
             _watchers.Add(w);
             if (_hasPosition) { w.Last = key(Position); w.Known = true; changed(Position); }
+        }
+
+        /// <summary>As Watch, keyed on the main camera's position rather than the head's.</summary>
+        public static void WatchCamera(string name, Func<Vector3, Vector2Int> key, Action<Vector3> changed)
+        {
+            var w = new Watcher { Name = name, Key = key, Changed = changed, Camera = true };
+            _watchers.Add(w);
+            if (_hasCamera) { w.Last = key(CameraPosition); w.Known = true; changed(CameraPosition); }
+        }
+
+        /// <summary>Where the main camera is, once known.</summary>
+        public static Vector3 CameraPosition { get; private set; }
+        private static bool _hasCamera;
+
+        /// <summary>Asks one watcher's key again now, as if the player had moved: for a watcher whose grid itself changed.</summary>
+        public static void Recheck(Action<Vector3> changed)
+        {
+            foreach (Watcher w in _watchers)
+            {
+                if (w.Changed != changed) continue;
+                if (w.Camera ? !_hasCamera : !_hasPosition) continue;
+                Vector3 at = w.Camera ? CameraPosition : Position;
+                w.Last = w.Key(at);
+                w.Known = true;
+                w.Changed(at);
+            }
         }
 
         /// <summary>A square grid of this many metres, centred on the world origin.</summary>
@@ -48,6 +78,7 @@ namespace Vulps.GrowAGarden
         {
             _watchers.Clear();
             _hasPosition = false;
+            _hasCamera = false;
         }
 
         private void Update()
@@ -57,15 +88,25 @@ namespace Vulps.GrowAGarden
             if (head == null) return;
             Position = head.position;
             _hasPosition = true;
+            Camera view = UnityEngine.Camera.main;
+            if (view != null) { CameraPosition = view.transform.position; _hasCamera = true; }
 
             for (int i = 0; i < _watchers.Count; i++)
             {
                 Watcher w = _watchers[i];
-                Vector2Int key = w.Key(Position);
+                if (w.Camera && !_hasCamera) continue;
+                Vector3 at = w.Camera ? CameraPosition : Position;
+                Vector2Int key = w.Key(at);
                 if (w.Known && key == w.Last) continue;
+                Vector2Int was = w.Last;
                 w.Last = key;
                 w.Known = true;
-                w.Changed(Position);
+                double started = Time.realtimeSinceStartupAsDouble;
+                w.Changed(at);
+                // Performance tracing: a watcher that costs a frame says which, where, and what it crossed.
+                double ms = (Time.realtimeSinceStartupAsDouble - started) * 1000.0;
+                if (ms >= SLOW_MS)
+                    Logger.Warn($"Update() '{gameObject.name}' — SLOW {w.Name} took {ms:F1} ms at {Position:F1}, key {was.x},{was.y} → {key.x},{key.y}");
             }
         }
     }

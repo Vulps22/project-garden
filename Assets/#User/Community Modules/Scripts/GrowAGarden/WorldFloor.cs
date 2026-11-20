@@ -66,7 +66,7 @@ namespace Vulps.GrowAGarden
         // and a trigger volume under the floor says when a grabbable falls into it.
         private void Start()
         {
-            PlayerTracker.Watch(Band, OnBandChanged);
+            PlayerTracker.Watch("WorldFloor", Band, OnBandChanged);
 
             var volume = new GameObject("WorldFloor Catch", typeof(BoxCollider), typeof(FloorTrigger));
             volume.layer = 2;   // Ignore Raycast: nothing aiming into the void should hit it

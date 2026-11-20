@@ -59,7 +59,7 @@ namespace Vulps.GrowAGarden
             if (_screens.Length == 0) { Logger.Warn($"Start() '{gameObject.name}' — no ARSVideoPlayer, so ARS hears nothing"); return; }
             foreach (ARSVideoPlayer screen in _screens) screen.OnAudioSourceChanged += OnSourceChanged;
             ARSController.ForceInit();
-            PlayerTracker.Watch(PlayerTracker.Grid(_step), OnPlayerMoved);
+            PlayerTracker.Watch("ArsBridge", PlayerTracker.Grid(_step), OnPlayerMoved);
         }
 
         private void OnDestroy()

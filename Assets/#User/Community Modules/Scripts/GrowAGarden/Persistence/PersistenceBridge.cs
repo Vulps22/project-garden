@@ -16,15 +16,22 @@ namespace Vulps.GrowAGarden.Persistence
         private const string MY_PLAYER = "my_player";
         private const string CONFIG = "config";
         private const string ROOM_PLAYERS = "room_players";
+        private const string MY_KEYS = "my_keys";
 
-        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}" };
+        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}", $"SELECT * FROM {MY_KEYS}" };
         private static readonly List<(string somniumId, string name, long thatch)> _roomPlayers = new List<(string, string, long)>();
 
         private static SpaceTimeDbClient _client;
         private static string _joinedAs;
 
-        /// <summary>This player's row: who they are, their Thatch and their warehouse. Not Exists until it has arrived.</summary>
+        /// <summary>This player's row: who they are, their Thatch and their warehouse bays. Not Exists until it has arrived.</summary>
         public static PersistedPlayer LocalPlayer { get; private set; }
+
+        /// <summary>Whether this player holds a key ("warehouse"): a row in the keys table.</summary>
+        public static bool HasKey(string key) => Rows(MY_KEYS).Any(row => (string)row[1] == key);
+
+        /// <summary>This player was given a key or lost one.</summary>
+        public static event Action KeysChanged;
 
         /// <summary>This player's row arrived or changed.</summary>
         public static event Action LocalPlayerChanged;
@@ -184,6 +191,7 @@ namespace Vulps.GrowAGarden.Persistence
         {
             if (table == MY_PLAYER) ReadLocalPlayer();
             else if (table == ROOM_PLAYERS) ReadRoomPlayers();
+            else if (table == MY_KEYS) KeysChanged?.Invoke();
             TableChanged?.Invoke(table);
         }
 
@@ -199,10 +207,10 @@ namespace Vulps.GrowAGarden.Persistence
             JArray row = Rows(MY_PLAYER).FirstOrDefault();
             PersistedPlayer now = row == null
                 ? PersistedPlayer.None
-                : new PersistedPlayer((string)row[0], (string)row[1], (long)row[2], (int)(uint)row[3], (bool)row[4]);
+                : new PersistedPlayer((string)row[0], (string)row[1], (long)row[2], (int)(uint)row[3]);
             if (now.Equals(LocalPlayer)) return;
             LocalPlayer = now;
-            if (now.Exists) Logger.Info($"ReadLocalPlayer() 'PersistenceBridge' — '{now.Name}' ({now.SomniumId}): {now.Thatch} Thatch, {now.WarehouseSlots} warehouse slots{(now.WarehouseUnlocked ? ", warehouse open" : "")}");
+            if (now.Exists) Logger.Info($"ReadLocalPlayer() 'PersistenceBridge' — '{now.Name}' ({now.SomniumId}): {now.Thatch} Thatch, {now.Bays} bays");
             LocalPlayerChanged?.Invoke();
         }
         private static void OnReducerFailed(string reducer, uint id, string error) => ReducerFailed?.Invoke(reducer, id, error);

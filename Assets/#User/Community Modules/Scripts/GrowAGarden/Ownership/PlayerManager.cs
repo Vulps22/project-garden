@@ -116,6 +116,12 @@ namespace Vulps.GrowAGarden.Ownership
         /// <summary>Whether a collider entering a trigger is the local player.</summary>
         public static bool IsLocalPlayer(Collider other) => PlayerBridge.IsLocalPlayer(other);
 
+        /// <summary>The top of a remote player's own rig, or null for the local player or one not here.</summary>
+        public static Transform RemotePlayerRoot(string somniumId) => PlayerBridge.RemotePlayerRoot(somniumId);
+
+        /// <summary>A remote player's head, or null for the local player or one not here.</summary>
+        public static Transform RemotePlayerHead(string somniumId) => PlayerBridge.RemotePlayerHead(somniumId);
+
         /// <summary>Roughly where the local player's mouth is: a little below and in front of the headset. Null before the head exists.</summary>
         public static Vector3? LocalMouthPosition
         {

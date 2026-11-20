@@ -109,7 +109,7 @@ namespace Vulps.GrowAGarden.Islands
             PlayerBridge.PeerLeft += OnPeerLeft;
             if (WorldBridge.IsNetworkReady) OnNetworkReady();
             else WorldBridge.NetworkReady += OnNetworkReady;
-            PlayerTracker.Watch(SectorOf, OnPlayerMoved);
+            PlayerTracker.Watch("SectorManager", SectorOf, OnPlayerMoved);
         }
 
         private void OnDestroy()

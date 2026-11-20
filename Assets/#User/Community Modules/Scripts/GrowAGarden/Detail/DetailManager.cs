@@ -49,7 +49,7 @@ namespace Vulps.GrowAGarden.Detail
         private void OnEnable()
         {
             _instance = this;
-            PlayerTracker.Watch(PlayerTracker.Grid(_step), OnPlayerMoved);
+            PlayerTracker.Watch("DetailManager", PlayerTracker.Grid(_step), OnPlayerMoved);
             GameSettings.Changed += OnSettingsChanged;
             Trip.TripManager.MaterialsSwapped += OnMaterialsSwapped;
         }

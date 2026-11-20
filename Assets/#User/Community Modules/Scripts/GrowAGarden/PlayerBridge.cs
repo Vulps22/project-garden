@@ -78,6 +78,38 @@ namespace Vulps.GrowAGarden
             return Identify(_container.GetPlayerByID(somniumId));
         }
 
+        /// <summary>
+        /// The top of a remote player's own hierarchy (avatar, name tag, body capsule, head trigger), or null for the local
+        /// player or one this client does not have. Climbed from their body only as far as no other player shares it, so a
+        /// container holding every player is never taken for one.
+        /// </summary>
+        public static Transform RemotePlayerRoot(string somniumId)
+        {
+            if (_container == null || string.IsNullOrEmpty(somniumId) || _container.AllPlayers == null) return null;
+            ISomniumPlayer player = _container.GetPlayerByID(somniumId);
+            if (player == null || player.Properties == null || player.Properties.IsLocal) return null;
+            Transform root = player.References?.Body?.Root;
+            if (root == null) return null;
+
+            var others = new List<Transform>();
+            foreach (ISomniumPlayer other in _container.AllPlayers)
+            {
+                if (other == null || other == player) continue;
+                Transform body = other.References?.Body?.Root;
+                if (body != null) others.Add(body);
+            }
+            while (root.parent != null && !others.Exists(o => o.IsChildOf(root.parent))) root = root.parent;
+            return root;
+        }
+
+        /// <summary>A remote player's head, or null for the local player or one not here.</summary>
+        public static Transform RemotePlayerHead(string somniumId)
+        {
+            if (_container == null || string.IsNullOrEmpty(somniumId)) return null;
+            ISomniumPlayer player = _container.GetPlayerByID(somniumId);
+            return player == null || player.Properties == null || player.Properties.IsLocal ? null : player.References?.Body?.Head;
+        }
+
         /// <summary>Where every other player's head is now, into <paramref name="into"/> (cleared first).</summary>
         public static void OtherPlayerHeads(List<Vector3> into)
         {
