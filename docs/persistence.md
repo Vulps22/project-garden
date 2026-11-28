@@ -142,22 +142,53 @@ them. Columns, which the world reads by position: `seed_id`, `display_name`, `ta
 - **An audit log** of every change: who, how much, why, which item, which instance, when. Kept 30 days, trimmed by a
   scheduled reducer.
 
-**Islands (decided, not built).** Island definitions live in the database as JSON, one row per island type: each
+**Islands (built 2026-11-20 on `persistence/islands`, untested in-world).** Island definitions live in the database as JSON, one row per island type: each
 piece as an asset id with position, rotation and scale, and each buy point socket as position and rotation. The seed
 decides where islands go, which sockets open and each buy point's rarity, the same for every instance with that seed;
 what a buy point stocks is per instance.
 
-- **A seed uses only islands uploaded before it:** each row has an upload time, and the islands for a seed are those
-  uploaded before that seed's midnight. An island uploaded today first appears tomorrow, so instances sharing a seed
-  always share a map.
+- **A session uses only islands published before it (2026-11-27, replacing "before the seed's midnight"):** every
+  instance row has a `created_at` (made by the first `join` naming its room), and a session places the islands whose
+  `published_at_ms` (last column, 0 while a draft from Garden Creator) is before it and not deleted before it. Existing
+  rows were set to their upload time by a one-use reducer, then removed. Every client in the instance reads the same row, so they share a map; an island
+  uploaded now appears in the next new session, so its creator can load a fresh instance and go looking for it at once.
+  Instances on the same seed may now have different islands.
 - **Islands are never edited, only deleted.** A delete stamps the row; seeds from the next midnight leave it out, and
-  the row itself goes 48 hours after the delete, so instances already using it outlive it (nobody grows that long).
+  the row itself goes 48 hours after the delete, so sessions already using it outlive it (nobody grows that long).
 - **Asset ids name prefabs the world ships,** not the database's: new islands from existing pieces need no upload, a
   new piece does. Pieces change rarely. They are shared, with the same ids, by Grow a Garden and the Island Creator.
 - **The shared pieces are a package of plain prefabs,** embedded in both projects as Somnilux is: meshes, materials
   and prefabs, no scripts (a script outside a world's asmdef never uploads). A piece's id is its prefab's file name in
   the item id style (`rock.basalt_tall`), never renamed once an island uses it. Each world maps ids to prefabs with
   its own small catalog component, the only per-world code.
+- **Built:** `island` (public: `island_id`, `name`, `category`, `definition`, `deleted_at_ms`, timestamps) and the
+  scheduled `island_purge`; `delete_island` (Vulps only) stamps a row and schedules its removal 48 hours on.
+  `Island_A` and `Island_B` were exported and imported with an upload time of 2026-11-01 (a one-use reducer, then
+  removed), and their prefabs and map pictures deleted. `IslandField` reads the rows for its session (`my_instance`'s
+  `created_at`), orders them by id, and builds each island from `IslandPieceCatalog` when its cell loads, with
+  `Climbable` and its buy point sockets in the row's order. Building measured the same as instantiating the prefab
+  (0.18 ms against 0.20 ms for the 14-rock island, Editor); should it cost frames in the client, it builds one rock a
+  frame. With the database down there are no islands, only Gardens (accepted). The map shows a triangle scaled to the
+  island's category until islands have pictures (later: generated on Vulps's server).
+- **Uploading (written 2026-11-21, not published; tested on a throwaway database):** Garden Creator binds with `join`
+  as Grow a Garden does (a first-timer gets a player row and starting Thatch), then calls
+  `publish_island(category, definition)`. The uploader is the caller's player (`island.uploader`, last column, "" on the
+  two imported islands), never a parameter; `name` is left "". Refused: a player with `can_create` false (`player`,
+  last column, default true), a category other than `outcrop`, `island` or `landmark`, a definition that is not JSON or
+  has no pieces, or a piece with no id (the module has no piece list). `delete_island` is Vulps's or the uploader's.
+  `set_can_create(somnium_id, can_create)` is Vulps's. `my_creator_status` gives the caller `can_create` (true with no
+  player row).
+- **Drafts (written 2026-11-28, not published):** `save_island(island_id, category, definition)` saves a draft
+  (`published_at_ms` 0, never placed): `island_id` 0 starts one, the caller's own draft is updated in place, the
+  caller's own published island (never edited) gets a new draft row. `publish_draft(island_id, category, definition)`
+  does the same with a non-zero id and publishes the resulting row now. Refused: no player, `can_create` false, a bad
+  category, a definition that is not JSON or has a piece with no id, a definition with neither pieces nor sockets
+  (the same for both; `publish_island` still needs pieces), or someone else's, deleted or missing island. `publish_island` stays until Garden Creator stops
+  calling it.
+- **Pieces:** `Assets/#User/IslandPieces/`, our own plain prefabs named by id: `rock.granite_01`–`14` and
+  `rock.grassy_01`–`16` (from the Blinktool rocks the two islands and the Garden use; mossy is called grassy). The
+  Garden prefab's rock formation uses them too (a grassy rock there has its collider off, as before). Every Blinktool rock
+  gets one before the Island Creator, for variety.
 
 **Storage (decided, not built).** The [[warehouse]] moves to the database; the account step goes, since every player
 already has a row.
@@ -238,9 +269,12 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
   table with data in it without a migration. The world reads columns by position, so earlier ones never move.
 - **The cost, accepted:** anyone who sends another player's Somnium id takes over their player. No recovery codes.
 
-**Almanac (decided, not built).** What a player has unlocked in the Almanac moves to the database: `AlmanacEntry`,
-a join table of Somnium id and seed id, carrying the per-crop record the device keeps today (`collected`, `planted`,
-`harvested`, `sold`, `best_sale`). The tutorial's *done* and the tips heard stay in local storage.
+**Almanac (built 2026-11-20, untested in-world).** What a player has unlocked in the Almanac is the database's:
+`almanac_entry` (private: `key`, `somnium_id`, `seed_id`, `planted`, `harvested`, `sold`, `best_sale`, timestamps),
+read through `my_almanac`. **Only buying a crop's seed at a buy point creates its entry** (`buy`), so having the row is
+having collected it; a Developer Market, warehouse or handed-over seed never unlocks anything. `plant` and `sell` count
+on an entry there is, and `almanac_harvested` (the harvester's client: harvesting happens on the master) the same. Records
+were reset: local copies do not count. The tutorial's *done* and the tips heard stay in local storage.
 
 **Operations.** Maincloud's free tier: 2,500 TeV a month, no card on file. The Dummy World's test session used
 0.063 TeV, roughly 0.00025 TeV a reducer call, so about 100 players a month use a fraction of a percent. Running out
@@ -254,7 +288,7 @@ for that, much later. Schema migrations with real player data are planned when b
 **Developer access stays out of the database, for good.** Vulps's own id in the code, and the one-session grants he
 makes in-world, are not touched by this migration or any other.
 
-**Moderation (decided, not built).** An uploaded island needs no approval: it enters the next seed.
+**Moderation (built 2026-11-20, untested in-world).** An uploaded island needs no approval: it enters the next seed.
 
 - **Report island,** in settings: "Stand on the island you want to report and press Continue".
 - **A reported island stops rendering at once,** in every instance: the row is marked reported, and every client,
@@ -262,6 +296,9 @@ makes in-world, are not touched by this migration or any other.
   island moves, and a gap is left where it stood. A seed's map never changes.
 - **Vulps is notified on joining:** "There are reported islands in need of your review". How a review works is
   undecided and out of scope.
+- **Built:** `island.reported` (last column, default false); `report_island` (any player who has joined). Settings → Report
+  island asks first, then reports the island under the player's feet. `IslandField` leaves a reported island's cell
+  empty and the map leaves it out; the seed's placement is untouched. Vulps's client says so once a session.
 
 **Live config (built 2026-11-14, untested in-world).** World settings that are not a crop's live in a key/value
 `Config` table (public), one row per setting; code casts each value to the type it expects (`ConfigLong` in the

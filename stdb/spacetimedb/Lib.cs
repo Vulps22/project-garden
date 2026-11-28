@@ -10,6 +10,7 @@ public static partial class Module
     private const string PLOT_GRACE_SECONDS = "plot_grace_seconds";
     private const int MAX_TEAMMATES = 4;
     private const string WAREHOUSE_KEY = "warehouse";
+    private const long ISLAND_PURGE_MICROS = 48L * 60 * 60 * 1_000_000;
     private const uint WAREHOUSE_WIDTH = 11;
     private const uint BOXES_PER_BAY = 8;
     private const string VULPS = "effa171e-b6a2-43c2-8b71-ee1a312e706d";
@@ -65,6 +66,8 @@ public static partial class Module
         public uint Bays;
         public Timestamp CreatedAt;
         public Timestamp UpdatedAt;
+        [Default(true)]
+        public bool CanCreate;
     }
 
     /// <summary>Something a player has unlocked for good ("warehouse"): having the row is having the key.</summary>
@@ -88,6 +91,62 @@ public static partial class Module
         public string SomniumId;
         public uint Socket;
         public string ItemId;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
+    /// <summary>
+    /// One island type the field may place, built from its definition (JSON: pieces by id with position, rotation and scale,
+    /// and buy point sockets by position and rotation). Never edited. A seed uses only islands created before its
+    /// midnight and not deleted before it; a deleted row goes 48 hours after its delete (docs/persistence.md → Islands).
+    /// </summary>
+    [Table(Accessor = "Island", Public = true)]
+    public partial struct Island
+    {
+        [PrimaryKey]
+        [AutoInc]
+        public ulong IslandId;
+        public string Name;
+        public string Category;
+        public string Definition;
+        public long DeletedAtMs;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+        [Default(false)]
+        public bool Reported;
+        [Default("")]
+        public string Uploader;
+        [Default(0L)]
+        public long PublishedAtMs;   // 0 while a draft; when set, sessions created after it may place the island
+    }
+
+    /// <summary>Removes a deleted island's row once every instance that could still be using it has outlived it.</summary>
+    [Table(Accessor = "IslandPurge", Scheduled = "PurgeIsland", ScheduledAt = "ScheduledAt")]
+    public partial struct IslandPurge
+    {
+        [PrimaryKey]
+        [AutoInc]
+        public ulong ScheduledId;
+        public ulong IslandId;
+        public ScheduleAt ScheduledAt;
+    }
+
+    /// <summary>
+    /// One player's record of one crop in the Almanac (docs/almanac.md). Only buying the crop's seed at a buy point creates
+    /// it, so having the row is having collected the crop; planting, harvesting and selling only count on a row there is.
+    /// </summary>
+    [Table(Accessor = "AlmanacEntry")]
+    public partial struct AlmanacEntry
+    {
+        [PrimaryKey]
+        public string Key;
+        [SpacetimeDB.Index.BTree]
+        public string SomniumId;
+        public string SeedId;
+        public uint Planted;
+        public uint Harvested;
+        public uint Sold;
+        public long BestSale;
         public Timestamp CreatedAt;
         public Timestamp UpdatedAt;
     }
@@ -262,6 +321,13 @@ public static partial class Module
         public long Thatch;
     }
 
+    /// <summary>Whether the caller may create islands in Garden Creator.</summary>
+    [SpacetimeDB.Type]
+    public partial struct CreatorStatus
+    {
+        public bool CanCreate;
+    }
+
     /// <summary>What Vulps's key page shows of a player in his room.</summary>
     [SpacetimeDB.Type]
     public partial struct DevPlayer
@@ -302,6 +368,7 @@ public static partial class Module
                 Name = name,
                 Thatch = balance,
                 Bays = 0,
+                CanCreate = true,
                 CreatedAt = ctx.Timestamp,
                 UpdatedAt = ctx.Timestamp,
             });
@@ -309,6 +376,7 @@ public static partial class Module
         }
 
         DemoWarehouse(ctx, somniumId);
+        if (InstanceOf(room).Length > 0) EnsureInstance(ctx, InstanceOf(room));   // its created_at decides which islands it places
 
         if (ctx.Db.Login.Identity.Find(ctx.Sender) is { } login)
         {
@@ -411,6 +479,172 @@ public static partial class Module
         return ctx.Db.Warehouse.SomniumId.Filter(login.SomniumId).ToList();
     }
 
+    /// <summary>
+    /// The caller uploads an island from Garden Creator (docs/persistence.md → Islands): its category and its definition
+    /// (pieces and sockets as JSON). The uploader is the caller's player, never a parameter. It enters the next midnight's
+    /// seed. Refused for a player who may not create, an unknown category, or a definition with no pieces.
+    /// </summary>
+    [Reducer]
+    public static void PublishIsland(ReducerContext ctx, string category, string definition)
+    {
+        Player player = CallerOf(ctx);
+        if (!player.CanCreate) throw new Exception("not allowed to create");
+        int pieces = CheckIsland(category, definition, allowNoPieces: false);
+        ctx.Db.Island.Insert(new Island
+        {
+            IslandId = 0, Name = "", Category = category, Definition = definition, DeletedAtMs = 0,
+            CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp, Reported = false, Uploader = player.SomniumId, PublishedAtMs = Ms(ctx.Timestamp),
+        });
+        Log.Info($"{player.Name} ({player.SomniumId}): published a {category} of {pieces} pieces");
+    }
+
+    /// <summary>
+    /// The caller saves an island from Garden Creator as a draft (never placed): islandId 0 starts a new one; their own
+    /// draft is updated in place; their own published island, which is never edited, gets a new draft beside it.
+    /// </summary>
+    [Reducer]
+    public static void SaveIsland(ReducerContext ctx, ulong islandId, string category, string definition) =>
+        SaveDraft(ctx, islandId, category, definition, publish: false);
+
+    /// <summary>As save_island, then publishes the resulting row (now): sessions created after it may place it. islandId must not be 0.</summary>
+    [Reducer]
+    public static void PublishDraft(ReducerContext ctx, ulong islandId, string category, string definition)
+    {
+        if (islandId == 0) throw new Exception("no island");
+        SaveDraft(ctx, islandId, category, definition, publish: true);
+    }
+
+    private static void SaveDraft(ReducerContext ctx, ulong islandId, string category, string definition, bool publish)
+    {
+        Player player = CallerOf(ctx);
+        if (!player.CanCreate) throw new Exception("not allowed to create");
+        CheckIsland(category, definition, allowNoPieces: true);
+        long published = publish ? Ms(ctx.Timestamp) : 0;
+        if (islandId != 0)
+        {
+            if (ctx.Db.Island.IslandId.Find(islandId) is not { } own || own.Uploader != player.SomniumId || own.DeletedAtMs != 0)
+                throw new Exception("not your island");
+            if (own.PublishedAtMs == 0)
+            {
+                own.Category = category;
+                own.Definition = definition;
+                own.PublishedAtMs = published;
+                own.UpdatedAt = ctx.Timestamp;
+                ctx.Db.Island.IslandId.Update(own);
+                Log.Info($"{player.Name}: {(publish ? "published" : "saved")} draft {islandId}");
+                return;
+            }
+        }
+        ctx.Db.Island.Insert(new Island
+        {
+            IslandId = 0, Name = "", Category = category, Definition = definition, DeletedAtMs = 0,
+            CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp, Reported = false, Uploader = player.SomniumId, PublishedAtMs = published,
+        });
+        Log.Info($"{player.Name}: {(publish ? "published" : "saved")} a new {category}{(islandId != 0 ? $" from island {islandId}" : "")}");
+    }
+
+    /// <summary>Refuses an unknown category or a definition that is not JSON, has a piece with no id, or has nothing in it.</summary>
+    private static int CheckIsland(string category, string definition, bool allowNoPieces)
+    {
+        if (category != "outcrop" && category != "island" && category != "landmark") throw new Exception($"unknown category '{category}'");
+        int pieces, sockets = 0;
+        try
+        {
+            using System.Text.Json.JsonDocument doc = System.Text.Json.JsonDocument.Parse(definition);
+            System.Text.Json.JsonElement root = doc.RootElement;
+            pieces = 0;
+            if (root.TryGetProperty("pieces", out System.Text.Json.JsonElement list) && list.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                pieces = list.GetArrayLength();
+                foreach (System.Text.Json.JsonElement piece in list.EnumerateArray())
+                    if (!piece.TryGetProperty("id", out System.Text.Json.JsonElement id) || string.IsNullOrWhiteSpace(id.GetString())) throw new Exception("a piece has no id");
+            }
+            if (root.TryGetProperty("sockets", out System.Text.Json.JsonElement s) && s.ValueKind == System.Text.Json.JsonValueKind.Array) sockets = s.GetArrayLength();
+        }
+        catch (System.Text.Json.JsonException) { throw new Exception("definition is not JSON"); }
+        if (pieces == 0 && (!allowNoPieces || sockets == 0)) throw new Exception("no pieces");
+        return pieces;
+    }
+
+    /// <summary>Vulps lets a player create islands, or stops them.</summary>
+    [Reducer]
+    public static void SetCanCreate(ReducerContext ctx, string somniumId, bool canCreate)
+    {
+        Player vulps = Vulps(ctx);
+        if (ctx.Db.Player.SomniumId.Find(somniumId) is not { } player) throw new Exception($"no player {somniumId}");
+        player.CanCreate = canCreate;
+        player.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Player.SomniumId.Update(player);
+        Log.Info($"{vulps.Name}: {somniumId} {(canCreate ? "may" : "may not")} create islands");
+    }
+
+    /// <summary>Whether the caller may create islands: true with no player row yet.</summary>
+    [View(Accessor = "MyCreatorStatus", Public = true)]
+    public static List<CreatorStatus> MyCreatorStatus(ViewContext ctx)
+    {
+        bool can = true;
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is { } login && ctx.Db.Player.SomniumId.Find(login.SomniumId) is { } player) can = player.CanCreate;
+        return new List<CreatorStatus> { new CreatorStatus { CanCreate = can } };
+    }
+
+    /// <summary>Vulps, or the island's uploader, deletes an island: seeds from the next midnight leave it out, and the row goes 48 hours later.</summary>
+    [Reducer]
+    public static void DeleteIsland(ReducerContext ctx, ulong islandId)
+    {
+        Player caller = CallerOf(ctx);
+        if (ctx.Db.Island.IslandId.Find(islandId) is not { } island) throw new Exception($"no island {islandId}");
+        if (caller.SomniumId != VULPS && (island.Uploader.Length == 0 || island.Uploader != caller.SomniumId)) throw new Exception("not your island");
+        if (island.DeletedAtMs != 0) return;
+        island.DeletedAtMs = Ms(ctx.Timestamp);
+        island.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Island.IslandId.Update(island);
+        ctx.Db.IslandPurge.Insert(new IslandPurge
+        {
+            ScheduledId = 0,
+            IslandId = islandId,
+            ScheduledAt = new ScheduleAt.Time(new Timestamp(ctx.Timestamp.MicrosecondsSinceUnixEpoch + ISLAND_PURGE_MICROS)),
+        });
+        Log.Info($"{caller.Name}: deleted island {islandId} '{island.Name}'");
+    }
+
+    /// <summary>A deleted island's 48 hours are up: its row goes.</summary>
+    [Reducer]
+    public static void PurgeIsland(ReducerContext ctx, IslandPurge purge)
+    {
+        if (!ctx.SenderAuth.IsInternal) throw new Exception("the scheduler's alone");
+        ctx.Db.Island.IslandId.Delete(purge.IslandId);
+        Log.Info($"island {purge.IslandId} purged");
+    }
+
+    /// <summary>The caller harvested a crop: counted in their Almanac if they have collected it. Harvesting happens on the master, so the harvester's client says so.</summary>
+    [Reducer]
+    public static void AlmanacHarvested(ReducerContext ctx, string seedId)
+    {
+        Player player = CallerOf(ctx);
+        Almanac(ctx, player.SomniumId, seedId, entry => { entry.Harvested += 1; return entry; });
+    }
+
+    /// <summary>The caller's own Almanac, and nobody else's.</summary>
+    [View(Accessor = "MyAlmanac", Public = true)]
+    public static List<AlmanacEntry> MyAlmanac(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login) return new List<AlmanacEntry>();
+        return ctx.Db.AlmanacEntry.SomniumId.Filter(login.SomniumId).ToList();
+    }
+
+    /// <summary>Any player reports the island they stand on: every client hides it at once; placement is untouched, so a gap is left.</summary>
+    [Reducer]
+    public static void ReportIsland(ReducerContext ctx, ulong islandId)
+    {
+        Player player = CallerOf(ctx);
+        if (ctx.Db.Island.IslandId.Find(islandId) is not { } island) throw new Exception($"no island {islandId}");
+        if (island.Reported) return;
+        island.Reported = true;
+        island.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Island.IslandId.Update(island);
+        Log.Info($"{player.Name} ({player.SomniumId}): reported island {islandId} '{island.Name}'");
+    }
+
     /// <summary>The caller's own keys, and nobody else's.</summary>
     [View(Accessor = "MyKeys", Public = true)]
     public static List<Keys> MyKeys(ViewContext ctx)
@@ -457,6 +691,8 @@ public static partial class Module
         Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
         if (player.Thatch < crop.BuyPrice) throw new Exception("cannot afford");
         Change(ctx, player, -crop.BuyPrice, "buy", seedId, room);
+        if (ctx.Db.AlmanacEntry.Key.Find(AlmanacKey(player.SomniumId, seedId)) is null)
+            ctx.Db.AlmanacEntry.Insert(new AlmanacEntry { Key = AlmanacKey(player.SomniumId, seedId), SomniumId = player.SomniumId, SeedId = seedId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         buyPoint.Sold = !buyPoint.Pinned;
         buyPoint.SeedNetId = 0;
         buyPoint.UpdatedAt = ctx.Timestamp;
@@ -628,6 +864,7 @@ public static partial class Module
             CreatedAt = ctx.Timestamp,
             UpdatedAt = ctx.Timestamp,
         });
+        Almanac(ctx, player.SomniumId, seedId, entry => { entry.Planted += 1; return entry; });
     }
 
     /// <summary>The Plot's owner frees a slot whose crop is done: withered away, harvested for the last time, or grown into something that takes no slot.</summary>
@@ -699,6 +936,7 @@ public static partial class Module
         long cap = (long)Math.Ceiling(crop.SellValue * strongestBuff * (1 + allUpgrades));
         if (value < crop.SellValue || value > cap) throw new Exception($"value {value} outside {crop.SellValue}-{cap}");
         Change(ctx, player, value, "sell", seedId, room);
+        Almanac(ctx, player.SomniumId, seedId, entry => { entry.Sold += 1; entry.BestSale = Math.Max(entry.BestSale, value); return entry; });
     }
 
     /// <summary>Drops audit rows older than 30 days.</summary>
@@ -765,6 +1003,17 @@ public static partial class Module
     private static string BuyPointKey(string instance, string buyPointId) => instance + "|" + buyPointId;
 
     private static string PlotKey(string instance, string plotId) => instance + "|" + plotId;
+
+    private static string AlmanacKey(string somniumId, string seedId) => somniumId + "|" + seedId;
+
+    /// <summary>Changes a player's Almanac entry for a crop, if they have one; nothing for a crop they have not collected.</summary>
+    private static void Almanac(ReducerContext ctx, string somniumId, string seedId, Func<AlmanacEntry, AlmanacEntry> change)
+    {
+        if (ctx.Db.AlmanacEntry.Key.Find(AlmanacKey(somniumId, seedId)) is not { } entry) return;
+        entry = change(entry);
+        entry.UpdatedAt = ctx.Timestamp;
+        ctx.Db.AlmanacEntry.Key.Update(entry);
+    }
 
     private static string ShelfKey(string somniumId, uint socket) => somniumId + "|" + socket;
 
