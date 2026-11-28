@@ -102,6 +102,20 @@ namespace Vulps.GrowAGarden
             return root;
         }
 
+        /// <summary>
+        /// A remote player's visible avatar, or null. Somnium keeps it apart from the player's rig, at the top of the scene,
+        /// named "Avatar for Player [&lt;nickname&gt;] [&lt;photon id&gt;]" (found by the warehouse probe, 2026-11-20); a name is
+        /// the only link, so it is looked up by name, once, when asked. Should Somnium rename it, this finds nothing.
+        /// </summary>
+        public static Transform RemoteAvatarRoot(string somniumId)
+        {
+            if (_container == null || string.IsNullOrEmpty(somniumId)) return null;
+            ISomniumPlayer player = _container.GetPlayerByID(somniumId);
+            if (player == null || player.Properties == null || player.Properties.IsLocal) return null;
+            GameObject avatar = GameObject.Find($"Avatar for Player [{player.Properties.NickName}] [{player.Properties.PhotonId}]");
+            return avatar == null ? null : avatar.transform;
+        }
+
         /// <summary>A remote player's head, or null for the local player or one not here.</summary>
         public static Transform RemotePlayerHead(string somniumId)
         {

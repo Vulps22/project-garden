@@ -53,6 +53,9 @@ namespace Vulps.GrowAGarden
         public static Vector3 CameraPosition { get; private set; }
         private static bool _hasCamera;
 
+        /// <summary>Whether the camera's position is known yet.</summary>
+        public static bool HasCamera => _hasCamera;
+
         /// <summary>Asks one watcher's key again now, as if the player had moved: for a watcher whose grid itself changed.</summary>
         public static void Recheck(Action<Vector3> changed)
         {

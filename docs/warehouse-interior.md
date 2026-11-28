@@ -93,6 +93,9 @@ ground storey from the player row's `bays`, which counts **tiles**, not boxes.
 - **Only on its owner's client:** a player who holds the `warehouse` key (`keys`, read through `my_keys`) sees every
   shed open; the shed nearest them (within 40 m) builds their interior from their `bays`. Every other open shed shows a
   dark wall just inside its door. A lamp every three cells.
+- **Only through the door** (2026-11-20): passing in front of the door or through its frame enters the warehouse; being
+  anywhere else outside leaves it. Flying into the interior's space through a wall does nothing: no interior drawn, no
+  interior colliders, not hidden from others; the player is in the open air behind the shed.
 - **Drawing follows each camera, physics follows the body** (2026-11-17): a 2D player's camera stands behind their
   head, so whether the interior draws in full (and the shed's walls go) is decided per camera as it renders. The
   interior's colliders are on only while the player's body is inside or in the doorway, and the shed's sides and back
@@ -108,7 +111,8 @@ ground storey from the player row's `bays`, which counts **tiles**, not boxes.
   walls never hide the interior.
 - **Hidden while inside (built 2026-11-19, untested with two players):** when the owner's body goes in or out of
   their interior, their client says so (`WarehousePresence`, SceneManager message id 29, said again to a joiner).
-  Every other client turns off every renderer, collider and canvas under that player's rig (climbed from their body
+  Every other client turns off every renderer, collider and canvas under that player's rig and under their avatar,
+  which Somnium keeps apart from the rig (`Avatar for Player [<nickname>] [<photon id>]`, found by the probe, 2026-11-20), (climbed from their body
   as far as no other player shares it), and on the way out turns back on exactly what it turned off. Nothing polls:
   if testing shows Somnium switching parts back on, that is answered with an event. The owner's own client hides nothing.
 - **Not built yet:** upper storeys (so 110 bays at most for now). Storing and taking out: [[persistence#The warehouse table|persistence → The warehouse table]].

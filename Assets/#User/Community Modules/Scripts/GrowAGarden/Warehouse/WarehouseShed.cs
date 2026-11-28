@@ -76,6 +76,24 @@ namespace Vulps.GrowAGarden.Warehouse
 
         private static readonly List<WarehouseShed> _sheds = new List<WarehouseShed>();
 
+        /// <summary>The shed whose interior the local camera is in, or null. What stands in the interior's space hides while it is set.</summary>
+        public static WarehouseShed ViewIn { get; private set; }
+
+        /// <summary>The shed whose interior the local player's body is in, or null. What stands in the interior's space stops colliding while it is set.</summary>
+        public static WarehouseShed BodyIn { get; private set; }
+
+        /// <summary>ViewIn or BodyIn changed.</summary>
+        public static event System.Action InsideChanged;
+
+        private static void SetIn(WarehouseShed shed, bool inside, bool view)
+        {
+            WarehouseShed now = view ? ViewIn : BodyIn;
+            WarehouseShed next = inside ? shed : now == shed ? null : now;
+            if (next == now) return;
+            if (view) ViewIn = next; else BodyIn = next;
+            InsideChanged?.Invoke();
+        }
+
         private Transform _interior;
         private Material _wood;
         private Material _frame;
@@ -211,47 +229,75 @@ namespace Vulps.GrowAGarden.Warehouse
         /// <summary>Asked again each time the player crosses the near grid: whether this is still the shed nearest them.</summary>
         private void OnPlayerMoved(Vector3 at) => CheckNearest();
 
-        /// <summary>1 inside this interior (or its doorway), 0 outside or with no interior: what the body and view watchers key on.</summary>
-        private Vector2Int Key(Vector3 world) => _interior != null && Inside(transform.InverseTransformPoint(world)) ? Vector2Int.one : Vector2Int.zero;
+        private const int OUTSIDE = 0, APPROACH = 1, DOORWAY = 2, INTERIOR = 3;
+        private const float APPROACH_DEPTH = 0.6f;   // in front of the door: deep enough that walking or flying in cannot skip it in a frame
 
         /// <summary>
-        /// Physics follows the body (the head): the interior's walls, floor and shelves are solid only while the player is
-        /// inside (or in the doorway), and the shed's own sides and back only while they are outside. Otherwise the interior's
-        /// walls would stand invisible in the air behind the shed for anyone flying past.
+        /// Where a point is, as the body and view watchers key on it: outside, in front of the door, in the door frame, or in
+        /// the interior's space. With no interior, always outside.
+        /// </summary>
+        private int Band(Vector3 world)
+        {
+            if (_interior == null) return OUTSIDE;
+            Vector3 local = transform.InverseTransformPoint(world);
+            if (local.y > 2f * STOREY) return OUTSIDE;
+            bool atDoor = Mathf.Abs(local.x) < DOOR_HALF && local.y < DOOR_HEIGHT + 0.5f;
+            if (atDoor && local.z >= 0.05f && local.z < APPROACH_DEPTH) return APPROACH;
+            if (atDoor && local.z < 0.05f && local.z > -0.5f) return DOORWAY;
+            return local.x < 1f && local.x > 1f - _width && local.z < 0f && local.z > -(_rows + 1) ? INTERIOR : OUTSIDE;
+        }
+
+        private Vector2Int Key(Vector3 world) => new Vector2Int(Band(world), 0);
+
+        /// <summary>
+        /// The warehouse is only entered through its door: passing in front of it or through its frame sets this, and being
+        /// anywhere else outside clears it. Flying into the interior's space through a wall leaves it unset, and the player is
+        /// simply in the open air behind the shed.
+        /// </summary>
+        private bool _entered;
+
+        /// <summary>
+        /// Physics follows the body (the head): the interior's walls, floor and shelves are solid only while the player is in
+        /// (through the door), and the shed's own sides and back only while they are not. Otherwise the interior's walls would
+        /// stand invisible in the air behind the shed for anyone flying past.
         /// </summary>
         private void OnBodyMoved(Vector3 at)
         {
-            bool inside = Key(at) == Vector2Int.one;
-            if (inside == _bodyInside) return;
-            _bodyInside = inside;
-            WarehousePresence.SetLocalInside(inside);
-            foreach (Collider c in _interiorColliders) if (c != null) c.enabled = inside;
-            foreach (Collider c in _bodyColliders) if (c != null) c.enabled = !inside;
+            int band = Band(at);
+            if (band == APPROACH || band == DOORWAY) _entered = true;
+            else if (band == OUTSIDE) _entered = false;
+            bool inside = band == DOORWAY || (band == INTERIOR && _entered);
+            if (inside != _bodyInside)
+            {
+                _bodyInside = inside;
+                WarehousePresence.SetLocalInside(inside);
+                SetIn(this, inside, false);
+                foreach (Collider c in _interiorColliders) if (c != null) c.enabled = inside;
+                foreach (Collider c in _bodyColliders) if (c != null) c.enabled = !inside;
+            }
+            ApplyView();
         }
+
+        private void OnViewMoved(Vector3 at) => ApplyView();
 
         /// <summary>
         /// What is drawn follows the camera, not the player: a 2D player's camera stands behind their head, so it can be
-        /// outside while they are in. Inside, the interior draws in full and the shed's own walls go; outside, the interior
-        /// shows through the doorway only.
+        /// outside while they are in. The interior draws in full, and the shed's own walls go, only while the camera is in its
+        /// frame or its space and the player came in through the door; otherwise it shows through the doorway only.
         /// </summary>
-        private void OnViewMoved(Vector3 at)
+        private void ApplyView()
         {
-            bool inside = Key(at) == Vector2Int.one;
-            if (inside == _drawnInside || _interior == null) return;
+            if (_interior == null) return;
+            int band = PlayerTracker.HasCamera ? Band(PlayerTracker.CameraPosition) : OUTSIDE;
+            bool inside = _entered && (band == DOORWAY || band == INTERIOR);
+            if (inside == _drawnInside) return;
             _drawnInside = inside;
+            SetIn(this, inside, true);
             if (_body != null) _body.enabled = !inside;
             if (_stored != null) _stored.gameObject.SetActive(inside);
             var comp = (float)(inside ? UnityEngine.Rendering.CompareFunction.Always : UnityEngine.Rendering.CompareFunction.Equal);
             _wood.SetFloat(StencilComp, comp);
             _frame.SetFloat(StencilComp, comp);
-        }
-
-        /// <summary>In the interior, or in the doorway itself: past there the doorway mask is too near to be drawn.</summary>
-        private bool Inside(Vector3 local)
-        {
-            if (local.y > 2f * STOREY) return false;
-            if (local.z < 0.05f && local.z > -0.5f && Mathf.Abs(local.x) < DOOR_HALF && local.y < DOOR_HEIGHT + 0.5f) return true;
-            return local.x < 1f && local.x > 1f - _width && local.z < 0f && local.z > -(_rows + 1);
         }
 
         private bool IsNearest()
@@ -359,6 +405,8 @@ namespace Vulps.GrowAGarden.Warehouse
             if (_bodyInside) WarehousePresence.SetLocalInside(false);
             _bodyInside = false;
             _drawnInside = false;
+            SetIn(this, false, false);
+            SetIn(this, false, true);
             _interiorColliders = System.Array.Empty<Collider>();
             _boxes.Clear();
             _shown.Clear();
@@ -366,7 +414,7 @@ namespace Vulps.GrowAGarden.Warehouse
             if (_body != null) _body.enabled = true;
             foreach (Collider c in _bodyColliders) if (c != null) c.enabled = true;
             Backdrop(_open && bays < 0);
-            if (bays < 0) return;
+            if (bays < 0) { _entered = false; return; }
 
             if (_wood == null) _wood = new Material(_interiorWood);
             if (_frame == null) _frame = new Material(_interiorFrame);

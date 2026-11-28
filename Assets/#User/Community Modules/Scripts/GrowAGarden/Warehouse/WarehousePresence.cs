@@ -22,6 +22,7 @@ namespace Vulps.GrowAGarden.Warehouse
         private class Hidden
         {
             public Transform Root;
+            public Transform Avatar;   // the visible avatar, which Somnium keeps apart from the rig
             public readonly List<Renderer> Renderers = new List<Renderer>();
             public readonly List<Collider> Colliders = new List<Collider>();
             public readonly List<Canvas> Canvases = new List<Canvas>();
@@ -90,20 +91,23 @@ namespace Vulps.GrowAGarden.Warehouse
             if (!_hidden.TryGetValue(id, out Hidden hidden)) _hidden[id] = hidden = new Hidden();
             hidden.Root = PlayerManager.RemotePlayerRoot(id);
             if (hidden.Root == null) { Logger.Warn($"Hide() '{gameObject.name}' — no rig here for '{id}'; left visible"); return; }
+            hidden.Avatar = PlayerManager.RemoteAvatarRoot(id);
             int before = hidden.Renderers.Count + hidden.Colliders.Count + hidden.Canvases.Count;
-            TurnOff(hidden);
-            Logger.Info($"Hide() '{gameObject.name}' — '{id}' is in their warehouse: hid '{hidden.Root.name}' ({hidden.Renderers.Count} renderers, {hidden.Colliders.Count} colliders, {hidden.Canvases.Count} canvases; {before} before)");
+            TurnOff(hidden, hidden.Root);
+            if (hidden.Avatar != null) TurnOff(hidden, hidden.Avatar);
+            else Logger.Warn($"Hide() '{gameObject.name}' — no avatar found for '{id}'; it stays visible");
+            Logger.Info($"Hide() '{gameObject.name}' — '{id}' is in their warehouse: hid '{hidden.Root.name}' and '{(hidden.Avatar == null ? "<no avatar>" : hidden.Avatar.name)}' ({hidden.Renderers.Count} renderers, {hidden.Colliders.Count} colliders, {hidden.Canvases.Count} canvases; {before} before)");
             if (PlayerManager.LocalPlayerId == DevTools.Developer.ID) Probe(id, hidden.Root);
         }
 
-        /// <summary>Everything showing or solid under the rig goes off, and is remembered so only that comes back.</summary>
-        private static void TurnOff(Hidden hidden)
+        /// <summary>Everything showing or solid under a root (the rig, or the avatar) goes off, and is remembered so only that comes back.</summary>
+        private static void TurnOff(Hidden hidden, Transform root)
         {
-            foreach (Renderer r in hidden.Root.GetComponentsInChildren<Renderer>(true))
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
                 if (r.enabled) { r.enabled = false; hidden.Renderers.Add(r); }
-            foreach (Collider c in hidden.Root.GetComponentsInChildren<Collider>(true))
+            foreach (Collider c in root.GetComponentsInChildren<Collider>(true))
                 if (c.enabled) { c.enabled = false; hidden.Colliders.Add(c); }
-            foreach (Canvas c in hidden.Root.GetComponentsInChildren<Canvas>(true))
+            foreach (Canvas c in root.GetComponentsInChildren<Canvas>(true))
                 if (c.enabled) { c.enabled = false; hidden.Canvases.Add(c); }
         }
 
