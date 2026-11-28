@@ -333,6 +333,13 @@ ARCH_ROOTS = [   # start inside the trunk, leave it ~13 m up, bow out over the P
 ]
 ARCH_RADII = (1.9, 0.34)    # at the soil the inner foot fits the 0.78 m strip between Plots
 
+# Plot 0 has the warehouse shed beside its outer edge (work frame: walls X 2.15 to 4.35, door face Y -0.63, back Y 1.77,
+# ground Z 0.5, eaves 3.8). Its outer arch root, which landed in the shed's doorway, comes down behind the shed instead and
+# grows down the outside of its far wall, clear of the door. Its own mesh (ShedRoot), unskinned, so the shed can hide it
+# while its owner is inside: the warehouse interior stands where it passes (docs/warehouse-interior.md).
+SHED_ROOT = [Vector((3.2, 6.5, 17.0)), Vector((4.9, 4.6, 13.0)), Vector((5.7, 2.9, 9.0)), Vector((5.5, 1.9, 5.6)),
+             Vector((5.2, 1.2, 3.2)), Vector((5.0, 0.6, 1.6)), Vector((4.9, 0.2, 0.5)), Vector((4.9, 0.3, -2.5))]
+
 
 def outside(rock, centre, q):
     """The rock's outer surface level with q, seen from beyond the island; the rocks overlap, so the nearest
@@ -347,10 +354,17 @@ def outside(rock, centre, q):
     return hit, (normal if normal.dot(h) > 0 else -normal)
 
 
-def roots(rock, centre, lod):
+def arch(pts, lod):
+    """An arch root as (path, radii): thick where it leaves the trunk, thin at its foot."""
+    path = smooth_path(pts, 2 if lod else 4)
+    r0, r1 = ARCH_RADII
+    return path, [r0 + (r1 - r0) * (k / (len(path) - 1)) ** 0.7 for k in range(len(path))]
+
+
+def roots(rock, centre, lod, arches=None):
     """Every root as (path, radii). centre: the island's vertical axis in the work frame."""
     out = []
-    for pts in ARCH_ROOTS:
+    for pts in (ARCH_ROOTS if arches is None else arches):
         path = smooth_path(pts, 2 if lod else 4)
         r0, r1 = ARCH_RADII
         out.append((path, [r0 + (r1 - r0) * (k / (len(path) - 1)) ** 0.7 for k in range(len(path))]))
@@ -529,7 +543,8 @@ for pi, plot in enumerate(PLOTS):
     from_garden = to_garden.inverted()
     rock = BVHTree.FromPolygons([from_garden @ v for v in island_v], island_f)
     c = from_garden @ Vector((-rock_centre_unity.x, -rock_centre_unity.z, 0))
-    hi_roots, lo_roots = roots(rock, c, False), roots(rock, c, True)
+    arches = [ARCH_ROOTS[0]] if pi == 0 else ARCH_ROOTS
+    hi_roots, lo_roots = roots(rock, c, False, arches), roots(rock, c, True, arches)
 
     trunk_g = Geo(); trunk_g.add(*trunk_hi)
     trunk_g2 = Geo(); trunk_g2.add(*trunk_lo)
@@ -545,6 +560,12 @@ for pi, plot in enumerate(PLOTS):
         emit_multi("Canopy_LOD1", [(g, leaf_mat if k == 0 else leaf_light_mat) for pair in crowns_lo for k, g in enumerate(pair)],
                    to_local, mirrored),
     ]
+    if pi == 0:
+        shed_hi, shed_lo = Geo(), Geo()
+        shed_hi.add(*tube(*arch(SHED_ROOT, False), 6))
+        shed_lo.add(*tube(*arch(SHED_ROOT, True), 4))
+        objs += [emit("ShedRoot_LOD0", shed_hi, bark_mat, to_local, mirrored),
+                 emit("ShedRoot_LOD1", shed_lo, bark_mat, to_local, mirrored)]
     roots_ob = emit("Roots_LOD0", roots_hi, bark_mat, to_local, mirrored)
     pivot = link(bpy.data.objects.new("Pivot", None))    # the trunk's base on the soil: the tree grows and topples about it
     pivot.location = to_local @ Vector((TOP.x, TOP.y, 0))
@@ -752,6 +773,9 @@ if preview_dir != "-":
     shot("ygg_cliff", centre + (to_garden @ Vector((25, 45, -25)) - centre), centre + Vector((0, 0, -10)), 26)
     shot("ygg_under", to_garden @ Vector((-45, 20, -40)), to_garden @ Vector((-5, 3, -18)), 24)
     shot("ygg_side", to_garden @ Vector((14, -10, 4)), to_garden @ Vector((0.3, 1.5, 6)), 22)
+    if PREVIEW_PLOT == 0:   # the warehouse shed's door, clear of the root
+        shot("ygg_shed", to_garden @ Vector((3.0, -9.0, 2.2)), to_garden @ Vector((3.6, 0.5, 3.5)), 24)
+        shot("ygg_shed_side", to_garden @ Vector((11.0, -5.0, 4.0)), to_garden @ Vector((4.5, 1.0, 3.0)), 22)
     seed_ob.location = (0, 0, 0)
     for o in scene.objects:
         o.hide_render = o is not seed_ob

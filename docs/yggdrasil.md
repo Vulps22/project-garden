@@ -137,6 +137,10 @@ Its time runs out, or its Plot is freed and then claimed again. Seconds after th
   rumble (`sounds/Yggdrasil/yggdrasil_sounds.py`, `earth_rise.wav`), its mixer group copied from the Garden's dome so it
   follows the Ambience volume; the buff record on the Plot; the colliders; the dying.
 - **`RootDangle`** (`WorldTree/`, on each variant): the roots' rope swing, off until the roots let go.
+- **Plot 0 and the warehouse shed (2026-11-20):** its outer arch root landed in the shed's doorway. It now comes down
+  behind the shed and grows down the outside of its far wall (`SHED_ROOT` in the Blender script), as its own unskinned
+  mesh, `ShedRoot_LOD0`/`_LOD1`. While the local camera is inside that Garden's shed it hides, and while the body is,
+  its collider is off (`WarehouseShed.InsideChanged`): the warehouse interior stands where it passes.
 - **The tree in the prefab:** `Tree` (the `Climbable` marker) → `Variant_0`–`3`, each a pivot at its trunk's base →
   the model, unpacked, with mesh colliders on the trunk, roots and crowns, each crown under a `Shed_` pivot at its middle.
 

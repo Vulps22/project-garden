@@ -49,6 +49,13 @@ namespace Vulps.GrowAGarden.WorldTree
         private readonly List<(Material material, Color colour)> _leafMaterials = new List<(Material, Color)>();
         private readonly List<Material> _instances = new List<Material>();
         private Collider[] _colliders = new Collider[0];
+
+        // The root that grows down the warehouse shed's outer wall (Plot 0's variant only): it stands where the shed's
+        // interior is, so it hides while the local camera is in that shed and stops colliding while the body is.
+        private readonly List<Renderer> _shedRoots = new List<Renderer>();
+        private readonly HashSet<Collider> _shedColliders = new HashSet<Collider>();
+        private Garden _garden;
+        private bool _shedViewIn, _shedBodyIn;
         private RootDangle _dangle;
         private GameObject _farCanopy;
         private bool _rumbled, _released, _materialsTaken;
@@ -64,6 +71,7 @@ namespace Vulps.GrowAGarden.WorldTree
         private void OnDestroy()
         {
             if (_lease != null) _lease.OwnerChanged -= OnOwnerChanged;
+            Warehouse.WarehouseShed.InsideChanged -= OnShedInsideChanged;
             foreach (Material material in _instances) Destroy(material);
         }
 
@@ -91,8 +99,19 @@ namespace Vulps.GrowAGarden.WorldTree
             {
                 if (t.name.StartsWith("Shed_")) _crowns.Add((t, t.localScale));
                 if (t.name.StartsWith("Canopy_LOD1")) _farCanopy = t.gameObject;
+                if (t.name.StartsWith("ShedRoot"))
+                {
+                    if (t.TryGetComponent(out Renderer r)) _shedRoots.Add(r);
+                    foreach (Collider c in t.GetComponents<Collider>()) _shedColliders.Add(c);
+                }
             }
             _colliders = _variant.GetComponentsInChildren<Collider>(true);
+            _garden = _lease.GetComponentInParent<Garden>();
+            if (_shedRoots.Count > 0 || _shedColliders.Count > 0)
+            {
+                Warehouse.WarehouseShed.InsideChanged += OnShedInsideChanged;
+                OnShedInsideChanged();
+            }
             _dangle = _variant.GetComponentInChildren<RootDangle>(true);
             if (_dangle != null) _dangle.enabled = false;
 
@@ -104,6 +123,16 @@ namespace Vulps.GrowAGarden.WorldTree
             Logger.Info($"Placed() '{gameObject.name}' — standing behind Plot {index} of its Garden at {_tree.position}");
             return true;
         }
+
+        /// <summary>The local player went into or out of the shed beside this tree's Plot: its shed root hides or shows.</summary>
+        private void OnShedInsideChanged()
+        {
+            _shedViewIn = Mine(Warehouse.WarehouseShed.ViewIn);
+            _shedBodyIn = Mine(Warehouse.WarehouseShed.BodyIn);
+            foreach (Renderer r in _shedRoots) if (r != null) r.enabled = !_shedViewIn;
+        }
+
+        private bool Mine(Warehouse.WarehouseShed shed) => shed != null && _garden != null && shed.GetComponentInParent<Garden>() == _garden;
 
         /// <summary>Its Plot freed and then claimed again starts the fall. Decided on the master.</summary>
         private void OnOwnerChanged(PlotLeaseManager lease)
@@ -129,7 +158,7 @@ namespace Vulps.GrowAGarden.WorldTree
             Decide(now, formed);
             Buff();
             Build((float)built);
-            foreach (Collider c in _colliders) c.enabled = formed && dying < LetGo;
+            foreach (Collider c in _colliders) c.enabled = formed && dying < LetGo && !(_shedBodyIn && _shedColliders.Contains(c));
             if (dying >= 0) Die((float)dying);
         }
 
