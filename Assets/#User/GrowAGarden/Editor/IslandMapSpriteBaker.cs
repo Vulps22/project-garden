@@ -7,7 +7,7 @@ using Vulps.GrowAGarden.Islands;
 
 namespace Vulps.GrowAGarden.EditorTools
 {
-    /// <summary>Renders each island prefab, and the Garden, from directly above into a transparent sprite for the tablet map.</summary>
+    /// <summary>Renders the Garden from directly above into a transparent sprite for the tablet map.</summary>
     public static class IslandMapSpriteBaker
     {
         private const string SEARCH = "Assets/#User/GrowAGarden";
@@ -16,7 +16,7 @@ namespace Vulps.GrowAGarden.EditorTools
         private const int RESOLUTION = 256;
         private static readonly Color KEY = new Color(1f, 0f, 1f, 1f);
 
-        /// <summary>Bakes every prefab under the Grow A Garden folder that carries SpawnableIsland, plus the Garden.</summary>
+        /// <summary>Bakes the Garden. Islands are built from database rows and have no prefabs to bake (docs/persistence.md → Islands).</summary>
         [MenuItem("Grow A Garden/Bake Island Map Sprites")]
         public static void BakeAll()
         {
@@ -28,7 +28,7 @@ namespace Vulps.GrowAGarden.EditorTools
                 string path = AssetDatabase.GUIDToAssetPath(guid);
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 if (prefab == null) continue;
-                if (prefab.GetComponent<SpawnableIsland>() == null && prefab.name != GARDEN) continue;
+                if (prefab.name != GARDEN) continue;
                 if (Bake(path)) baked++;
             }
             AssetDatabase.SaveAssets();
@@ -102,17 +102,6 @@ namespace Vulps.GrowAGarden.EditorTools
             importer.mipmapEnabled = false;
             importer.SaveAndReimport();
             Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(pngPath);
-
-            if (prefab.GetComponent<SpawnableIsland>() != null)
-            {
-                GameObject contents = PrefabUtility.LoadPrefabContents(prefabPath);
-                var so = new SerializedObject(contents.GetComponent<SpawnableIsland>());
-                so.FindProperty("_mapSprite").objectReferenceValue = sprite;
-                so.FindProperty("_mapSpan").floatValue = span;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                PrefabUtility.SaveAsPrefabAsset(contents, prefabPath);
-                PrefabUtility.UnloadPrefabContents(contents);
-            }
 
             Logger.Info($"Bake() 'IslandMapSpriteBaker' — '{prefab.name}' → {pngPath}, spans {span:F0} m");
             return true;

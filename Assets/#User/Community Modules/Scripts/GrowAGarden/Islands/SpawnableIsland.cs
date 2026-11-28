@@ -11,17 +11,12 @@ namespace Vulps.GrowAGarden.Islands
         Landmark,
     }
 
-    /// <summary>Marks a prefab as an island the field may place, and says which size category it belongs to.</summary>
+    /// <summary>Marks an island the field placed (built from its database row) and says which size category it belongs to.</summary>
     public class SpawnableIsland : MonoBehaviour
     {
         [Tooltip("The size category. The field reserves this category's full box for the island, whatever it actually contains.")]
         [SerializeField] private IslandCategory _category = IslandCategory.Outcrop;
 
-        [Tooltip("Top-down picture of this island for the tablet map. Set by Grow A Garden > Bake Island Map Sprites.")]
-        [SerializeField] private Sprite _mapSprite;
-
-        [Tooltip("How many metres the map sprite spans, edge to edge, centred on this object. Set by the baker.")]
-        [SerializeField] private float _mapSpan;
 
         private BuyPointSocket[] _sockets;
 
@@ -30,6 +25,16 @@ namespace Vulps.GrowAGarden.Islands
 
         /// <summary>Whether the field placed this, and so has a cell.</summary>
         public bool HasCell { get; private set; }
+
+        /// <summary>The database row this island was built from, 0 for none.</summary>
+        public ulong IslandId { get; private set; }
+
+        /// <summary>Sets the row and size category of an island built at runtime from its database row.</summary>
+        public void Define(ulong islandId, IslandCategory category)
+        {
+            IslandId = islandId;
+            _category = category;
+        }
 
         /// <summary>Records which cell the field placed this in.</summary>
         public void PlacedIn(Vector2Int cell)
@@ -41,13 +46,19 @@ namespace Vulps.GrowAGarden.Islands
         /// <summary>This island's buy point sockets, in hierarchy order: a buy point's id is its socket's place in this list.</summary>
         public BuyPointSocket[] Sockets => _sockets ??= GetComponentsInChildren<BuyPointSocket>(true);
 
-        /// <summary>Puts buy points on the sockets a hash picks, anywhere from none to all of them, each with a rarity from 1 to 100. Same hash, same buy points, on every client.</summary>
-        public void OpenBuyPoints(ulong hash, BuyPoint prefab)
+        /// <summary>
+        /// Puts buy points on the sockets a hash picks, each with a rarity from 1 to 100; same hash, same buy points, on every
+        /// client. An ordinary island opens none to all, leaning common. A landmark opens at least half, leaning to all, and
+        /// leans rare: none below x10, about half above x40.
+        /// </summary>
+        public void OpenBuyPoints(ulong hash, BuyPoint prefab, bool landmark = false)
         {
             BuyPointSocket[] sockets = Sockets;
             if (sockets.Length == 0 || prefab == null) return;
 
-            int count = Mathf.Min(sockets.Length, (int)(IslandField.Unit(hash, 0) * (sockets.Length + 1)));
+            int least = landmark ? (sockets.Length + 1) / 2 : 0;
+            float lean = landmark ? Mathf.Sqrt(IslandField.Unit(hash, 0)) : IslandField.Unit(hash, 0);
+            int count = Mathf.Min(sockets.Length, least + (int)(lean * (sockets.Length - least + 1)));
 
             var order = new List<int>(sockets.Length);
             for (int i = 0; i < sockets.Length; i++) order.Add(i);
@@ -61,7 +72,8 @@ namespace Vulps.GrowAGarden.Islands
             {
                 int socket = order[i];
                 // Most buy points lean common and a few lean rare: x1 to x100, half of them x7 or below.
-                int rarity = 1 + Mathf.Min(99, (int)(Mathf.Pow(IslandField.Unit(hash, (uint)(1000 + socket)), 4f) * 100f));
+                float u = IslandField.Unit(hash, (uint)(1000 + socket));
+                int rarity = landmark ? 10 + Mathf.Min(90, (int)(Mathf.Pow(u, 1.6f) * 91f)) : 1 + Mathf.Min(99, (int)(Mathf.Pow(u, 4f) * 100f));
                 sockets[socket].Open(prefab, rarity);
             }
         }
@@ -72,11 +84,6 @@ namespace Vulps.GrowAGarden.Islands
         /// <summary>This island's size category.</summary>
         public IslandCategory Category => _category;
 
-        /// <summary>Top-down picture for the tablet map, or null if none has been baked.</summary>
-        public Sprite MapSprite => _mapSprite;
-
-        /// <summary>Metres the map sprite spans, edge to edge.</summary>
-        public float MapSpan => _mapSpan;
 
         /// <summary>The largest an island of a category may be: width (X), height (Y), depth (Z), in metres.</summary>
         public static Vector3 MaxSize(IslandCategory category)

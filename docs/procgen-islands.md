@@ -120,6 +120,28 @@ Unity prefabs.**
   islands are places you *find* things, not places you farm.
 - **Flight** is ours, hand-driven: [[flight]].
 
+## Curated sky
+
+**Status (2026-11-28):** built, compiles clean, untested in-world. Vulps: "a landmark should be a sight to behold, not five
+in a bundle".
+
+- **Category first, then the island:** a cell that holds something is an outcrop (65%) or an island (35%), then an
+  island of that category by the hash, so how many rows a category has no longer sets how often it appears. A category
+  with none falls back to the other.
+- **Landmarks are placed by region,** 6 × 6 cells (about 900 m): half of regions get one, in one of the region's four
+  middle cells, so landmarks stand at least 750 m apart. The cells around a landmark stay empty, and nothing pushes a
+  landmark aside.
+- **Landmark buy points:** at least half the sockets open, leaning to all, and their rarity leans rare (x10 to x100,
+  about half above x40). Ordinary islands are unchanged (none to all, x1 to x100, half at x7 or below).
+- **Categories by size (2026-11-28):** an island goes in the smallest category whose footprint radius and half height it
+  fits with room; one at 90% or more moves up. Measured from the pieces' mesh bounds: 1 went outcrop → island (it
+  reached 29.6 m below its centre, of 30), 2 island → landmark (60.7 m out, of 63.6), 11 island → landmark (Vulps's
+  call; it also reaches 91.5 m out). 5–9 fit their categories and stay.
+
+> [!warning] Over their box
+> Island 10 reaches 102 m below its centre, past even a landmark's 90; island 4, a single rock scaled to 103 m, is
+> far beyond an outcrop. Both stay landmarks until rebuilt.
+
 ---
 
 ## Engineering notes

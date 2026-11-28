@@ -192,6 +192,30 @@ namespace Vulps.GrowAGarden.Map
             _you.rectTransform.sizeDelta = new Vector2(_dotSize, _dotSize);
         }
 
+        private static Sprite _triangle;
+
+        /// <summary>A white upward triangle on a clear square, made once.</summary>
+        private static Sprite Triangle
+        {
+            get
+            {
+                if (_triangle != null) return _triangle;
+                const int size = 64;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                var pixels = new Color32[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    float half = 0.5f * (size - 1 - y) / (size - 1) * size;   // full width at the bottom, a point at the top
+                    for (int x = 0; x < size; x++)
+                        pixels[y * size + x] = Mathf.Abs(x + 0.5f - size * 0.5f) <= half ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+                }
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                _triangle = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+                return _triangle;
+            }
+        }
+
         /// <summary>Draws the islands in view, the Garden and the player, in map units from the field's origin.</summary>
         private void Draw()
         {
@@ -216,14 +240,12 @@ namespace Vulps.GrowAGarden.Map
                 mark.gameObject.SetActive(used);
                 if (!used) continue;
 
+                // A triangle scaled to the island's category, until islands have pictures of their own (docs/persistence.md → Islands).
                 IslandField.Placement p = _found[i];
-                SpawnableIsland island = p.Prefab;
-                bool hasSprite = island.MapSprite != null && island.MapSpan > 0f;
-                mark.sprite = hasSprite ? island.MapSprite : null;
-                mark.color = hasSprite ? Color.white : new Color(0.5f, 0.7f, 0.5f, 0.8f);
-                Vector3 box = SpawnableIsland.MaxSize(island.Category);
-                Vector2 metres = hasSprite ? Vector2.one * island.MapSpan : new Vector2(box.x, box.z);
-                Place(mark.rectTransform, p.Position - origin, metres, p.Rotation.eulerAngles.y);
+                mark.sprite = Triangle;
+                mark.color = new Color(0.5f, 0.7f, 0.5f, 0.9f);
+                Vector3 box = SpawnableIsland.MaxSize(p.Island.Category);
+                Place(mark.rectTransform, p.Position - origin, new Vector2(box.x, box.z), p.Rotation.eulerAngles.y);
             }
 
             // Every Garden in the scene, every town's.

@@ -1,3 +1,4 @@
+using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 using Vulps.GrowAGarden.Ownership;
@@ -7,8 +8,15 @@ namespace Vulps.GrowAGarden.Islands
     /// <summary>Places islands from the world seed on an unbounded grid around the local player's sector; every client derives the same layout.</summary>
     public class IslandField : MonoBehaviour
     {
-        [Tooltip("The islands the field may place. Order is part of the layout: reordering moves every island.")]
-        [SerializeField] private SpawnableIsland[] _islands;
+        [Tooltip("The pieces islands are built from, by id. The islands themselves are the database's island rows.")]
+        [SerializeField] private IslandPieceCatalog _pieces;
+
+        private const string ISLANDS = "island";
+        private const string INSTANCE = "my_instance";
+
+        // The islands this seed may place, by id: created before the seed's midnight and not deleted before it. Order is
+        // part of the layout, so it is the rows' ids, which never change.
+        private readonly List<IslandDefinition> _islands = new List<IslandDefinition>();
 
         [Tooltip("Width of one grid cell, in metres. Each cell proposes at most one island.")]
         [SerializeField] private float _cellSize = 150f;
@@ -55,28 +63,31 @@ namespace Vulps.GrowAGarden.Islands
         /// <summary>Which island a cell holds, where it sits and how much room it takes; null prefab for an empty cell.</summary>
         public readonly struct Placement
         {
-            public readonly SpawnableIsland Prefab;
+            public readonly IslandDefinition Island;
             public readonly Vector3 Position;
             public readonly Quaternion Rotation;
             public readonly float Radius;
             public readonly ulong Rank;
 
-            public Placement(SpawnableIsland prefab, Vector3 position, Quaternion rotation, float radius, ulong rank)
+            public Placement(IslandDefinition island, Vector3 position, Quaternion rotation, float radius, ulong rank)
             {
-                Prefab = prefab;
+                Island = island;
                 Position = position;
                 Rotation = rotation;
                 Radius = radius;
                 Rank = rank;
             }
 
-            public Placement MovedTo(Vector3 position) => new Placement(Prefab, position, Rotation, Radius, Rank);
+            public Placement MovedTo(Vector3 position) => new Placement(Island, position, Rotation, Radius, Rank);
         }
 
         // Refreshed only when something it depends on changes: the player's cell or sector, the seed, the draw distance.
+        private void Awake() => Persistence.PersistenceBridge.Subscribe($"SELECT * FROM {ISLANDS}", $"SELECT * FROM {INSTANCE}");
+
         private void OnEnable()
         {
             _instance = this;
+            Persistence.PersistenceBridge.TableChanged += OnTableChanged;
             WorldSeed.SeedKnown += OnSeedKnown;
             SectorManager.LocalSectorChanged += OnLocalSectorChanged;
             Settings.GameSettings.Changed += OnSettingsChanged;
@@ -85,6 +96,7 @@ namespace Vulps.GrowAGarden.Islands
 
         private void OnDisable()
         {
+            Persistence.PersistenceBridge.TableChanged -= OnTableChanged;
             WorldSeed.SeedKnown -= OnSeedKnown;
             SectorManager.LocalSectorChanged -= OnLocalSectorChanged;
             Settings.GameSettings.Changed -= OnSettingsChanged;
@@ -95,8 +107,83 @@ namespace Vulps.GrowAGarden.Islands
 
         private void OnSeedKnown(long seed)
         {
+            ReadIslands();
             Clear();
             RefreshAroundPlayer();
+        }
+
+        private void OnTableChanged(string table)
+        {
+            if ((table != ISLANDS && table != INSTANCE) || !ReadIslands()) return;
+            Clear();
+            RefreshAroundPlayer();
+        }
+
+        /// <summary>
+        /// The islands this session may place, from the rows: published before the session (this instance's row) was created,
+        /// and not deleted before it. Every client in the instance reads the same session time, so all share a map; an island
+        /// uploaded now appears in the next new session. Until the session's row arrives, none. Whether the set changed.
+        /// </summary>
+        private bool ReadIslands()
+        {
+            if (!WorldSeed.HasSeed) return false;
+            JArray session = null;
+            foreach (JArray row in Persistence.PersistenceBridge.Rows(INSTANCE)) session = row;
+            if (session == null) return false;
+            long sessionMs = CreatedMs(session[3]);
+            var rows = new List<JArray>();
+            foreach (JArray row in Persistence.PersistenceBridge.Rows(ISLANDS))
+            {
+                long deletedMs = (long)row[4];
+                long publishedMs = row.Count > 9 ? (long)row[9] : 0;   // 0: a draft (Garden Creator's save), never placed
+                if (publishedMs > 0 && publishedMs < sessionMs && (deletedMs == 0 || deletedMs >= sessionMs)) rows.Add(row);
+            }
+            rows.Sort((a, b) => ((ulong)(long)a[0]).CompareTo((ulong)(long)b[0]));
+
+            TellVulps();
+            bool same = rows.Count == _islands.Count;
+            for (int i = 0; same && i < rows.Count; i++) same = _islands[i].Id == (ulong)(long)rows[i][0] && _islands[i].Reported == Reported(rows[i]);
+            if (same) return false;
+
+            _islands.Clear();
+            foreach (JArray row in rows)
+            {
+                IslandDefinition island = IslandDefinition.Parse((ulong)(long)row[0], (string)row[1], (string)row[2], (string)row[3], Reported(row));
+                if (island != null) _islands.Add(island);
+            }
+            Logger.Info($"ReadIslands() '{gameObject.name}' — {_islands.Count} island type(s) for this session");
+            return true;
+        }
+
+        private static bool Reported(JArray row) => row.Count > 7 && (bool)row[7];
+
+        private static bool _toldVulps;
+
+        /// <summary>Vulps, once a session: there are reported islands to review (docs/persistence.md → Moderation).</summary>
+        private static void TellVulps()
+        {
+            if (_toldVulps || PlayerManager.LocalPlayerId != DevTools.Developer.ID) return;
+            foreach (JArray row in Persistence.PersistenceBridge.Rows(ISLANDS))
+                if (Reported(row) && (long)row[4] == 0)
+                {
+                    _toldVulps = true;
+                    Notifications.Notifier.Push("There are reported islands in need of your review");
+                    return;
+                }
+        }
+
+        /// <summary>The island under a world point (a ray straight down), or null: what a player is standing on.</summary>
+        public static SpawnableIsland IslandUnder(Vector3 world)
+        {
+            if (!Physics.Raycast(world + Vector3.up * 0.5f, Vector3.down, out RaycastHit hit, 6f, ~0, QueryTriggerInteraction.Ignore)) return null;
+            return hit.collider.GetComponentInParent<SpawnableIsland>();
+        }
+
+        /// <summary>A row's created_at in Unix milliseconds: the protocol sends a timestamp as microseconds, bare or wrapped.</summary>
+        private static long CreatedMs(JToken stamp)
+        {
+            JToken micros = stamp is JObject o ? o.First?.First : stamp is JArray a && a.Count > 0 ? a[0] : stamp;
+            return micros == null ? 0 : (long)micros / 1000L;
         }
 
         private void OnPlayerMoved(Vector3 at) => RefreshAroundPlayer();
@@ -113,7 +200,7 @@ namespace Vulps.GrowAGarden.Islands
         private void RefreshAroundPlayer()
         {
             if (!WorldSeed.HasSeed || !PlayerTracker.HasPosition) return;
-            if (_islands == null || _islands.Length == 0) return;
+            if (_islands == null || _islands.Count == 0) return;
             _refreshedFor = ViewRadius;
             Refresh(PlayerTracker.Position);
         }
@@ -152,10 +239,10 @@ namespace Vulps.GrowAGarden.Islands
                 if (_placed.ContainsKey(cell)) continue;
                 added++;
                 Placement p = Resolve(WorldSeed.Seed, cell);
-                if (p.Prefab == null) { _placed[cell] = null; continue; }
-                SpawnableIsland island = Instantiate(p.Prefab, p.Position + origin, p.Rotation, transform);
+                if (p.Island == null || p.Island.Reported) { _placed[cell] = null; continue; }   // a reported island leaves a gap
+                SpawnableIsland island = Build(p.Island, p.Position + origin, p.Rotation);
                 island.PlacedIn(cell);
-                island.OpenBuyPoints(Mix(Hash(WorldSeed.Seed, cell.x, cell.y) ^ 0xBu), _buyPoint);
+                island.OpenBuyPoints(Mix(Hash(WorldSeed.Seed, cell.x, cell.y) ^ 0xBu), _buyPoint, p.Island.Category == IslandCategory.Landmark);
                 _placed[cell] = island.gameObject;
             }
 
@@ -170,6 +257,36 @@ namespace Vulps.GrowAGarden.Islands
                 _placed.Remove(cell);
             }
             if (added > 0 || _leaving.Count > 0) GroundChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Builds an island from its definition: its pieces from the catalog, then its buy point sockets in the row's order
+        /// (a buy point's id is its socket's place), all climbable. Same work as instantiating a prefab of the same rocks
+        /// (measured 2026-11-20: 0.18 ms built, 0.20 ms as a prefab, for the 14-rock island in the Editor).
+        /// </summary>
+        private SpawnableIsland Build(IslandDefinition definition, Vector3 position, Quaternion rotation)
+        {
+            var root = new GameObject(definition.Name);
+            root.transform.SetParent(transform, false);
+            root.transform.SetPositionAndRotation(position, rotation);
+            foreach (IslandDefinition.Piece piece in definition.Pieces)
+            {
+                GameObject prefab = _pieces == null ? null : _pieces.Find(piece.Id);
+                if (prefab == null) { Logger.Warn($"Build() '{gameObject.name}' — island '{definition.Name}' names piece '{piece.Id}', which this world does not have"); continue; }
+                GameObject placed = Instantiate(prefab, root.transform);
+                placed.transform.SetLocalPositionAndRotation(piece.Position, piece.Rotation);
+                placed.transform.localScale = piece.Scale;
+            }
+            for (int i = 0; i < definition.Sockets.Count; i++)
+            {
+                var socket = new GameObject($"BuyPointSocket {i + 1}", typeof(BuyPointSocket));
+                socket.transform.SetParent(root.transform, false);
+                socket.transform.SetLocalPositionAndRotation(definition.Sockets[i].Position, definition.Sockets[i].Rotation);
+            }
+            root.AddComponent<Climbing.Climbable>();
+            SpawnableIsland island = root.AddComponent<SpawnableIsland>();
+            island.Define(definition.Id, definition.Category);
+            return island;
         }
 
         /// <summary>Adds every cell whose island reaches into the local sector, so the whole sector is always loaded.</summary>
@@ -189,7 +306,7 @@ namespace Vulps.GrowAGarden.Islands
                 var cell = new Vector2Int(x, z);
                 if (_wanted.Contains(cell)) continue;
                 Placement p = Resolve(WorldSeed.Seed, cell);
-                if (p.Prefab == null) continue;
+                if (p.Island == null) continue;
                 float dx = Mathf.Max(Mathf.Abs(p.Position.x - centre.x) - half, 0f);
                 float dz = Mathf.Max(Mathf.Abs(p.Position.z - centre.z) - half, 0f);
                 if (dx * dx + dz * dz < p.Radius * p.Radius) _wanted.Add(cell);
@@ -206,7 +323,7 @@ namespace Vulps.GrowAGarden.Islands
             if (_resolved.TryGetValue(cell, out Placement known)) return known;
 
             Placement me = Propose(seed, cell);
-            if (me.Prefab == null) return _resolved[cell] = me;
+            if (me.Island == null) return _resolved[cell] = me;
 
             int reach = Mathf.CeilToInt(2f * SpawnableIsland.FootprintRadius(IslandCategory.Landmark) / _cellSize);
             var above = new List<Placement>();
@@ -216,10 +333,10 @@ namespace Vulps.GrowAGarden.Islands
                 if (dx == 0 && dz == 0) continue;
                 var other = new Vector2Int(cell.x + dx, cell.y + dz);
                 Placement proposal = Propose(seed, other);
-                if (proposal.Prefab == null || !Outranks(proposal, other, me, cell)) continue;
+                if (proposal.Island == null || !Outranks(proposal, other, me, cell)) continue;
 
                 Placement settled = Resolve(seed, other);
-                if (settled.Prefab != null) above.Add(settled);
+                if (settled.Island != null) above.Add(settled);
             }
 
             Vector3 position = me.Position;
@@ -243,14 +360,57 @@ namespace Vulps.GrowAGarden.Islands
             return _resolved[cell] = me.MovedTo(position);
         }
 
+        private const int REGION = 6;                 // landmarks: at most one per region of 6 × 6 cells (about 900 m)
+        private const float LANDMARK_CHANCE = 0.5f;   // the chance a region has one
+        private const float OUTCROP_SHARE = 0.65f;    // of ordinary cells; islands take the rest
+
+        /// <summary>
+        /// What a cell holds, by category first (docs/procgen-islands.md → Curated sky): a region's landmark in its one
+        /// landmark cell, nothing in the cells around it, and elsewhere an outcrop or an island by their shares. A category
+        /// with no islands falls back to the other ordinary one. Then an island of that category, by the hash.
+        /// </summary>
+        private IslandDefinition Choose(long seed, Vector2Int cell, ulong h, out bool landmark)
+        {
+            landmark = false;
+            if (LandmarkCell(seed, cell, out Vector2Int at))
+            {
+                if (cell == at && Pick(IslandCategory.Landmark, h) is IslandDefinition big) { landmark = true; return big; }
+                if (Mathf.Abs(cell.x - at.x) <= 1 && Mathf.Abs(cell.y - at.y) <= 1) return null;   // room around a landmark
+            }
+            if (Unit(h, 0) >= _density) return null;
+            IslandCategory first = Unit(h, 6) < OUTCROP_SHARE ? IslandCategory.Outcrop : IslandCategory.Island;
+            IslandCategory other = first == IslandCategory.Outcrop ? IslandCategory.Island : IslandCategory.Outcrop;
+            return Pick(first, h) ?? Pick(other, h);
+        }
+
+        /// <summary>The landmark cell of the region a cell is in, if the seed gives that region one: one of its middle cells, so its room stays inside the region and neighbouring landmarks stay apart.</summary>
+        private bool LandmarkCell(long seed, Vector2Int cell, out Vector2Int at)
+        {
+            var region = new Vector2Int(Mathf.FloorToInt(cell.x / (float)REGION), Mathf.FloorToInt(cell.y / (float)REGION));
+            ulong r = Hash(seed ^ 0x4C414E44L, region.x, region.y);
+            at = new Vector2Int(region.x * REGION + 2 + (int)(Unit(r, 1) * (REGION - 4)), region.y * REGION + 2 + (int)(Unit(r, 2) * (REGION - 4)));   // middle cells: landmarks at least ~750 m apart
+            return Unit(r, 0) < LANDMARK_CHANCE;
+        }
+
+        /// <summary>An island of a category, by the hash, or null when there is none.</summary>
+        private IslandDefinition Pick(IslandCategory category, ulong h)
+        {
+            int count = 0;
+            foreach (IslandDefinition island in _islands) if (island.Category == category && !island.Reported) count++;
+            if (count == 0) return null;
+            int n = (int)(Mix(h ^ 0x1u) % (ulong)count);
+            foreach (IslandDefinition island in _islands)
+                if (island.Category == category && !island.Reported && n-- == 0) return island;
+            return null;
+        }
+
         /// <summary>What a cell would hold before any neighbour is considered.</summary>
         private Placement Propose(long seed, Vector2Int cell)
         {
             ulong h = Hash(seed, cell.x, cell.y);
-            if (Unit(h, 0) >= _density) return default;
 
-            SpawnableIsland prefab = _islands[(int)(Mix(h ^ 0x1u) % (ulong)_islands.Length)];
-            if (prefab == null) return default;
+            IslandDefinition island = Choose(seed, cell, h, out bool landmark);
+            if (island == null) return default;
 
             float half = Mathf.Max(0f, _cellSize * 0.5f - _cellMargin);
             Vector3 centre = CellCentre(cell);
@@ -259,10 +419,10 @@ namespace Vulps.GrowAGarden.Islands
                 Mathf.Lerp(-_heightRange, _heightRange, Unit(h, 3)),
                 centre.z + Mathf.Lerp(-half, half, Unit(h, 4)));
             Quaternion rotation = Quaternion.Euler(0f, Unit(h, 5) * 360f, 0f);
-            float radius = SpawnableIsland.FootprintRadius(prefab.Category);
+            float radius = SpawnableIsland.FootprintRadius(island.Category);
 
             if (TouchesGardenSite(position, radius)) return default;
-            return new Placement(prefab, position, rotation, radius, Mix(h ^ 0x7u));
+            return new Placement(island, position, rotation, radius, landmark ? ulong.MaxValue : Mix(h ^ 0x7u));   // a landmark is never pushed aside
         }
 
         /// <summary>Whether proposal a stays put when it meets proposal b; ties go to the larger cell coordinate.</summary>
@@ -286,7 +446,7 @@ namespace Vulps.GrowAGarden.Islands
         public void PlacementsNear(Vector3 worldCentre, float radius, List<Placement> results)
         {
             results.Clear();
-            if (!WorldSeed.HasSeed || _islands == null || _islands.Length == 0) return;
+            if (!WorldSeed.HasSeed || _islands == null || _islands.Count == 0) return;
 
             Vector3 origin = transform.position;
             Vector2Int centre = CellOf(worldCentre - origin);
@@ -297,7 +457,7 @@ namespace Vulps.GrowAGarden.Islands
             for (int dx = -reach; dx <= reach; dx++)
             {
                 Placement p = Resolve(WorldSeed.Seed, new Vector2Int(centre.x + dx, centre.y + dz));
-                if (p.Prefab == null) continue;
+                if (p.Island == null || p.Island.Reported) continue;
                 Placement world = p.MovedTo(p.Position + origin);
                 if (FlatDistanceSqr(world.Position, worldCentre) <= radiusSqr) results.Add(world);
             }
