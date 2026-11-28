@@ -14,6 +14,9 @@ namespace Vulps.GrowAGarden.Tutorial
         /// <summary>A hand took hold of it.</summary>
         public event Action<TutorialItem> Grabbed;
 
+        /// <summary>The hand holding it let go.</summary>
+        public event Action<TutorialItem> Released;
+
         private Vector3 _homePosition;
         private Quaternion _homeRotation;
         private Vector3 _homeScale;
@@ -37,15 +40,21 @@ namespace Vulps.GrowAGarden.Tutorial
 
         private void OnEnable()
         {
-            if (_grab != null) _grab.selectEntered.AddListener(OnSelectEntered);
+            if (_grab == null) return;
+            _grab.selectEntered.AddListener(OnSelectEntered);
+            _grab.selectExited.AddListener(OnSelectExited);
         }
 
         private void OnDisable()
         {
-            if (_grab != null) _grab.selectEntered.RemoveListener(OnSelectEntered);
+            if (_grab == null) return;
+            _grab.selectEntered.RemoveListener(OnSelectEntered);
+            _grab.selectExited.RemoveListener(OnSelectExited);
         }
 
         private void OnSelectEntered(SelectEnterEventArgs args) => Grabbed?.Invoke(this);
+
+        private void OnSelectExited(SelectExitEventArgs args) => Released?.Invoke(this);
 
         private void RememberHome()
         {

@@ -7,6 +7,9 @@ tags:
 ---
 # Planting beam
 
+**Tutorial (2026-11-20):** the practice seed gets the same beam: held over the tutorial's dirt pile it locks on
+(`PlantingBeam.Practice`), and letting go there plants it, as over a slot; pushing it into the pile still works.
+
 A beam down from a held seed to the plant slot it will go into. Vulps's design, 2026-11-11.
 
 **Status (2026-11-11):** built to Vulps's design; compiles clean, untested in-world.

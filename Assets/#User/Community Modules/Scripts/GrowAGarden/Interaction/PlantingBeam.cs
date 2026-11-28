@@ -31,6 +31,32 @@ namespace Vulps.GrowAGarden.Interaction
         private Transform _markFrom;
         private PlantSlot _marked;
 
+        // The tutorial's practice seed (local scenery, not a Seed): the beam locks onto the dirt pile as it does onto a slot.
+        private Transform _practiceFrom;
+        private Collider _practiceDirt;
+        private Transform _practiceAt;
+
+        /// <summary>Whether the practice seed is over its dirt pile now: letting go there plants it.</summary>
+        public static bool PracticeLocked { get; private set; }
+
+        /// <summary>A held tutorial seed: the beam shows when it is over the dirt pile, as for a real seed over dirt.</summary>
+        public static void Practice(Transform from, Collider dirt, Transform at)
+        {
+            if (_instance == null) return;
+            _instance._practiceFrom = from;
+            _instance._practiceDirt = dirt;
+            _instance._practiceAt = at;
+            PracticeLocked = false;
+        }
+
+        /// <summary>The practice seed was let go or the step moved on: no beam.</summary>
+        public static void EndPractice()
+        {
+            if (_instance == null) return;
+            _instance._practiceFrom = null;
+            PracticeLocked = false;
+        }
+
         /// <summary>Marks the slot a 2D player is looking at, from the seed they will plant; a null slot clears it.</summary>
         public static void Mark(Transform from, PlantSlot slot)
         {
@@ -88,8 +114,30 @@ namespace Vulps.GrowAGarden.Interaction
             {
                 Draw(shown++, Middle(_markFrom.gameObject), _marked.transform.position);
             }
+            if (_practiceFrom != null)
+            {
+                Vector3 from = Middle(_practiceFrom.gameObject);
+                PracticeLocked = PlayerManager.LocalIsVR && OverDirt(from);
+                if (PracticeLocked) Draw(shown++, from, _practiceAt.position);
+            }
 
             for (int i = shown; i < _beams.Count; i++) if (_beams[i].enabled) _beams[i].enabled = false;
+        }
+
+        /// <summary>Whether the practice dirt is the first thing straight under a point (its trigger counts).</summary>
+        private bool OverDirt(Vector3 from)
+        {
+            if (_practiceDirt == null || _practiceAt == null) return false;
+            int n = Physics.RaycastNonAlloc(from, Vector3.down, _hits, _reach, ~0, QueryTriggerInteraction.Collide);
+            System.Array.Sort(_hits, 0, n, HitDistance.Instance);
+            for (int i = 0; i < n; i++)
+            {
+                Collider c = _hits[i].collider;
+                if (c == _practiceDirt) return true;
+                if (c == null || c.isTrigger || c.attachedRigidbody != null || c.transform.IsChildOf(_practiceFrom)) continue;
+                return false;
+            }
+            return false;
         }
 
         /// <summary>The nearest free slot of the dirt block straight under the seed, or null if what is under it is not dirt.</summary>

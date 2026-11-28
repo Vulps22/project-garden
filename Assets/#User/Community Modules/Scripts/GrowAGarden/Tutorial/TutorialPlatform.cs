@@ -145,7 +145,7 @@ namespace Vulps.GrowAGarden.Tutorial
             TutorialManager.SkipRequested += OnSkipRequested;
             FlightController.Launched += OnLaunched;
             if (_scroll != null) _scroll.Grabbed += OnGrabbed;
-            if (_seed != null) _seed.Grabbed += OnGrabbed;
+            if (_seed != null) { _seed.Grabbed += OnGrabbed; _seed.Released += OnReleased; }
             if (_produce != null) _produce.Grabbed += OnGrabbed;
             if (_claimZone != null) _claimZone.Entered += OnClaimZone;
             if (_plantZone != null) _plantZone.Entered += OnPlantZone;
@@ -168,7 +168,8 @@ namespace Vulps.GrowAGarden.Tutorial
             TutorialManager.SkipRequested -= OnSkipRequested;
             FlightController.Launched -= OnLaunched;
             if (_scroll != null) _scroll.Grabbed -= OnGrabbed;
-            if (_seed != null) _seed.Grabbed -= OnGrabbed;
+            if (_seed != null) { _seed.Grabbed -= OnGrabbed; _seed.Released -= OnReleased; }
+            Interaction.PlantingBeam.EndPractice();
             if (_produce != null) _produce.Grabbed -= OnGrabbed;
             if (_claimZone != null) _claimZone.Entered -= OnClaimZone;
             if (_plantZone != null) _plantZone.Entered -= OnPlantZone;
@@ -397,11 +398,13 @@ namespace Vulps.GrowAGarden.Tutorial
                     yield return Dissolve(_scoreboard);
                     yield return Build(_plot);
                     if (Flat) Say(string.Empty, "Look at the dirt pile and press F to plant the seed.", 7);
-                    else Say(string.Empty, "Plant the seed by pushing it into the dirt pile on the ground.", 7);
+                    else Say(string.Empty, "Hold the seed over the dirt pile. When the beam shows, let go to plant it.", 7);
+                    if (!Flat && _seed.IsHeld) PracticeBeam();
                     Glow(_dirtPile);
                     break;
 
                 case Step.Growing:
+                    Interaction.PlantingBeam.EndPractice();
                     _seed.SetGrabbable(false);
                     yield return Dissolve(Stage(_seed));
                     Say(string.Empty, $"Wait for the seed to turn into a carrot. Carrots take {Seconds(_carrot)} seconds to grow.", 8, 9);
@@ -665,12 +668,29 @@ namespace Vulps.GrowAGarden.Tutorial
         {
             if (item == _scroll && _step == Step.Plot) Go(Step.Hut);
             else if (item == _seed && _step == Step.Barrel) Go(Step.Scoreboard);
+            else if (item == _seed && _step == Step.Plant && !Flat) PracticeBeam();
             else if (item == _produce && _step == Step.Harvest) Go(Step.Sell);
         }
 
         private void OnClaimZone(TutorialItem item)
         {
             if (item == _scroll && _step == Step.Hut) Go(Step.Claimed);
+        }
+
+        /// <summary>The planting beam, as in the game: from the held seed to the dirt pile when it is over it.</summary>
+        private void PracticeBeam()
+        {
+            if (_dirtPile == null || !_dirtPile.TryGetComponent(out Collider dirt)) return;
+            Interaction.PlantingBeam.Practice(_seed.transform, dirt, _dirtPile.transform);
+        }
+
+        /// <summary>Letting go of the seed over the dirt pile plants it, as letting go over a slot does in the game.</summary>
+        private void OnReleased(TutorialItem item)
+        {
+            if (item != _seed) return;
+            bool locked = Interaction.PlantingBeam.PracticeLocked;
+            Interaction.PlantingBeam.EndPractice();
+            if (locked && _step == Step.Plant) Go(Step.Growing);
         }
 
         private void OnPlantZone(TutorialItem item)
