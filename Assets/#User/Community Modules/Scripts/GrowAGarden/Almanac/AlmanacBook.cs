@@ -2,18 +2,19 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Vulps.GrowAGarden.Crops;
+using Newtonsoft.Json.Linq;
 using Vulps.GrowAGarden.Ownership;
+using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.Almanac
 {
     /// <summary>
-    /// The Almanac's contents: a numbered entry for every crop (the buy point pool first, then the ones listed as coming soon), each crop's rarity in the pool, and the local player's own record of each, kept on this device.
-    /// Everything is local: the crops are the scene's definitions, the buy point count is the stock table every client keeps,
-    /// and the record is this player's. Nothing is sent. See docs/almanac.md.
+    /// The Almanac's contents: a numbered entry for every crop (the buy point pool first, then the ones listed as coming soon), each crop's rarity in the pool, and the local player's own record of each.
+    /// The crops are the scene's definitions; the record is the database's (my_almanac). See docs/almanac.md.
     /// </summary>
     public class AlmanacBook : MonoBehaviour
     {
-        private const string STORAGE_KEY = "almanac";
+        private const string ALMANAC = "my_almanac";
 
         /// <summary>One crop's page.</summary>
         public sealed class Entry
@@ -25,34 +26,13 @@ namespace Vulps.GrowAGarden.Almanac
             public string Kind;
         }
 
-        [Serializable]
-        private class Row
-        {
-            public string id;
-            public bool collected;
-            public int planted;
-            public int harvested;
-            public int sold;
-            public int best;
-        }
-
-        [Serializable]
-        private class Stored
-        {
-            public List<Row> rows = new List<Row>();
-        }
-
         [Tooltip("Crops not in the buy points yet, shown as coming soon: their definitions, wherever they live. A crop added to " +
                  "the buy point pool (WorldManager) moves to its place there by itself.")]
         [SerializeField] private SeedDefinition[] _comingSoon = new SeedDefinition[0];
 
         private static AlmanacBook _instance;
         private readonly List<Entry> _entries = new List<Entry>();
-        private Stored _record = new Stored();
         private readonly HashSet<int> _harvestedSeen = new HashSet<int>();
-        private bool _loaded;
-        private bool _dirty;
-        private float _saveAt;
 
         /// <summary>The record or the entries changed: an open page redraws.</summary>
         public static event Action Changed;
@@ -63,33 +43,32 @@ namespace Vulps.GrowAGarden.Almanac
         public static string Tier(float share) =>
             share >= 0.15f ? "Common" : share >= 0.05f ? "Uncommon" : share >= 0.01f ? "Rare" : "Very Rare";
 
-        /// <summary>Whether this player has bought the crop's seed from a buy point (the Developer Market does not count).</summary>
-        public static bool Collected(string seedId) => _instance != null && _instance.RowOf(seedId, false)?.collected == true;
+        /// <summary>Whether this player has bought the crop's seed from a buy point: they have an entry for it (the Developer Market and the warehouse do not count).</summary>
+        public static bool Collected(string seedId) => RowOf(seedId) != null;
 
         /// <summary>This player's planted, harvested and sold counts for a crop, and their best single sale.</summary>
         public static (int planted, int harvested, int sold, int best) Record(string seedId)
         {
-            Row row = _instance?.RowOf(seedId, false);
-            return row == null ? (0, 0, 0, 0) : (row.planted, row.harvested, row.sold, row.best);
+            JArray row = RowOf(seedId);
+            return row == null ? (0, 0, 0, 0) : ((int)(long)row[3], (int)(long)row[4], (int)(long)row[5], (int)(long)row[6]);
         }
 
-        private void Awake() => _instance = this;
+        private void Awake()
+        {
+            _instance = this;
+            PersistenceBridge.Subscribe($"SELECT * FROM {ALMANAC}");
+        }
 
         private void OnEnable()
         {
-            Seed.AnyPurchased += OnPurchased;
-            Seed.AnyPlanted += OnPlanted;
             Produce.AnyLifecycleChanged += OnProduceChanged;
-            SellPoint.SaleOfCrop += OnSold;
+            PersistenceBridge.TableChanged += OnTableChanged;
         }
 
         private void OnDisable()
         {
-            Seed.AnyPurchased -= OnPurchased;
-            Seed.AnyPlanted -= OnPlanted;
             Produce.AnyLifecycleChanged -= OnProduceChanged;
-            SellPoint.SaleOfCrop -= OnSold;
-            Save();
+            PersistenceBridge.TableChanged -= OnTableChanged;
         }
 
         private void OnDestroy()
@@ -98,9 +77,9 @@ namespace Vulps.GrowAGarden.Almanac
             Changed = null;
         }
 
-        private void Update()
+        private void OnTableChanged(string table)
         {
-            if (_dirty && Time.time >= _saveAt) Save();
+            if (table == ALMANAC) Changed?.Invoke();
         }
 
         // ── The pages ─────────────────────────────────────────────────────────────
@@ -137,74 +116,26 @@ namespace Vulps.GrowAGarden.Almanac
         }
 
         // ── The record ────────────────────────────────────────────────────────────
+        // The database keeps it (docs/almanac.md, my_almanac): buying at a buy point creates a crop's entry, and planting and
+        // selling count on it there. Only the harvest happens out of the database's sight, on the master, so the harvester's
+        // client reports it.
 
-        private Row RowOf(string seedId, bool create)
+        private static JArray RowOf(string seedId)
         {
             if (string.IsNullOrEmpty(seedId)) return null;
-            Load();
-            Row row = _record.rows.Find(r => r.id == seedId);
-            if (row == null && create) { row = new Row { id = seedId }; _record.rows.Add(row); }
-            return row;
-        }
-
-        private static bool Mine(string playerId) => !string.IsNullOrEmpty(playerId) && playerId == PlayerManager.LocalPlayerId;
-
-        private void OnPurchased(Seed seed)
-        {
-            if (!Mine(seed.OwnerId) || !seed.HasBuyPoint || seed.seedDefinition == null) return;
-            Row row = RowOf(seed.seedDefinition.seedId, true);
-            if (row.collected) return;
-            row.collected = true;
-            Logger.Info($"OnPurchased() '{gameObject.name}' — '{seed.seedDefinition.seedId}' collected in the Almanac");
-            Touch();
-        }
-
-        private void OnPlanted(Seed seed)
-        {
-            if (!Mine(seed.OwnerId) || seed.seedDefinition == null) return;
-            RowOf(seed.seedDefinition.seedId, true).planted++;
-            Touch();
+            foreach (JArray row in PersistenceBridge.Rows(ALMANAC)) if ((string)row[2] == seedId) return row;
+            return null;
         }
 
         // The harvest and the RPC naming the holder arrive in either order: counted once, when both have.
         private void OnProduceChanged(Produce produce)
         {
-            if (produce == null || !produce.IsHarvested || !Mine(produce.HolderId) || produce.seedDefinition == null) return;
+            if (produce == null || !produce.IsHarvested || produce.seedDefinition == null) return;
+            string me = PlayerManager.LocalPlayerId;
+            if (string.IsNullOrEmpty(me) || produce.HolderId != me) return;
             if (!_harvestedSeen.Add(produce.GetInstanceID())) return;
-            RowOf(produce.seedDefinition.seedId, true).harvested++;
-            Touch();
-        }
-
-        private void OnSold(string sellerId, int value, string seedId)
-        {
-            if (!Mine(sellerId) || string.IsNullOrEmpty(seedId)) return;
-            Row row = RowOf(seedId, true);
-            row.sold++;
-            row.best = Mathf.Max(row.best, value);
-            Touch();
-        }
-
-        private void Touch()
-        {
-            if (!_dirty) _saveAt = Time.time + 2f;
-            _dirty = true;
-            Changed?.Invoke();
-        }
-
-        private void Load()
-        {
-            if (_loaded) return;
-            _loaded = true;
-            if (!StorageBridge.Exists(STORAGE_KEY, gameObject.name)) return;
-            Stored stored = StorageBridge.Read<Stored>(STORAGE_KEY, gameObject.name);
-            if (stored?.rows != null) _record = stored;
-        }
-
-        private void Save()
-        {
-            if (!_dirty) return;
-            _dirty = false;
-            StorageBridge.Write(STORAGE_KEY, _record, gameObject.name);
+            string seedId = produce.seedDefinition.seedId;
+            if (RowOf(seedId) != null) PersistenceBridge.Call("almanac_harvested", seedId);
         }
     }
 }

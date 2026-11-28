@@ -29,6 +29,8 @@ namespace Vulps.GrowAGarden.Settings
         private Toggle _nativeFlight;
         private TMP_Text _notifyField;
         private TMP_Text _tutorialButton;
+        private TMP_Text _reportButton;
+        private bool _reportArmed;   // the first press asks the player to stand on the island; the second reports it
         private string _notifyText = string.Empty;
         private bool _caps = true;
         private GameObject _developerSection;   // the right-hand column, shown while this player has developer access
@@ -89,6 +91,7 @@ namespace Vulps.GrowAGarden.Settings
             _notifications = TabletManager.AddSettingsToggle(_tablet, world, "Option_ShowNotifications", "Show Notifications");
             _tutorialButton = ActionRow(world, "Option_Tutorial", "Tutorial", "Repeat", SkipOrRepeatTutorial);
             ShowTutorialButton();
+            _reportButton = ActionRow(world, "Option_ReportIsland", "Report island", "Report", ReportIsland);
             if (_stoned != null) _stoned.onValueChanged.AddListener(on => GameSettings.GetInstance()?.SetAllowStonedEffects(on));
             if (_notifications != null) _notifications.onValueChanged.AddListener(on => GameSettings.GetInstance()?.SetShowNotifications(on));
             FitRows(world);
@@ -374,6 +377,31 @@ namespace Vulps.GrowAGarden.Settings
             if (tutorial == null) { Logger.Warn($"SkipOrRepeatTutorial() '{gameObject.name}' — no TutorialManager"); return; }
             if (tutorial.IsRunning) tutorial.Skip();
             else tutorial.Repeat();
+        }
+
+        /// <summary>
+        /// Report island (docs/persistence.md → Moderation): the first press asks the player to stand on the island and press
+        /// Continue; the second reports the island under them, which every client then hides.
+        /// </summary>
+        private void ReportIsland()
+        {
+            if (!_reportArmed)
+            {
+                _reportArmed = true;
+                if (_reportButton != null) _reportButton.text = "Continue";
+                Notifications.Notifier.Push("Stand on the island you want to report and press Continue");
+                return;
+            }
+            _reportArmed = false;
+            if (_reportButton != null) _reportButton.text = "Report";
+
+            Transform head = PlayerManager.LocalPlayerHead;
+            Vector3 feet = PlayerManager.TryGetLocalBody(out Vector3 centre, out _, out float height) ? centre - Vector3.up * (height * 0.5f) : head != null ? head.position : Vector3.zero;
+            Islands.SpawnableIsland island = Islands.IslandField.IslandUnder(feet);
+            if (island == null || island.IslandId == 0) { Notifications.Notifier.Push("You're not standing on an island"); return; }
+            Logger.Info($"ReportIsland() '{gameObject.name}' — reporting island {island.IslandId} '{island.name}'");
+            Persistence.PersistenceBridge.Call("report_island", (reported, why) =>
+                Notifications.Notifier.Push(reported ? "Island reported. Thank you" : "Couldn't report that island. Try again"), island.IslandId);
         }
 
         private void ShowTutorialButton()

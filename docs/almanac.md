@@ -62,16 +62,10 @@ the rare ones more often than the table says ([[crops#Balance|crops → Balance]
     itself.
   - **The kind** comes from the plant its seed grows: `StandingPlant` an upgrade, `RootedPlant` a root crop,
     `MultiHarvestPlant` a regrowing crop.
-  - **The record**, per crop: collected, planted, harvested, sold and best sale, saved on this device under `almanac`
-    through `StorageBridge`, like World Settings, two seconds after a change. It listens to:
-    - `Seed.AnyPurchased` (new, every client): collected when the buyer is this player and the seed came from a buy point
-      (`HasBuyPoint`);
-    - `Seed.AnyPlanted` (new, every client, on the master's yes): planted, for the seed's buyer;
-    - `Produce.AnyLifecycleChanged`: harvested, once a produce is harvested and this player holds it, counted once per
-      produce (as the tutorial does);
-    - `SellPoint.SaleOfCrop` (new): a sale with the crop's id, which `SaleCompleted` lacked.
-  - The record counts **planted**, not grown: the master confirms a planting to every client, but nothing says who a
-    grown plant belongs to.
+  - **The record**, per crop (2026-11-20, [[persistence]]): the database's `almanac_entry`, read through `my_almanac`.
+    Buying the crop's seed at a buy point creates the entry (collected = the entry exists); `plant` and `sell` count on
+    it there; `Produce.AnyLifecycleChanged` on the harvester's client sends `almanac_harvested` once per produce held.
+    A crop never bought is never counted. Records were reset when this moved; local copies do not count.
 - **`Almanac/AlmanacApp`** (on SceneManager): the home-screen app, built in code onto Somnium's tablet like the
   Developer Market ([[dev-tools]]): a grid of numbered cells, four across, and a page per crop, shown in place of the grid. A silhouette is the
   picture tinted black; the market's pictures have transparent backgrounds. An open page redraws when the record
