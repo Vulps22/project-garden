@@ -17,6 +17,8 @@ namespace Vulps.GrowAGarden.Islands
         // The islands this seed may place, by id: created before the seed's midnight and not deleted before it. Order is
         // part of the layout, so it is the rows' ids, which never change.
         private readonly List<IslandDefinition> _islands = new List<IslandDefinition>();
+        private readonly Dictionary<ulong, float> _radius = new Dictionary<ulong, float>();
+        private float _largestRadius;
 
         [Tooltip("Width of one grid cell, in metres. Each cell proposes at most one island.")]
         [SerializeField] private float _cellSize = 150f;
@@ -146,13 +148,48 @@ namespace Vulps.GrowAGarden.Islands
             if (same) return false;
 
             _islands.Clear();
+            _radius.Clear();
+            _largestRadius = 0f;
             foreach (JArray row in rows)
             {
                 IslandDefinition island = IslandDefinition.Parse((ulong)(long)row[0], (string)row[1], (string)row[2], (string)row[3], Reported(row));
-                if (island != null) _islands.Add(island);
+                if (island == null) continue;
+                _islands.Add(island);
+                _radius[island.Id] = Radius(island);
+                _largestRadius = Mathf.Max(_largestRadius, _radius[island.Id]);
             }
             Logger.Info($"ReadIslands() '{gameObject.name}' — {_islands.Count} island type(s) for this session");
             return true;
+        }
+
+        private const float SPACING = 10f;   // the least open sky between two islands' furthest rock
+
+        /// <summary>
+        /// How far an island's rocks reach from its centre, flat, plus half the spacing: its pieces' meshes, at their pose,
+        /// measured once when the rows arrive. Not capped by its category's box: an island older than Garden Creator's box
+        /// check may overflow it, and still needs its real room.
+        /// </summary>
+        private float Radius(IslandDefinition island)
+        {
+            float reach = 0f;
+            foreach (IslandDefinition.Piece piece in island.Pieces)
+            {
+                GameObject prefab = _pieces.Find(piece.Id);
+                if (prefab == null) continue;
+                Matrix4x4 pose = Matrix4x4.TRS(piece.Position, piece.Rotation, piece.Scale) * prefab.transform.worldToLocalMatrix;
+                foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (filter.sharedMesh == null) continue;
+                    Bounds b = filter.sharedMesh.bounds;
+                    Matrix4x4 m = pose * filter.transform.localToWorldMatrix;
+                    for (int c = 0; c < 8; c++)
+                    {
+                        Vector3 corner = m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, ((c >> 2) & 1) * 2 - 1)));
+                        reach = Mathf.Max(reach, new Vector2(corner.x, corner.z).magnitude);
+                    }
+                }
+            }
+            return reach + SPACING * 0.5f;
         }
 
         private static bool Reported(JArray row) => row.Count > 7 && (bool)row[7];
@@ -296,7 +333,7 @@ namespace Vulps.GrowAGarden.Islands
 
             Vector3 centre = SectorManager.SectorCentre(SectorManager.LocalSector) - origin;
             float half = SectorManager.SectorSize * 0.5f;
-            float pad = _cellSize + 2f * SpawnableIsland.FootprintRadius(IslandCategory.Landmark);
+            float pad = _cellSize + 2f * _largestRadius;
             Vector2Int min = CellOf(centre - new Vector3(half + pad, 0f, half + pad));
             Vector2Int max = CellOf(centre + new Vector3(half + pad, 0f, half + pad));
 
@@ -325,7 +362,7 @@ namespace Vulps.GrowAGarden.Islands
             Placement me = Propose(seed, cell);
             if (me.Island == null) return _resolved[cell] = me;
 
-            int reach = Mathf.CeilToInt(2f * SpawnableIsland.FootprintRadius(IslandCategory.Landmark) / _cellSize);
+            int reach = Mathf.CeilToInt(2f * _largestRadius / _cellSize);
             var above = new List<Placement>();
             for (int dz = -reach; dz <= reach; dz++)
             for (int dx = -reach; dx <= reach; dx++)
@@ -366,7 +403,7 @@ namespace Vulps.GrowAGarden.Islands
 
         /// <summary>
         /// What a cell holds, by category first (docs/procgen-islands.md → Curated sky): a region's landmark in its one
-        /// landmark cell, nothing in the cells around it, and elsewhere an outcrop or an island by their shares. A category
+        /// landmark cell, and elsewhere an outcrop or an island by their shares; neighbours are pushed clear of a landmark. A category
         /// with no islands falls back to the other ordinary one. Then an island of that category, by the hash.
         /// </summary>
         private IslandDefinition Choose(long seed, Vector2Int cell, ulong h, out bool landmark)
@@ -375,7 +412,6 @@ namespace Vulps.GrowAGarden.Islands
             if (LandmarkCell(seed, cell, out Vector2Int at))
             {
                 if (cell == at && Pick(IslandCategory.Landmark, h) is IslandDefinition big) { landmark = true; return big; }
-                if (Mathf.Abs(cell.x - at.x) <= 1 && Mathf.Abs(cell.y - at.y) <= 1) return null;   // room around a landmark
             }
             if (Unit(h, 0) >= _density) return null;
             IslandCategory first = Unit(h, 6) < OUTCROP_SHARE ? IslandCategory.Outcrop : IslandCategory.Island;
@@ -419,7 +455,7 @@ namespace Vulps.GrowAGarden.Islands
                 Mathf.Lerp(-_heightRange, _heightRange, Unit(h, 3)),
                 centre.z + Mathf.Lerp(-half, half, Unit(h, 4)));
             Quaternion rotation = Quaternion.Euler(0f, Unit(h, 5) * 360f, 0f);
-            float radius = SpawnableIsland.FootprintRadius(island.Category);
+            float radius = _radius[island.Id];
 
             if (TouchesGardenSite(position, radius)) return default;
             return new Placement(island, position, rotation, radius, landmark ? ulong.MaxValue : Mix(h ^ 0x7u));   // a landmark is never pushed aside

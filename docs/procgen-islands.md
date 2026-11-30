@@ -28,19 +28,20 @@ Code: `GrowAGarden/Islands/`.
   plain scenery with no NetworkObject. Why the whole sector:
   [[networking#Authority by sector|networking → Authority by sector]].
   **Reordering `_islands` moves every island**, so new islands are appended.
-- **Every island prefab carries `SpawnableIsland`**, and `_islands` accepts nothing else. Its `IslandCategory`
-  (Outcrop, Island, Landmark) fixes how much room it takes: the field treats every island as its category's full
-  box, whatever it contains. Sizes are one table in `SpawnableIsland.MaxSize` (Outcrop 35×60×35, Island 90×100×90,
-  Landmark 250×180×250), the prefab draws its box in the Scene view, and `OnValidate` warns when the contents outgrow
-  it.
+- **Every island has an `IslandCategory`** (Outcrop, Island, Landmark); its box (`SpawnableIsland.MaxSize`:
+  Outcrop 35×60×35, Island 90×100×90, Landmark 250×180×250) caps what Garden Creator lets it hold. **The room an
+  island takes is its own** (2026-11-28): how far its rocks reach from its centre, flat, measured once from its pieces'
+  meshes when the rows arrive (`IslandField.Radius`), plus 5 m, not capped by its box (an older island may overflow it), so two islands keep at
+  least 10 m of open sky between their furthest rocks. It was the category's whole box, which left islands that fill a
+  third of it with huge gaps.
 - **Overlap is settled against the seed, not against what has spawned**, so every client agrees whatever order it
-  streams cells in. Each cell proposes an island anywhere in the cell. Where two footprints (the circle a category's
-  box sweeps at any yaw) meet, the lower-ranked island moves directly away, just far enough to clear; rank is a hash.
+  streams cells in. Each cell proposes an island anywhere in the cell. Where two footprints (the circle an island's
+  rocks sweep at any yaw) meet, the lower-ranked island moves directly away, just far enough to clear; rank is a hash.
   If the move puts it into a third island, or into a Garden's clear zone, it is not placed. Islands may spill into
-  neighbouring cells, which is what lets a Landmark exist on a 150 m grid.
+  neighbouring cells, which is what lets a Landmark exist on a 100 m grid.
 - **Gardens are placed in the scene** ([[towns]]). No island is placed within `_gardenClearRadius` of any of them; the
   lattice of Garden sites that islands once cleared around, Garden or not, is gone (2026-11-03).
-- **Defaults:** cell 150 m, density 0.9, cell margin 0 (an island may sit anywhere in its cell), garden clear 110 m.
+- **Defaults:** cell 100 m (150 until 2026-11-28), density 0.9, cell margin 0 (an island may sit anywhere in its cell), garden clear 110 m.
 - The hand-placed `Island_A` ring is gone; the field owns the sky.
 
 **Phase 2:** more island prefabs, appended to `_islands`.
@@ -129,8 +130,8 @@ in a bundle".
   island of that category by the hash, so how many rows a category has no longer sets how often it appears. A category
   with none falls back to the other.
 - **Landmarks are placed by region,** 6 × 6 cells (about 900 m): half of regions get one, in one of the region's four
-  middle cells, so landmarks stand at least 750 m apart. The cells around a landmark stay empty, and nothing pushes a
-  landmark aside.
+  middle cells, so landmarks stand at least 750 m apart. Nothing pushes a landmark aside; its neighbours are pushed
+  clear of it like any other, and the ring of empty cells round it is gone (2026-11-28: it left a void of up to 130 m).
 - **Landmark buy points:** at least half the sockets open, leaning to all, and their rarity leans rare (x10 to x100,
   about half above x40). Ordinary islands are unchanged (none to all, x1 to x100, half at x7 or below).
 - **Categories by size (2026-11-28):** an island goes in the smallest category whose footprint radius and half height it
@@ -138,9 +139,22 @@ in a bundle".
   reached 29.6 m below its centre, of 30), 2 island → landmark (60.7 m out, of 63.6), 11 island → landmark (Vulps's
   call; it also reaches 91.5 m out). 5–9 fit their categories and stay.
 
+- **Spacing measured (2026-11-28,** a model of the field with today's islands, 6 km square): before, 30 islands per
+  km² and a median 65 m of open sky from an island to its nearest neighbour, 132 m round a landmark; after, 69 per km²,
+  20 m, and 22 m round a landmark.
+- **11 is an island again** (2026-11-28, Vulps): it was built in the island box and fills 84% of it, but only 6% of a
+  landmark's. It still overflows the island box (about 111 × 110 × 124 m, from before the box check), so it needs a
+  trim before it can be published again from Garden Creator. 9 was an exact copy of 8 (same JSON, saved 11 s apart)
+  and is a draft.
+- **Minimum rock: 15% of the category box** (2026-11-28, Vulps; Garden Creator refuses Publish below it): outcrop
+  11,025 m³, island 121,500 m³, landmark 1,687,500 m³, the union of the pieces on a 1 m grid. 1, 2 and 11 stay
+  published while Vulps refines the rest; 8 and 10 are drafts. 2 stays a landmark: it sticks 2.4 m past the island
+  box on +x (47.4 of 45 m), though its 74 × 82 × 79 m would fit if recentred. 1 and 2 now carry Vulps's Somnium id.
+- **Single-rock islands are drafts** (2026-11-28, Vulps): 4, 5, 6 and 7 went back to drafts, so no outcrop is
+  published until new ones are made; outcrop cells fall back to islands.
+
 > [!warning] Over their box
-> Island 10 reaches 102 m below its centre, past even a landmark's 90; island 4, a single rock scaled to 103 m, is
-> far beyond an outcrop. Both stay landmarks until rebuilt.
+> Island 10 reaches 102 m below its centre, past even a landmark's 90. It stays a landmark until rebuilt.
 
 ---
 

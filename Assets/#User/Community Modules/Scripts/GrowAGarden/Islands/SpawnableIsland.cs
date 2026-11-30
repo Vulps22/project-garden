@@ -96,13 +96,6 @@ namespace Vulps.GrowAGarden.Islands
             }
         }
 
-        /// <summary>Radius of the circle a category's box sweeps when spun to any yaw.</summary>
-        public static float FootprintRadius(IslandCategory category)
-        {
-            Vector3 size = MaxSize(category);
-            return 0.5f * Mathf.Sqrt(size.x * size.x + size.z * size.z);
-        }
-
         private void OnDrawGizmos()
         {
             Vector3 size = MaxSize(_category);
