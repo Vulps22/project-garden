@@ -28,7 +28,7 @@ GameObject:
   - component: {fileID: 123417048594079647}
   - component: {fileID: 7108034109685542157}
   m_Layer: 7
-  m_Name: Seed_SpotlightTulip
+  m_Name: Seed_Tulip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -483,9 +483,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e6f737810527ca829e906898bd65095, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.SpotlightTulipSeed
+  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.TulipSeed
   seedId: spotlight_tulip
-  displayName: Spotlight Tulip
+  displayName: Tulip
   tagline: a stage light for the Garden
   description: A stage light on a stem. It rises over the Garden and sweeps it in
     time with the music.

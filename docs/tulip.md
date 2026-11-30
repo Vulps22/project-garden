@@ -1,17 +1,17 @@
 ---
 aliases:
-  - "Spotlight Tulip"
+  - "Tulip"
 tags:
   - crop
 ---
-# Spotlight Tulip
+# Tulip
 
 An upgrade, not a crop to sell ([[fun-seeds]]): grown, a stage light rises out of the tulip and sweeps the Garden in
 time with the music ([[light-show]]).
 
 ## The design
 
-**Status (2026-11-03):** built; played in-world. In the buy points since 2026-11-03 (`Buyable_SpotlightTulip`, weight 0.04, rare: about 1 island buy point in 22); untested there.
+**Status (2026-11-03):** built; played in-world. In the buy points since 2026-11-03 (`Buyable_Tulip`, weight 0.04, rare: about 1 island buy point in 22); untested there.
 
 - **Vulps's brief**: a light at about half the height of a Moonflower's beam ([[moonflower]]), pointing at the island
   and panning around it.
@@ -22,8 +22,8 @@ time with the music ([[light-show]]).
 
 **Status (2026-11-03):** built; played in-world.
 
-- **Seed** `Seed_SpotlightTulip`: a tulip bulb, nothing to sell ([[crops#Balance|crops → Balance]]).
-- **Plant** `Plant_SpotlightTulip` (`SpotlightPlant`, `Show/`): a magenta tulip on a 0.5 m stem. Grown, its cup opens
+- **Seed** `Seed_Tulip`: a tulip bulb, nothing to sell ([[crops#Balance|crops → Balance]]).
+- **Plant** `Plant_Tulip` (`TulipPlant`, `Show/`): a magenta tulip on a 0.5 m stem. Grown, its cup opens
   and a stage light (`Spotlight_Lamp`: a black can with fins and a glowing lens) rises out of it over 4 s, growing as it
   goes, to **half the height of its Garden's dome above the plant**, about 15 m. Rising, it looks up; risen, it turns
   down onto the Garden.
@@ -34,8 +34,8 @@ time with the music ([[light-show]]).
   all one colour. Brightness follows one ARS band; quiet, it stays dimly lit.
 - **Its own rig**: colour (one of six), band (one of four), beats per turn, idle speed and direction are picked from its
   planting time and place, so every client sees the same light.
-- **Model**: made in Blender by `Models/SpotlightTulip/SpotlightTulip.blender.py` (plant, lamp and bulb; the Cup an
-  empty). Materials `SpotlightTulip_*` and `Spotlight_*`, the lit ones with trip twins on `TripManager`.
+- **Model**: made in Blender by `Models/Tulip/Tulip.blender.py` (plant, lamp and bulb; the Cup an
+  empty). Materials `Tulip_*` and the lamp's `Spotlight_*`, the lit ones with trip twins on `TripManager`.
 
 > [!info] Networking
 > Nothing is sent. Every client grows the same tulip on the same clock and picks the same rig from its planting time.

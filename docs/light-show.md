@@ -6,8 +6,8 @@ tags:
 ---
 # Light show
 
-The Garden dancing to whatever its screen plays ([[popcorn]]): the Moonflower's dome ([[moonflower]]), the Spotlight
-Tulips ([[spotlight-tulip]]), and the Garden's own props. Everything is local, from the music each client hears;
+The Garden dancing to whatever its screen plays ([[popcorn]]): the Moonflower's dome ([[moonflower]]), the
+Tulips ([[tulip]]), and the Garden's own props. Everything is local, from the music each client hears;
 nothing is sent.
 
 ## ARS, as it is wired

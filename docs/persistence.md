@@ -359,7 +359,7 @@ and a free box; `take(socket)` frees one. Each client reads its own rows through
   puts it back in its box. The master trusts the ask (the rows are private), as with the rest of the Somnium-id trust.
 - **Planted upgrades are saved (2026-11-19, simpler than the reservation design, not ruling it out):** when a
   session clears a player's slots (their grace runs out, or the last connection closes the instance), each planted
-  upgrade seed (a crop with an `upgrade_bonus`: popcorn, Spotlight Tulip, Moonflower) goes into its planter's
+  upgrade seed (a crop with an `upgrade_bonus`: popcorn, Tulip, Moonflower) goes into its planter's
   warehouse on the lowest free box (`SaveUpgrades`). Accepted losses: upgrade seeds never planted or stored, and one
   whose planter has no warehouse key or no free box. Relinquishing a Plot does not save them. No client change.
 - **Not built yet:** upgrades reserving their box, seeds marked taken while out, transfers between warehouses,

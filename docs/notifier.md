@@ -36,7 +36,7 @@ code can raise one with `Notifier.Push("…")`, or `Notifier.Push("…", seconds
   - **"Something is ready to harvest"**: a fruit or crop ripened (`Produce.AnyRipened`, raised by each client as it
     sees ripeness reach 1) on a Plot this player owns or is a teammate on, the nearest of its Garden's four Plots. One
     notice per Plot every 10 s, so a plant bearing nine blooms is one notice. Produce that arrives already ripe (a late
-    joiner, the Developer Market) is not news. Upgrades (Moonflower, Spotlight Tulip, popcorn) have nothing to harvest
+    joiner, the Developer Market) is not news. Upgrades (Moonflower, Tulip, popcorn) have nothing to harvest
     and say nothing.
   - **"You have been given Developer Access"**: this player's access went from off to on (`DeveloperAccess.Changed`);
     never to the owner, who always has it.

@@ -28,7 +28,7 @@ Three structures for crops, and a fourth for upgrades (2026-11-02):
 Seed → RootedPlant                     → Produce          carrot, turnip
 Seed → SingleHarvestPlant : BearingPlant → Produce         pumpkin, weed, corn
 Seed → MultiHarvestPlant  : BearingPlant → Produce         tomato, eggplant
-Seed → StandingPlant                                       popcorn, moonflower, spotlight tulip (upgrades; [[fun-seeds]])
+Seed → StandingPlant                                       popcorn, moonflower, tulip (upgrades; [[fun-seeds]])
 ```
 
 ```
@@ -354,7 +354,7 @@ profit of everything its Plot grows ([[economy#Upgrade bonus|economy → Upgrade
 | Corn | 30 / 55 a cob, 3 cobs | 135 | 34 | grows 20 s, ripens 15 s, withers 20 s | 0.2 | 1 in 7 |
 | Eggplant | 90 / 50 a fruit, 3 sockets × 3 harvests | 360 | 36 | grows 40 s, ripens 25 s, regrows 30 s, withers 20 s | 0.08 | 1 in 12 |
 | Weed | 200 / 140 a bloom, 9 blooms | 1,060 | 106 | grows 90 s, ripens 60 s, withers 30 s ([[weed]]) | 0.02 | 1 in 41 |
-| Spotlight Tulip | 250 / nothing to sell | +7% on its Plot | – | grows 40 s, then stands for the session ([[spotlight-tulip]]) | 0.04 | 1 in 22 |
+| Tulip | 250 / nothing to sell | +7% on its Plot | – | grows 40 s, then stands for the session ([[tulip]]) | 0.04 | 1 in 22 |
 | Moonflower | 600 / nothing to sell | +30% on its Plot | – | grows 60 s, then stands for the session ([[moonflower]]) | 0.008 | 1 in 99 |
 | Popcorn | 400 / nothing to sell | +5% on its Plot | – | grows 60 s, then stands for the session ([[popcorn]]) | 0.045 | 1 in 20 |
 

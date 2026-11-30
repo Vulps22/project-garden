@@ -146,7 +146,7 @@ GameObject:
   - component: {fileID: 8934655681492083429}
   - component: {fileID: 8832031390524945194}
   m_Layer: 0
-  m_Name: Plant_SpotlightTulip
+  m_Name: Plant_Tulip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -254,9 +254,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1e6f737810527ca829e906898bd65095, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.SpotlightTulipSeed
+  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.TulipSeed
   seedId: spotlight_tulip
-  displayName: Spotlight Tulip
+  displayName: Tulip
   tagline: a stage light for the Garden
   seedPrefab: {fileID: 0}
   spawnWeight: 0.2
@@ -277,7 +277,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78b1216db7b2d6b5dbb0f20d19c885d1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.SpotlightPlant
+  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.TulipPlant
   _petals:
   - {fileID: 8026995666171591004}
   - {fileID: 6883408137440727950}

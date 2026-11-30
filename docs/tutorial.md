@@ -97,7 +97,7 @@ follow. The recorded **tips** stay, under *Tips* below.
   growing itself, come from `Seed_Carrot`'s `CarrotSeed`.
 - **Step 9's seeds are found, not listed:** any seed in the buy points (`WorldManager.Buyables`) or the Developer Market
   with a `buffMultiplier` over 1 is a buffing seed, and any with an `upgradeBonus` is an upgrade seed. A new one joins
-  the loop with no change here. Crops get no visual (Vulps). Today that is Yggdrasil (buffing) and the Moonflower, Spotlight Tulip and popcorn (upgrades).
+  the loop with no change here. Crops get no visual (Vulps). Today that is Yggdrasil (buffing) and the Moonflower, Tulip and popcorn (upgrades).
 - **Step 9's copy:** crops grow into things you harvest and sell; buffing seeds give you multipliers to the size and
   value of your crop, and always last for a limited time; upgrade seeds raise the base value of everything you grow,
   without applying a multiplier, for as long as you're in the world (Vulps's recorded wording).

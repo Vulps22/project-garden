@@ -4,14 +4,14 @@ using Vulps.GrowAGarden.Crops;
 namespace Vulps.GrowAGarden.Show
 {
     /// <summary>
-    /// The Spotlight Tulip's show. Grown, its cup opens and a stage light rises out of it to half the height of the
+    /// The Tulip's show. Grown, its cup opens and a stage light rises out of it to half the height of the
     /// Moonflower's beam, then points down at the Garden and pans around it, its brightness on one ARS band. On a beat it
     /// pans with the tempo (one turn every 8 or 16 beats) and flashes on each kick; with no beat it drifts slowly. Each
     /// tulip picks its colour, band, beats per turn and direction from its planting time, so every client agrees on them. Every grown tulip is a
     /// light; there is no holder. Local on every client, from the plant's derived growth; nothing is sent.
     /// </summary>
     [RequireComponent(typeof(StandingPlant))]
-    public class SpotlightPlant : MonoBehaviour
+    public class TulipPlant : MonoBehaviour
     {
         [Tooltip("The cup's petals, each pivoting at the cup's base. Tilted outward to open.")]
         [SerializeField] private Transform[] _petals = new Transform[0];

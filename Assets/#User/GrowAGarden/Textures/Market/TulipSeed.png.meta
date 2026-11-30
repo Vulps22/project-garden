@@ -4,7 +4,7 @@ TextureImporter:
   internalIDToNameTable:
   - first:
       213: 4530081940232415657
-    second: SpotlightTulipSeed_0
+    second: TulipSeed_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: SpotlightTulipSeed_0
+      name: TulipSeed_0
       rect:
         serializedVersion: 2
         x: 0
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      SpotlightTulipSeed_0: 4530081940232415657
+      TulipSeed_0: 4530081940232415657
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

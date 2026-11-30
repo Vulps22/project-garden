@@ -45,7 +45,7 @@ the rebalance, [[crops#Balance|crops → Balance]]).
 | 06 | Corn | 7.3% | Uncommon |
 | 07 | Eggplant | 2.9% | Rare |
 | 08 | Moonflower | 0.3% | Very Rare |
-| 09 | Spotlight Tulip | 1.5% | Rare |
+| 09 | Tulip | 1.5% | Rare |
 | 10 | Popcorn | 1.6% | Rare |
 | 11 | Yggdrasil | 0.03% | Very Rare |
 

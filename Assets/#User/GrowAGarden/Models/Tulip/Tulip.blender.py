@@ -1,11 +1,11 @@
-"""Builds the Spotlight Tulip, its lamp and its bulb in Blender and exports them for Unity.
+"""Builds the Tulip, its lamp and its bulb in Blender and exports them for Unity.
 
-The plant (SpotlightTulip.fbx): a stem with two strap leaves, and a Cup (an empty at the stem's top) of six petals,
+The plant (Tulip.fbx): a stem with two strap leaves, and a Cup (an empty at the stem's top) of six petals,
 each its own object with its pivot at the cup's base, modelled upright so Unity can open them. About 0.6 m tall.
 The lamp (Spotlight_Lamp.fbx): a stage light's can, 0.6 m long, pointing along +Z in Blender (Unity +Y), pivot at its
 middle: housing, cooling fins, a back cap and a lens (its own material, which glows).
-The bulb (SpotlightTulip_Bulb.fbx): a tulip bulb, 1 unit tall, pivot at its centre.
-Run: blender --background --factory-startup --python SpotlightTulip.blender.py -- <out_dir> <preview_dir>
+The bulb (Tulip_Bulb.fbx): a tulip bulb, 1 unit tall, pivot at its centre.
+Run: blender --background --factory-startup --python Tulip.blender.py -- <out_dir> <preview_dir>
 """
 import math
 import sys
@@ -193,14 +193,14 @@ def export(objs, path):
                              mesh_smooth_type="FACE", use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False)
 
 
-export([stem, *leaves, cup, *petals], f"{out_dir}/SpotlightTulip.fbx")
+export([stem, *leaves, cup, *petals], f"{out_dir}/Tulip.fbx")
 lamp.location = (0, 0, 0)
 export([lamp, housing, lens], f"{out_dir}/Spotlight_Lamp.fbx")
 lamp.location = (1.2, 0, 0.5)
 lamp.rotation_euler = (math.radians(-60), 0, math.radians(30))
 lamp.scale = (0.7, 0.7, 0.7)
 bulb.location = (0, 0, 0)
-export([bulb], f"{out_dir}/SpotlightTulip_Bulb.fbx")
+export([bulb], f"{out_dir}/Tulip_Bulb.fbx")
 bulb.location = (-0.6, 0, 0.1)
 bulb.scale = (0.2, 0.2, 0.2)
 

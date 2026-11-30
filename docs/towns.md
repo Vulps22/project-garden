@@ -74,8 +74,8 @@ Town_Capital
 - **The screen**: popcorn planted in a Garden builds that Garden's screen ([[popcorn]]).
 - **The music**: each client listens to the screen nearest it, and the grooves dance within 75 m of it
   ([[light-show]]).
-- **The dome**: a Moonflower raises its own Garden's dome, and a Spotlight Tulip pans about it ([[moonflower]],
-  [[spotlight-tulip]]).
+- **The dome**: a Moonflower raises its own Garden's dome, and a Tulip pans about it ([[moonflower]],
+  [[tulip]]).
 - **Falling out of the world** puts you back at the return point of the Garden nearest where you fell (`WorldFloor`,
   told by `PlayerTracker` when your head crosses the floor). Grabbables that fall are caught by a trigger volume under
   the floor (100 km wide, 1 km deep, on the Ignore Raycast layer) and the master destroys them.

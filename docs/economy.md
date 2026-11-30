@@ -32,7 +32,7 @@ test changes every new player's start, so put it back afterwards.
 
 **Status (2026-11-04):** built, compiles clean, untested in-world.
 
-A grown upgrade (a `StandingPlant`: popcorn, Spotlight Tulip, Moonflower) raises the **profit** of everything its Plot
+A grown upgrade (a `StandingPlant`: popcorn, Tulip, Moonflower) raises the **profit** of everything its Plot
 grows, by its seed's `upgradeBonus` (per seed in [[crops#Balance|crops → Balance]]). Rarer upgrades give more. Each kind counts once per Plot; the
 kinds add up (all three: +42%).
 
