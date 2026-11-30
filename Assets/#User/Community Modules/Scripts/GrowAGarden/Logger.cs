@@ -2,6 +2,7 @@
 //using System.Diagnostics;
 //using System.IO;
 using Fusion;
+using Vulps.GrowAGarden.Ownership;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
@@ -56,7 +57,7 @@ namespace Vulps.GrowAGarden
 
             if (_sessionAnnounced) return;
             _sessionAnnounced = true;
-            Debug.Log($"[GrowAGarden] Logging Session Started {System.DateTime.Now:yyyy-MM-dd HH:mm:ss} build {BUILD}");
+            UnityEngine.Debug.Log($"[GrowAGarden] Logging Session Started {System.DateTime.Now:yyyy-MM-dd HH:mm:ss} build {BUILD}");
         }
 
         /// <summary>The Photon session this client joined, printed on every join.</summary>
@@ -65,10 +66,10 @@ namespace Vulps.GrowAGarden
             SessionInfo session = SceneNetworking.NetworkRunnerRef == null ? null : SceneNetworking.NetworkRunnerRef.SessionInfo;
             if (session == null || !session.IsValid)
             {
-                Debug.Log($"[GrowAGarden] Logging Session room unknown (no valid SessionInfo) build {BUILD}");
+                UnityEngine.Debug.Log($"[GrowAGarden] Logging Session room unknown (no valid SessionInfo) build {BUILD}");
                 return;
             }
-            Debug.Log($"[GrowAGarden] Logging Session room '{session.Name}' region {session.Region} visible {session.IsVisible} open {session.IsOpen} players {session.PlayerCount}/{session.MaxPlayers} build {BUILD}");
+            UnityEngine.Debug.Log($"[GrowAGarden] Logging Session room '{session.Name}' region {session.Region} visible {session.IsVisible} open {session.IsOpen} players {session.PlayerCount}/{session.MaxPlayers} build {BUILD}");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
@@ -76,6 +77,13 @@ namespace Vulps.GrowAGarden
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void Info(string message)  => Write("INFO ", message);
+
+        /// <summary>Verbose debugging, written only on a developer's client (DevTools.Developer.Has), so players' logs stay short.</summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Debug(string message)
+        {
+            if (DevTools.Developer.Has(PlayerManager.LocalPlayerId)) Write("DEBUG", message);
+        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void Warn(string message)  => Write("WARN ", message);
@@ -88,7 +96,7 @@ namespace Vulps.GrowAGarden
         {
             // No stack trace but on errors: Unity walks the stack for every line otherwise, which costs more than the line.
             LogOption option = level == "ERROR" ? LogOption.None : LogOption.NoStacktrace;
-            Debug.LogFormat(UnityEngine.LogType.Log, option, null, "{0}", $"[{level}] {message}");
+            UnityEngine.Debug.LogFormat(UnityEngine.LogType.Log, option, null, "{0}", $"[{level}] {message}");
             /*
             // Frame 0 = Write, Frame 1 = Log/Info/Warn/Error, Frame 2 = actual caller
             string caller = new StackFrame(2).GetMethod()?.DeclaringType?.Name ?? "?";

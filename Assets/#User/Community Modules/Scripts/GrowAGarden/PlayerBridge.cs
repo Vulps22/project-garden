@@ -102,18 +102,48 @@ namespace Vulps.GrowAGarden
             return root;
         }
 
+        private const string AVATAR_PREFIX = "Avatar for Player ";
+
         /// <summary>
-        /// A remote player's visible avatar, or null. Somnium keeps it apart from the player's rig, at the top of the scene,
-        /// named "Avatar for Player [&lt;nickname&gt;] [&lt;photon id&gt;]" (found by the warehouse probe, 2026-11-20); a name is
-        /// the only link, so it is looked up by name, once, when asked. Should Somnium rename it, this finds nothing.
+        /// A remote player's visible avatar, or null. Somnium keeps it apart from the player's rig, at the top of a scene,
+        /// named "Avatar for Player [nickname] [id]" where the rig is "Simulator Player: [nickname] [id] [Player:n]" (warehouse
+        /// probe, 2026-11-20). The "[nickname] [id]" part is taken from the rig's own name, since the id there is not
+        /// Properties.PhotonId (build 52: looking it up from that found nothing). Searched among the top objects of every
+        /// loaded scene and the rig's own, once, when asked.
         /// </summary>
-        public static Transform RemoteAvatarRoot(string somniumId)
+        public static Transform RemoteAvatarRoot(string somniumId, Transform rig)
         {
-            if (_container == null || string.IsNullOrEmpty(somniumId)) return null;
-            ISomniumPlayer player = _container.GetPlayerByID(somniumId);
-            if (player == null || player.Properties == null || player.Properties.IsLocal) return null;
-            GameObject avatar = GameObject.Find($"Avatar for Player [{player.Properties.NickName}] [{player.Properties.PhotonId}]");
-            return avatar == null ? null : avatar.transform;
+            if (rig == null) return null;
+            string key = AvatarKey(rig.name);
+            ISomniumPlayer player = _container?.GetPlayerByID(somniumId);
+            Logger.Debug($"RemoteAvatarRoot() 'PlayerBridge' — '{somniumId}' rig '{rig.name}' key '{key}' nick '{player?.Properties?.NickName}' photonId '{player?.Properties?.PhotonId}'");
+            if (key == null) return null;
+            string wanted = AVATAR_PREFIX + key;
+            var scenes = new List<UnityEngine.SceneManagement.Scene>();
+            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++) scenes.Add(UnityEngine.SceneManagement.SceneManager.GetSceneAt(i));
+            if (!scenes.Contains(rig.gameObject.scene)) scenes.Add(rig.gameObject.scene);
+            Transform found = null;
+            var seen = new System.Text.StringBuilder();
+            foreach (UnityEngine.SceneManagement.Scene scene in scenes)
+            {
+                if (!scene.IsValid() || !scene.isLoaded) continue;
+                foreach (GameObject top in scene.GetRootGameObjects())
+                {
+                    if (!top.name.StartsWith(AVATAR_PREFIX)) continue;
+                    seen.Append($" '{top.name}' in '{scene.name}' active={top.activeInHierarchy};");
+                    if (found == null && top.name.StartsWith(wanted)) found = top.transform;
+                }
+            }
+            Logger.Debug($"RemoteAvatarRoot() 'PlayerBridge' — wanted '{wanted}' in {scenes.Count} scene(s): {(found == null ? "not found" : "found")}; avatars at the top:{(seen.Length == 0 ? " none" : seen.ToString())}");
+            return found;
+        }
+
+        /// <summary>"[nickname] [id]" from a rig named "Simulator Player: [nickname] [id] [Player:n]", or null.</summary>
+        private static string AvatarKey(string rigName)
+        {
+            int open = rigName.IndexOf('[');
+            int player = rigName.LastIndexOf(" [Player:", System.StringComparison.Ordinal);
+            return open < 0 || player <= open ? null : rigName.Substring(open, player - open);
         }
 
         /// <summary>A remote player's head, or null for the local player or one not here.</summary>

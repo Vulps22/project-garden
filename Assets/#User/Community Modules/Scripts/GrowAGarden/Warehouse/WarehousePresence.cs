@@ -35,6 +35,7 @@ namespace Vulps.GrowAGarden.Warehouse
         {
             if (inside == _localInside) return;
             _localInside = inside;
+            Logger.Debug($"SetLocalInside() 'WarehousePresence' — local player {(inside ? "went in" : "came out")}; announcing: {_instance != null}");
             if (_instance != null) _instance.Announce();
         }
 
@@ -81,6 +82,7 @@ namespace Vulps.GrowAGarden.Warehouse
             var reader = new BytesReader(data);
             string player = reader.NextAutoString();
             bool inside = reader.NextByte() == 1;
+            Logger.Debug($"OnMessageToAll() '{gameObject.name}' — '{player}' says {(inside ? "inside" : "out")}; hidden now: {_hidden.Count}");
             if (string.IsNullOrEmpty(player) || player == PlayerManager.LocalPlayerId) return;
             if (inside) Hide(player);
             else Show(player);
@@ -91,13 +93,13 @@ namespace Vulps.GrowAGarden.Warehouse
             if (!_hidden.TryGetValue(id, out Hidden hidden)) _hidden[id] = hidden = new Hidden();
             hidden.Root = PlayerManager.RemotePlayerRoot(id);
             if (hidden.Root == null) { Logger.Warn($"Hide() '{gameObject.name}' — no rig here for '{id}'; left visible"); return; }
-            hidden.Avatar = PlayerManager.RemoteAvatarRoot(id);
+            hidden.Avatar = PlayerManager.RemoteAvatarRoot(id, hidden.Root);
             int before = hidden.Renderers.Count + hidden.Colliders.Count + hidden.Canvases.Count;
             TurnOff(hidden, hidden.Root);
             if (hidden.Avatar != null) TurnOff(hidden, hidden.Avatar);
             else Logger.Warn($"Hide() '{gameObject.name}' — no avatar found for '{id}'; it stays visible");
             Logger.Info($"Hide() '{gameObject.name}' — '{id}' is in their warehouse: hid '{hidden.Root.name}' and '{(hidden.Avatar == null ? "<no avatar>" : hidden.Avatar.name)}' ({hidden.Renderers.Count} renderers, {hidden.Colliders.Count} colliders, {hidden.Canvases.Count} canvases; {before} before)");
-            if (PlayerManager.LocalPlayerId == DevTools.Developer.ID) Probe(id, hidden.Root);
+            Probe(id, hidden.Root);
         }
 
         /// <summary>Everything showing or solid under a root (the rig, or the avatar) goes off, and is remembered so only that comes back.</summary>
@@ -122,24 +124,24 @@ namespace Vulps.GrowAGarden.Warehouse
         /// </summary>
         private void Probe(string id, Transform root)
         {
-            if (!_probed.Add(id)) return;
+            if (!DevTools.Developer.Has(PlayerManager.LocalPlayerId) || !_probed.Add(id)) return;
             Transform head = PlayerManager.RemotePlayerHead(id);
-            Logger.Info($"Probe() '{gameObject.name}' — '{id}' rig '{Path(root)}' head '{(head == null ? "<none>" : Path(head))}' at {(head == null ? Vector3.zero : head.position):F2}");
+            Logger.Debug($"Probe() '{gameObject.name}' — '{id}' rig '{Path(root)}' head '{(head == null ? "<none>" : Path(head))}' at {(head == null ? Vector3.zero : head.position):F2}");
             foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
-                Logger.Info($"Probe() '{gameObject.name}' —   under rig: {r.GetType().Name} '{Path(r.transform)}' layer {r.gameObject.layer} enabled={r.enabled} active={r.gameObject.activeInHierarchy}");
+                Logger.Debug($"Probe() '{gameObject.name}' —   under rig: {r.GetType().Name} '{Path(r.transform)}' layer {r.gameObject.layer} enabled={r.enabled} active={r.gameObject.activeInHierarchy}");
             foreach (Canvas c in root.GetComponentsInChildren<Canvas>(true))
-                Logger.Info($"Probe() '{gameObject.name}' —   under rig: Canvas '{Path(c.transform)}' enabled={c.enabled}");
+                Logger.Debug($"Probe() '{gameObject.name}' —   under rig: Canvas '{Path(c.transform)}' enabled={c.enabled}");
             if (head == null) return;
             float near = PROBE_RADIUS * PROBE_RADIUS;
             foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (!r.enabled || r.transform.IsChildOf(root) || (r.bounds.center - head.position).sqrMagnitude > near) continue;
-                Logger.Info($"Probe() '{gameObject.name}' —   still showing: {r.GetType().Name} '{Path(r.transform)}' layer {r.gameObject.layer} at {(r.bounds.center - head.position).magnitude:F2} m");
+                Logger.Debug($"Probe() '{gameObject.name}' —   still showing: {r.GetType().Name} '{Path(r.transform)}' layer {r.gameObject.layer} at {(r.bounds.center - head.position).magnitude:F2} m");
             }
             foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (!c.enabled || c.transform.IsChildOf(root) || (c.transform.position - head.position).sqrMagnitude > near) continue;
-                Logger.Info($"Probe() '{gameObject.name}' —   still showing: Canvas '{Path(c.transform)}' layer {c.gameObject.layer} at {(c.transform.position - head.position).magnitude:F2} m");
+                Logger.Debug($"Probe() '{gameObject.name}' —   still showing: Canvas '{Path(c.transform)}' layer {c.gameObject.layer} at {(c.transform.position - head.position).magnitude:F2} m");
             }
         }
 

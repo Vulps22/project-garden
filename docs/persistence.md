@@ -147,6 +147,11 @@ piece as an asset id with position, rotation and scale, and each buy point socke
 decides where islands go, which sockets open and each buy point's rarity, the same for every instance with that seed;
 what a buy point stocks is per instance.
 
+- **A socket's front is its local +Z** (2026-11-30): the side of the `BuyPoint` a player reads (its labels face +Z);
+  the barrel reaches 0.8 m towards -Z of the socket, the seed sitting 0.4 m in. Garden Creator's arrow points +Z. Every
+  socket Garden Creator saved before then was aimed with a -Z arrow, so islands 4, 7–11 and 13–18 had each socket
+  turned 180° about its own Y, in place, by SQL `UPDATE`; 1 and 2 (from Grow a Garden prefabs) were already right.
+
 - **A session uses only islands published before it (2026-11-27, replacing "before the seed's midnight"):** every
   instance row has a `created_at` (made by the first `join` naming its room), and a session places the islands whose
   `published_at_ms` (last column, 0 while a draft from Garden Creator) is before it and not deleted before it. Existing
