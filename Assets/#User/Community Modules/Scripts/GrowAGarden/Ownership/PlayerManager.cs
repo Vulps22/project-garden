@@ -120,7 +120,7 @@ namespace Vulps.GrowAGarden.Ownership
         public static Transform RemotePlayerRoot(string somniumId) => PlayerBridge.RemotePlayerRoot(somniumId);
 
         /// <summary>A remote player's visible avatar (apart from their rig), or null.</summary>
-        public static Transform RemoteAvatarRoot(string somniumId, Transform rig) => PlayerBridge.RemoteAvatarRoot(somniumId, rig);
+        public static Transform RemoteAvatarRoot(Transform rig) => PlayerBridge.RemoteAvatarRoot(rig);
 
         /// <summary>A remote player's head, or null for the local player or one not here.</summary>
         public static Transform RemotePlayerHead(string somniumId) => PlayerBridge.RemotePlayerHead(somniumId);

@@ -107,36 +107,29 @@ namespace Vulps.GrowAGarden
         /// <summary>
         /// A remote player's visible avatar, or null. Somnium keeps it apart from the player's rig, at the top of a scene,
         /// named "Avatar for Player [nickname] [id]" where the rig is "Simulator Player: [nickname] [id] [Player:n]" (warehouse
-        /// probe, 2026-11-20). The "[nickname] [id]" part is taken from the rig's own name, since the id there is not
-        /// Properties.PhotonId (build 52: looking it up from that found nothing). Searched among the top objects of every
-        /// loaded scene and the rig's own, once, when asked.
+        /// probe, 2026-11-20; Somnium's RemoteAvatarHider finds it the same way until the SDK has a call for it). The
+        /// "[nickname] [id]" part is taken from the rig's own name, since the id there is not Properties.PhotonId. Searched
+        /// among the top objects of every loaded scene and the rig's own.
         /// </summary>
-        public static Transform RemoteAvatarRoot(string somniumId, Transform rig)
+        public static Transform RemoteAvatarRoot(Transform rig)
         {
             if (rig == null) return null;
             string key = AvatarKey(rig.name);
-            ISomniumPlayer player = _container?.GetPlayerByID(somniumId);
-            Logger.Debug($"RemoteAvatarRoot() 'PlayerBridge' — '{somniumId}' rig '{rig.name}' key '{key}' nick '{player?.Properties?.NickName}' photonId '{player?.Properties?.PhotonId}'");
             if (key == null) return null;
             string wanted = AVATAR_PREFIX + key;
-            var scenes = new List<UnityEngine.SceneManagement.Scene>();
-            for (int i = 0; i < UnityEngine.SceneManagement.SceneManager.sceneCount; i++) scenes.Add(UnityEngine.SceneManagement.SceneManager.GetSceneAt(i));
-            if (!scenes.Contains(rig.gameObject.scene)) scenes.Add(rig.gameObject.scene);
-            Transform found = null;
-            var seen = new System.Text.StringBuilder();
-            foreach (UnityEngine.SceneManagement.Scene scene in scenes)
+            int count = UnityEngine.SceneManagement.SceneManager.sceneCount;
+            for (int i = 0; i <= count; i++)
             {
+                UnityEngine.SceneManagement.Scene scene = i < count ? UnityEngine.SceneManagement.SceneManager.GetSceneAt(i) : rig.gameObject.scene;
                 if (!scene.IsValid() || !scene.isLoaded) continue;
-                foreach (GameObject top in scene.GetRootGameObjects())
-                {
-                    if (!top.name.StartsWith(AVATAR_PREFIX)) continue;
-                    seen.Append($" '{top.name}' in '{scene.name}' active={top.activeInHierarchy};");
-                    if (found == null && top.name.StartsWith(wanted)) found = top.transform;
-                }
+                scene.GetRootGameObjects(_sceneRoots);
+                foreach (GameObject top in _sceneRoots)
+                    if (top != null && top.name.StartsWith(wanted, System.StringComparison.Ordinal)) return top.transform;
             }
-            Logger.Debug($"RemoteAvatarRoot() 'PlayerBridge' — wanted '{wanted}' in {scenes.Count} scene(s): {(found == null ? "not found" : "found")}; avatars at the top:{(seen.Length == 0 ? " none" : seen.ToString())}");
-            return found;
+            return null;
         }
+
+        private static readonly List<GameObject> _sceneRoots = new List<GameObject>();
 
         /// <summary>"[nickname] [id]" from a rig named "Simulator Player: [nickname] [id] [Player:n]", or null.</summary>
         private static string AvatarKey(string rigName)

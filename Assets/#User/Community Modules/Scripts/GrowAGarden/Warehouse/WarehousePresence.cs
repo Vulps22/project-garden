@@ -6,12 +6,16 @@ namespace Vulps.GrowAGarden.Warehouse
 {
     /// <summary>
     /// A player inside their warehouse is somewhere nobody else can see (docs/warehouse-interior.md), walking the void behind
-    /// the shed. Their client says so; every other client hides that player's whole rig (avatar, name tag, colliders) until
-    /// they come out, and puts back exactly what it hid. The player's own client never hides anything of theirs.
+    /// the shed. Their client says so; every other client hides that player's rig and avatar until they come out. Renderers
+    /// are hidden with forceRenderingOff, as Somnium's RemoteAvatarHider does: the client switches renderers on and off itself
+    /// (culling far or unseen avatars), so their enabled flag is not ours to hold. The rig and avatar are looked up again every
+    /// half second (an avatar switched or an outfit changed while hidden), and what the client turned back on is turned off
+    /// again every frame. The player's own client never hides anything of theirs.
     /// </summary>
     public class WarehousePresence : MonoBehaviour
     {
         private const byte INSIDE_ID = 29;   // anyone -> all: somnium id, inside (1) or out (0)
+        private const float REFRESH_SECONDS = 0.5f;
 
         [Tooltip("SceneManager's messenger. Message id 29 on it; WarehouseCourier has 27-28.")]
         [SerializeField] private NetworkMessenger _bridge;
@@ -21,14 +25,20 @@ namespace Vulps.GrowAGarden.Warehouse
 
         private class Hidden
         {
-            public Transform Root;
-            public Transform Avatar;   // the visible avatar, which Somnium keeps apart from the rig
+            public Transform Root { get; set; }
+            public Transform Avatar { get; set; }   // the visible avatar, which Somnium keeps apart from the rig
+            public bool Warned { get; set; }
             public readonly List<Renderer> Renderers = new List<Renderer>();
-            public readonly List<Collider> Colliders = new List<Collider>();
-            public readonly List<Canvas> Canvases = new List<Canvas>();
+            public readonly HashSet<Renderer> SwitchedOff = new HashSet<Renderer>();
+            public readonly HashSet<Collider> Colliders = new HashSet<Collider>();
+            public readonly HashSet<Canvas> Canvases = new HashSet<Canvas>();
         }
 
         private readonly Dictionary<string, Hidden> _hidden = new Dictionary<string, Hidden>();
+        private readonly List<Renderer> _found = new List<Renderer>();
+        private readonly List<Collider> _colliders = new List<Collider>();
+        private readonly List<Canvas> _canvases = new List<Canvas>();
+        private float _sinceRefresh;
 
         /// <summary>The local player's body went into their warehouse or came out. Told to everyone once per change.</summary>
         public static void SetLocalInside(bool inside)
@@ -66,6 +76,20 @@ namespace Vulps.GrowAGarden.Warehouse
 
         private void OnPlayerLeft(string id) => _hidden.Remove(id);
 
+        private void Update()
+        {
+            if (_hidden.Count == 0) return;
+            _sinceRefresh += Time.deltaTime;
+            if (_sinceRefresh < REFRESH_SECONDS) return;
+            _sinceRefresh = 0f;
+            foreach (KeyValuePair<string, Hidden> pair in _hidden) Refresh(pair.Key, pair.Value);
+        }
+
+        private void LateUpdate()
+        {
+            foreach (Hidden hidden in _hidden.Values) SwitchOff(hidden);
+        }
+
         private void Announce()
         {
             if (_bridge == null || !_bridge.CanSend) return;
@@ -82,7 +106,6 @@ namespace Vulps.GrowAGarden.Warehouse
             var reader = new BytesReader(data);
             string player = reader.NextAutoString();
             bool inside = reader.NextByte() == 1;
-            Logger.Debug($"OnMessageToAll() '{gameObject.name}' — '{player}' says {(inside ? "inside" : "out")}; hidden now: {_hidden.Count}");
             if (string.IsNullOrEmpty(player) || player == PlayerManager.LocalPlayerId) return;
             if (inside) Hide(player);
             else Show(player);
@@ -91,72 +114,55 @@ namespace Vulps.GrowAGarden.Warehouse
         private void Hide(string id)
         {
             if (!_hidden.TryGetValue(id, out Hidden hidden)) _hidden[id] = hidden = new Hidden();
-            hidden.Root = PlayerManager.RemotePlayerRoot(id);
-            if (hidden.Root == null) { Logger.Warn($"Hide() '{gameObject.name}' — no rig here for '{id}'; left visible"); return; }
-            hidden.Avatar = PlayerManager.RemoteAvatarRoot(id, hidden.Root);
-            int before = hidden.Renderers.Count + hidden.Colliders.Count + hidden.Canvases.Count;
-            TurnOff(hidden, hidden.Root);
-            if (hidden.Avatar != null) TurnOff(hidden, hidden.Avatar);
-            else Logger.Warn($"Hide() '{gameObject.name}' — no avatar found for '{id}'; it stays visible");
-            Logger.Info($"Hide() '{gameObject.name}' — '{id}' is in their warehouse: hid '{hidden.Root.name}' and '{(hidden.Avatar == null ? "<no avatar>" : hidden.Avatar.name)}' ({hidden.Renderers.Count} renderers, {hidden.Colliders.Count} colliders, {hidden.Canvases.Count} canvases; {before} before)");
-            Probe(id, hidden.Root);
+            Refresh(id, hidden);
+            Logger.Info($"Hide() '{gameObject.name}' — '{id}' is in their warehouse: rig '{(hidden.Root == null ? "<not here yet>" : hidden.Root.name)}', avatar '{(hidden.Avatar == null ? "<not found yet>" : hidden.Avatar.name)}' ({hidden.SwitchedOff.Count} renderers, {hidden.Colliders.Count} colliders, {hidden.Canvases.Count} canvases)");
         }
 
-        /// <summary>Everything showing or solid under a root (the rig, or the avatar) goes off, and is remembered so only that comes back.</summary>
-        private static void TurnOff(Hidden hidden, Transform root)
+        /// <summary>Finds the rig and avatar again if they are gone, and takes in whatever showing or solid part is new under them.</summary>
+        private void Refresh(string id, Hidden hidden)
         {
-            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
-                if (r.enabled) { r.enabled = false; hidden.Renderers.Add(r); }
-            foreach (Collider c in root.GetComponentsInChildren<Collider>(true))
+            if (hidden.Root == null) hidden.Root = PlayerManager.RemotePlayerRoot(id);
+            if (hidden.Root == null) return;
+            if (hidden.Avatar == null) hidden.Avatar = PlayerManager.RemoteAvatarRoot(hidden.Root);
+            if (hidden.Avatar == null && !hidden.Warned)
+            {
+                hidden.Warned = true;
+                Logger.Warn($"Refresh() '{gameObject.name}' — no avatar found yet for '{id}' (rig '{hidden.Root.name}'); looking again every {REFRESH_SECONDS} s");
+            }
+            hidden.Renderers.Clear();
+            Collect(hidden, hidden.Root);
+            if (hidden.Avatar != null) Collect(hidden, hidden.Avatar);
+            SwitchOff(hidden);
+        }
+
+        private void Collect(Hidden hidden, Transform root)
+        {
+            root.GetComponentsInChildren(true, _found);
+            hidden.Renderers.AddRange(_found);
+            root.GetComponentsInChildren(true, _colliders);
+            foreach (Collider c in _colliders)
                 if (c.enabled) { c.enabled = false; hidden.Colliders.Add(c); }
-            foreach (Canvas c in root.GetComponentsInChildren<Canvas>(true))
+            root.GetComponentsInChildren(true, _canvases);
+            foreach (Canvas c in _canvases)
                 if (c.enabled) { c.enabled = false; hidden.Canvases.Add(c); }
         }
 
-        // ── Probe (temporary, Vulps's client only): where a remote player's visible parts live ──────────────────────────
-
-        private const float PROBE_RADIUS = 3f;
-        private readonly HashSet<string> _probed = new HashSet<string>();   // once per player per session
-
-        /// <summary>
-        /// Logs what was hidden under the rig, and every renderer and canvas still showing within 3 m of the player's head
-        /// that is not under it: whatever is left in view is what the hide missed, and its path says where it lives.
-        /// </summary>
-        private void Probe(string id, Transform root)
+        /// <summary>Only renderers this turned off are remembered, so showing again leaves alone what the client hid itself.</summary>
+        private static void SwitchOff(Hidden hidden)
         {
-            if (!DevTools.Developer.Has(PlayerManager.LocalPlayerId) || !_probed.Add(id)) return;
-            Transform head = PlayerManager.RemotePlayerHead(id);
-            Logger.Debug($"Probe() '{gameObject.name}' — '{id}' rig '{Path(root)}' head '{(head == null ? "<none>" : Path(head))}' at {(head == null ? Vector3.zero : head.position):F2}");
-            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
-                Logger.Debug($"Probe() '{gameObject.name}' —   under rig: {r.GetType().Name} '{Path(r.transform)}' layer {r.gameObject.layer} enabled={r.enabled} active={r.gameObject.activeInHierarchy}");
-            foreach (Canvas c in root.GetComponentsInChildren<Canvas>(true))
-                Logger.Debug($"Probe() '{gameObject.name}' —   under rig: Canvas '{Path(c.transform)}' enabled={c.enabled}");
-            if (head == null) return;
-            float near = PROBE_RADIUS * PROBE_RADIUS;
-            foreach (Renderer r in FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            foreach (Renderer r in hidden.Renderers)
             {
-                if (!r.enabled || r.transform.IsChildOf(root) || (r.bounds.center - head.position).sqrMagnitude > near) continue;
-                Logger.Debug($"Probe() '{gameObject.name}' —   still showing: {r.GetType().Name} '{Path(r.transform)}' layer {r.gameObject.layer} at {(r.bounds.center - head.position).magnitude:F2} m");
+                if (r == null || r.forceRenderingOff) continue;
+                r.forceRenderingOff = true;
+                hidden.SwitchedOff.Add(r);
             }
-            foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-            {
-                if (!c.enabled || c.transform.IsChildOf(root) || (c.transform.position - head.position).sqrMagnitude > near) continue;
-                Logger.Debug($"Probe() '{gameObject.name}' —   still showing: Canvas '{Path(c.transform)}' layer {c.gameObject.layer} at {(c.transform.position - head.position).magnitude:F2} m");
-            }
-        }
-
-        private static string Path(Transform t)
-        {
-            string path = t.name;
-            for (Transform p = t.parent; p != null; p = p.parent) path = p.name + "/" + path;
-            return path;
         }
 
         private void Show(string id)
         {
             if (!_hidden.TryGetValue(id, out Hidden hidden)) return;
             _hidden.Remove(id);
-            foreach (Renderer r in hidden.Renderers) if (r != null) r.enabled = true;
+            foreach (Renderer r in hidden.SwitchedOff) if (r != null) r.forceRenderingOff = false;
             foreach (Collider c in hidden.Colliders) if (c != null) c.enabled = true;
             foreach (Canvas c in hidden.Canvases) if (c != null) c.enabled = true;
             Logger.Info($"Show() '{gameObject.name}' — '{id}' came out of their warehouse: rig shown");
