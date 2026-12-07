@@ -94,7 +94,7 @@ splif is the first user ([[weed]]).
 
 ## Item entities
 
-**Status (2026-12-07):** built, untested in-world, not published ([[items#The tables|items → The tables]]).
+**Status (2026-12-07):** built and published, untested in-world ([[items#The tables|items → The tables]]).
 
 - **One basic `ItemEntity` component** on everything that drops in the world: seeds, produce, the splif, scrolls and
   the rest. Scrolls and the SPS receiver are items that are neither sellable nor storable.

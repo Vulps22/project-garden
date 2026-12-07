@@ -53,7 +53,7 @@ A small warehouse worn on the back, for one session.
 
 ## The tables
 
-**Status (2026-12-07):** built, not published; rehearsed on a throwaway database.
+**Status (2026-12-07):** built and published; the reset ran on maincloud 2026-12-07 23:29 UTC (753 rows deleted, 24 players back to 10 Thatch and no bays, 27 islands kept); untested in-world.
 
 - **Every `ItemEntity` id has a row**, in the table its scope names: the id is `<table>.<name>` (`seed.beetroot`,
   `crop.beetroot`, `item.backpack`). A reducer refuses an id with no row, so the warehouse can hold more than seeds
