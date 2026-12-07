@@ -3,13 +3,13 @@ using SpacetimeDB;
 public static partial class Module
 {
     /// <summary>
-    /// One use, Vulps only (docs/items.md, 2026-12): empties every table but islands, logins, config and the trim
+    /// One use, admin only (docs/items.md, 2026-12): empties every table but islands, logins, config and the trim
     /// schedule, and puts every player back to the starting balance with no bays, so the item tables start clean.
     /// </summary>
     [Reducer]
     public static void ResetForItems(ReducerContext ctx)
     {
-        Vulps(ctx);
+        Admin(ctx);
         int rows = 0;
         foreach (var row in ctx.Db.Crop.Iter().ToList()) { ctx.Db.Crop.Delete(row); rows++; }
         foreach (var row in ctx.Db.Keys.Iter().ToList()) { ctx.Db.Keys.Delete(row); rows++; }
