@@ -50,11 +50,13 @@ namespace Vulps.GrowAGarden.Persistence
         private const string ITEM = "item";
         private const string BUYABLE = "buyable";
         private const string SELLABLE = "sellable";
-        private static readonly string[] TABLES = { SEED, PLANT, CROP, ITEM, BUYABLE, SELLABLE };
+        private const string LOOTABLE = "lootable";
+        private static readonly string[] TABLES = { SEED, PLANT, CROP, ITEM, BUYABLE, SELLABLE, LOOTABLE };
 
         private static readonly Dictionary<string, ItemValues> _seeds = new Dictionary<string, ItemValues>();
         private static readonly HashSet<string> _devMarket = new HashSet<string>();
         private static readonly HashSet<string> _sellable = new HashSet<string>();
+        private static readonly List<(string id, float weight)> _loot = new List<(string, float)>();
         private static readonly HashSet<SeedDefinition> _registered = new HashSet<SeedDefinition>();
         private static bool _subscribed;
 
@@ -69,6 +71,9 @@ namespace Vulps.GrowAGarden.Persistence
 
         /// <summary>Whether the database will buy this id at a sell point.</summary>
         public static bool IsSellable(string id) => _sellable.Contains(id ?? string.Empty);
+
+        /// <summary>What an island socket may hold instead of a buy point, each with its share of the socket roll, in id order.</summary>
+        public static IReadOnlyList<(string id, float weight)> Loot => _loot;
 
         /// <summary>A live definition: gets its values now if the tables are in, and on every change.</summary>
         public static void Register(SeedDefinition definition)
@@ -106,6 +111,9 @@ namespace Vulps.GrowAGarden.Persistence
             _devMarket.Clear();
             _sellable.Clear();
             _sellable.UnionWith(sellables.Keys);
+            _loot.Clear();
+            foreach (JArray row in PersistenceBridge.Rows(LOOTABLE)) _loot.Add(((string)row[0], (float)(double)row[1]));
+            _loot.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
             foreach (JArray row in PersistenceBridge.Rows(SEED))
             {
                 try
@@ -133,7 +141,7 @@ namespace Vulps.GrowAGarden.Persistence
             _registered.RemoveWhere(definition => definition == null);
             foreach (SeedDefinition definition in _registered) ApplyTo(definition);
 
-            Logger.Info($"Rebuild() 'ItemCatalog' — {_seeds.Count} seeds, {_sellable.Count} sellable, {_devMarket.Count} on the dev market");
+            Logger.Info($"Rebuild() 'ItemCatalog' — {_seeds.Count} seeds, {_sellable.Count} sellable, {_loot.Count} loot, {_devMarket.Count} on the dev market");
             CatalogChanged?.Invoke();
         }
 

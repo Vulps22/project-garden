@@ -123,6 +123,29 @@ public static partial class Module
         Log.Info($"{admin}: {itemId} sells for {price}");
     }
 
+    /// <summary>An item's share of the island socket roll; 0 takes it out of the loot.</summary>
+    [Reducer]
+    public static void AdminSetLootable(ReducerContext ctx, string itemId, double spawnWeight)
+    {
+        string admin = Admin(ctx);
+        if (spawnWeight < 0) throw new Exception("negative value");
+        if (ctx.Db.Item.Id.Find(itemId) is null) throw new Exception($"no item '{itemId}'");
+        if (spawnWeight == 0)
+        {
+            ctx.Db.Lootable.Id.Delete(itemId);
+            Log.Info($"{admin}: {itemId} no longer loot");
+            return;
+        }
+        if (ctx.Db.Lootable.Id.Find(itemId) is { } loot)
+        {
+            loot.SpawnWeight = spawnWeight;
+            loot.UpdatedAt = ctx.Timestamp;
+            ctx.Db.Lootable.Id.Update(loot);
+        }
+        else ctx.Db.Lootable.Insert(new Lootable { Id = itemId, SpawnWeight = spawnWeight, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        Log.Info($"{admin}: {itemId} is loot at weight {spawnWeight}");
+    }
+
     [Reducer]
     public static void AdminSetReported(ReducerContext ctx, ulong islandId, bool reported)
     {

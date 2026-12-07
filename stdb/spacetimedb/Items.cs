@@ -93,6 +93,17 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
+    /// <summary>Something an island's buy point socket may hold instead of a buy point, and its share of the socket roll.</summary>
+    [Table(Accessor = "Lootable", Public = true)]
+    public partial struct Lootable
+    {
+        [PrimaryKey]
+        public string Id;
+        public double SpawnWeight;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
     /// <summary>
     /// The caller sells an item. Only a sellable id sells. A crop's value comes from the world, which knows its buffs and
     /// upgrades, and must lie between its price and what every buff and upgrade together could make of it; anything else

@@ -101,6 +101,7 @@ world reads by position, each table ending with `created_at`, `updated_at`:
 | `item` | `id` (`item.<name>`), `display_name`, `key`, `stacks`, `storable`, `dev_market` |
 | `buyable` | `id`, `price`, `spawn_weight`, `is_public` |
 | `sellable` | `id`, `price` |
+| `lootable` | `id`, `spawn_weight` (its share of the island socket roll) |
 | `dev_item` | `key` (instance and net id), `instance_id`, `net_id` |
 
 - **The world keeps** behaviour, appearance and networking: the `SeedDefinition` subclasses, prefabs, pictures,
@@ -109,7 +110,8 @@ world reads by position, each table ending with `created_at`, `updated_at`:
 - **`ItemCatalog`** joins each seed's `seed`, `buyable`, `plant` and `sellable` rows and applies them to its
   `SeedDefinition`: live ones register in `OnEnable`; `WorldManager`, `DeveloperMarket` and `TutorialPlatform`
   register the prefab definitions they hold. A change applies at once; `BuyPointDisplay` and the tutorial barrel
-  re-show on `CatalogChanged`. It also knows which ids the dev market offers.
+  re-show on `CatalogChanged`. It also knows which ids the dev market offers, and lists the `lootable` items in id
+  order (`Loot`) so every client rolls a socket alike.
 - **The database is the only source, so the world waits for it:** until a crop's row has arrived
   (`SeedDefinition.IsLoaded`) nothing stocks it, nothing is planted or sold ("Crops are still loading. Try again in a
   moment"), and growth, ripening and withering clocks hold at 0.
