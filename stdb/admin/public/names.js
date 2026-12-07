@@ -83,7 +83,7 @@ export function guess(text) {
 
 const columnKinds = {
   somnium_id: 'player', owner_somnium_id: 'player', planter_somnium_id: 'player', uploader: 'player',
-  seed_id: 'crop', item_id: 'item', island_id: 'island', instance_id: 'instance', sent_to: 'instance',
+  seed_id: 'item', plant_id: 'item', item_id: 'item', island_id: 'island', instance_id: 'instance', sent_to: 'instance',
   room: 'room', identity: 'identity', key: 'composite', plot_key: 'composite',
 };
 

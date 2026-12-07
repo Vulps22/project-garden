@@ -42,6 +42,8 @@ Assets/#User/Community Modules/Scripts/ARS Plugin/VideoPlayer/*
 !/stdb/**
 /stdb/spacetimedb/bin/
 /stdb/spacetimedb/obj/
+/stdb/migrations/*/bin/
+/stdb/migrations/*/obj/
 
 # Design docs — outside Assets/, so Unity never imports them
 !/docs/

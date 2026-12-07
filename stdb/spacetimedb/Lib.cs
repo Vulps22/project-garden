@@ -114,7 +114,7 @@ public static partial class Module
         public string Key;
         [SpacetimeDB.Index.BTree]
         public string SomniumId;
-        public string SeedId;
+        public string PlantId;
         public uint Planted;
         public uint Harvested;
         public uint Sold;
@@ -149,7 +149,7 @@ public static partial class Module
         public string SomniumId;
         public long Amount;
         public string Reason;
-        public string SeedId;
+        public string ItemId;
         public string Room;
         public long BalanceAfter;
         [SpacetimeDB.Index.BTree]
@@ -188,11 +188,11 @@ public static partial class Module
         [SpacetimeDB.Index.BTree]
         public string InstanceId;
         public string BuyPointId;
-        public string SeedId;
+        public string ItemId;
         public bool Sold;
         public bool Pinned;
         public double Rarity;
-        public uint SeedNetId;
+        public uint ItemNetId;
         public double X;
         public double Y;
         public double Z;
@@ -658,49 +658,49 @@ public static partial class Module
 
     /// <summary>The caller pays for the seed in a buy point. The seed must be the one the buy point's row names, unsold, or it is refused as "wrong seed".</summary>
     [Reducer]
-    public static void Buy(ReducerContext ctx, string buyPointId, uint seedNetId, string seedId, string room)
+    public static void Buy(ReducerContext ctx, string buyPointId, uint itemNetId, string itemId, string room)
     {
         Player player = CallerOf(ctx);
         string key = BuyPointKey(CallerInstance(ctx), buyPointId);
-        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.SeedNetId != seedNetId || buyPoint.SeedId != seedId || buyPoint.Sold)
+        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.ItemNetId != itemNetId || buyPoint.ItemId != itemId || buyPoint.Sold)
             throw new Exception("wrong seed");
-        Buyable buyable = ctx.Db.Buyable.Id.Find(seedId) ?? throw new Exception($"'{seedId}' is not for sale");
+        Buyable buyable = ctx.Db.Buyable.Id.Find(itemId) ?? throw new Exception($"'{itemId}' is not for sale");
         string instance = CallerInstance(ctx);
         long practice = ctx.Db.DevThatch.Key.Find(DevThatchKey(instance, player.SomniumId))?.Amount ?? 0;
         if (player.Thatch + Math.Max(0, practice) < buyable.Price) throw new Exception("cannot afford");
         long real = SpendPractice(ctx, instance, player.SomniumId, buyable.Price);
-        if (real > 0) Change(ctx, player, -real, "buy", seedId, room);
-        string plantId = PlantOf(ctx, seedId)?.Id ?? "";
-        if (real < buyable.Price) AddDevItem(ctx, instance, seedNetId);   // bought with practice Thatch: a dev item
+        if (real > 0) Change(ctx, player, -real, "buy", itemId, room);
+        string plantId = PlantOf(ctx, itemId)?.Id ?? "";
+        if (real < buyable.Price) AddDevItem(ctx, instance, itemNetId);   // bought with practice Thatch: a dev item
         else if (plantId.Length > 0 && ctx.Db.AlmanacEntry.Key.Find(AlmanacKey(player.SomniumId, plantId)) is null)
-            ctx.Db.AlmanacEntry.Insert(new AlmanacEntry { Key = AlmanacKey(player.SomniumId, plantId), SomniumId = player.SomniumId, SeedId = plantId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+            ctx.Db.AlmanacEntry.Insert(new AlmanacEntry { Key = AlmanacKey(player.SomniumId, plantId), SomniumId = player.SomniumId, PlantId = plantId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         buyPoint.Sold = !buyPoint.Pinned;
-        buyPoint.SeedNetId = 0;
+        buyPoint.ItemNetId = 0;
         buyPoint.UpdatedAt = ctx.Timestamp;
         ctx.Db.BuyPoint.Key.Update(buyPoint);
     }
 
     /// <summary>A buy point the caller's instance has no row for yet: rolled now (or pinned), with its pose so the master can stock it unloaded.</summary>
     [Reducer]
-    public static void RegisterBuyPoint(ReducerContext ctx, string buyPointId, string pinnedSeedId, double rarity,
+    public static void RegisterBuyPoint(ReducerContext ctx, string buyPointId, string pinnedItemId, double rarity,
         double x, double y, double z, double qx, double qy, double qz, double qw)
     {
         string instance = CallerInstance(ctx);
         EnsureInstance(ctx, instance);
         string key = BuyPointKey(instance, buyPointId);
         if (ctx.Db.BuyPoint.Key.Find(key) is not null) return;
-        bool pinned = pinnedSeedId.Length > 0 && ctx.Db.Buyable.Id.Find(pinnedSeedId) is not null;
+        bool pinned = pinnedItemId.Length > 0 && ctx.Db.Buyable.Id.Find(pinnedItemId) is not null;
         double rare = Math.Max(1, rarity);
         ctx.Db.BuyPoint.Insert(new BuyPoint
         {
             Key = key,
             InstanceId = instance,
             BuyPointId = buyPointId,
-            SeedId = pinned ? pinnedSeedId : Roll(ctx, rare, instance),
+            ItemId = pinned ? pinnedItemId : Roll(ctx, rare, instance),
             Sold = false,
             Pinned = pinned,
             Rarity = rare,
-            SeedNetId = 0,
+            ItemNetId = 0,
             X = x, Y = y, Z = z, QX = qx, QY = qy, QZ = qz, QW = qw,
             CreatedAt = ctx.Timestamp,
             UpdatedAt = ctx.Timestamp,
@@ -709,23 +709,23 @@ public static partial class Module
 
     /// <summary>The master spawned this buy point's seed; every client finds it by this id.</summary>
     [Reducer]
-    public static void Stocked(ReducerContext ctx, string buyPointId, uint seedNetId)
+    public static void Stocked(ReducerContext ctx, string buyPointId, uint itemNetId)
     {
         string key = BuyPointKey(CallerInstance(ctx), buyPointId);
         if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint) throw new Exception($"no buy point {buyPointId}");
-        if (buyPoint.SeedNetId == seedNetId) return;
-        buyPoint.SeedNetId = seedNetId;
+        if (buyPoint.ItemNetId == itemNetId) return;
+        buyPoint.ItemNetId = itemNetId;
         buyPoint.UpdatedAt = ctx.Timestamp;
         ctx.Db.BuyPoint.Key.Update(buyPoint);
     }
 
     /// <summary>This buy point's seed went without being sold; the master stocks it again. A late one never empties the next seed.</summary>
     [Reducer]
-    public static void Emptied(ReducerContext ctx, string buyPointId, uint seedNetId)
+    public static void Emptied(ReducerContext ctx, string buyPointId, uint itemNetId)
     {
         string key = BuyPointKey(CallerInstance(ctx), buyPointId);
-        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.SeedNetId != seedNetId) return;
-        buyPoint.SeedNetId = 0;
+        if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.ItemNetId != itemNetId) return;
+        buyPoint.ItemNetId = 0;
         buyPoint.UpdatedAt = ctx.Timestamp;
         ctx.Db.BuyPoint.Key.Update(buyPoint);
     }
@@ -750,8 +750,8 @@ public static partial class Module
             next.Sold = false;
             if (!buyPoint.Pinned)
             {
-                next.SeedId = Roll(ctx, buyPoint.Rarity, instance.InstanceId);
-                next.SeedNetId = 0;
+                next.ItemId = Roll(ctx, buyPoint.Rarity, instance.InstanceId);
+                next.ItemNetId = 0;
             }
             next.UpdatedAt = ctx.Timestamp;
             ctx.Db.BuyPoint.Key.Update(next);
@@ -939,7 +939,7 @@ public static partial class Module
             SomniumId = player.SomniumId,
             Amount = amount,
             Reason = reason,
-            SeedId = itemId,
+            ItemId = itemId,
             Room = room,
             BalanceAfter = player.Thatch,
             CreatedAt = ctx.Timestamp,

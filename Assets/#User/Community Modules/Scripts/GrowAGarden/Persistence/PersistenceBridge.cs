@@ -57,10 +57,10 @@ namespace Vulps.GrowAGarden.Persistence
         }
 
         /// <summary>Pays for the seed in a buy point. done: whether it was paid, and the database's reason if not ("wrong seed", "cannot afford").</summary>
-        public static void Buy(string buyPointId, uint seedNetId, string itemId, Action<bool, string> done)
+        public static void Buy(string buyPointId, uint itemNetId, string itemId, Action<bool, string> done)
         {
             if (_client == null) { done?.Invoke(false, "not connected"); return; }
-            _client.Call("buy", done, buyPointId, seedNetId, itemId, Room);
+            _client.Call("buy", done, buyPointId, itemNetId, itemId, Room);
         }
 
         /// <summary>The join naming this room has committed: views filtered by room now show this instance.</summary>

@@ -25,7 +25,7 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
-    /// <summary>What a seed grows: its clocks, what it does to its Plot, and the crop it bears (empty when it bears nothing to sell).</summary>
+    /// <summary>What a seed grows: its clocks, what it does to its Plot, and the crop it bears (empty when it bears none).</summary>
     [Table(Accessor = "Plant", Public = true)]
     public partial struct PlantRow
     {
@@ -161,21 +161,21 @@ public static partial class Module
         _ => false,
     };
 
-    /// <summary>One use, admin only: adds a seed with its plant, its crop and their prices (docs/items.md → The tables).</summary>
+    /// <summary>One use, admin only: adds a seed with its plant, the crop it bears if any, and their prices (docs/items.md → The tables).</summary>
     [Reducer]
     public static void CatalogSeed(ReducerContext ctx, string name, string displayName, string tagline, string description,
-        long buyPrice, long sellValue, double spawnWeight, bool isPublic, bool singleton,
+        long buyPrice, bool bears, long sellValue, double spawnWeight, bool isPublic, bool singleton,
         double growth, double ripen, double wither, double upgradeBonus, double buffMultiplier)
     {
         Admin(ctx);
-        string seedId = "seed." + name, plantId = "plant." + name, cropId = sellValue > 0 ? "crop." + name : "";
+        string seedId = "seed." + name, plantId = "plant." + name, cropId = bears ? "crop." + name : "";
         if (ctx.Db.Seed.Id.Find(seedId) is not null) throw new Exception($"{seedId} exists");
         ctx.Db.Seed.Insert(new SeedRow { Id = seedId, DisplayName = displayName, Tagline = tagline, Description = description, PlantId = plantId, Singleton = singleton, Available = true, SentTo = "", Storable = true, DevMarket = true, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         ctx.Db.Plant.Insert(new PlantRow { Id = plantId, CropId = cropId, GrowthDuration = growth, RipenDuration = ripen, WitherDuration = wither, UpgradeBonus = upgradeBonus, BuffMultiplier = buffMultiplier, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         ctx.Db.Buyable.Insert(new Buyable { Id = seedId, Price = buyPrice, SpawnWeight = spawnWeight, IsPublic = isPublic, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         if (cropId.Length == 0) return;
         ctx.Db.Crop.Insert(new CropRow { Id = cropId, DisplayName = displayName, Storable = true, DevMarket = true, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
-        ctx.Db.Sellable.Insert(new Sellable { Id = cropId, Price = sellValue, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        if (sellValue > 0) ctx.Db.Sellable.Insert(new Sellable { Id = cropId, Price = sellValue, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
     }
 
     /// <summary>One use, admin only: adds an item; a price above 0 makes it sellable.</summary>

@@ -43,7 +43,7 @@ namespace Vulps.GrowAGarden
             public readonly string ItemId;
             public readonly bool Sold;
             public readonly bool Pinned;
-            public readonly uint SeedNetId;
+            public readonly uint ItemNetId;
             public readonly Vector3 Position;
             public readonly Quaternion Rotation;
 
@@ -52,7 +52,7 @@ namespace Vulps.GrowAGarden
                 ItemId = (string)row[3];
                 Sold = (bool)row[4];
                 Pinned = (bool)row[5];
-                SeedNetId = (uint)row[7];
+                ItemNetId = (uint)row[7];
                 Position = new Vector3((float)(double)row[8], (float)(double)row[9], (float)(double)row[10]);
                 Rotation = new Quaternion((float)(double)row[11], (float)(double)row[12], (float)(double)row[13], (float)(double)row[14]);
             }
@@ -320,12 +320,12 @@ namespace Vulps.GrowAGarden
                     BuyPointRow row = new BuyPointRow(r);
                     _rows[buyPoint] = row;
                     if (row.Sold) _taken.Add(buyPoint);
-                    if (_awaitingRow.TryGetValue(buyPoint, out uint expected) && expected == row.SeedNetId) _awaitingRow.Remove(buyPoint);
-                    if (row.SeedNetId == 0) continue;
-                    _stock[buyPoint] = row.SeedNetId;
-                    _buyPointOf[row.SeedNetId] = buyPoint;
+                    if (_awaitingRow.TryGetValue(buyPoint, out uint expected) && expected == row.ItemNetId) _awaitingRow.Remove(buyPoint);
+                    if (row.ItemNetId == 0) continue;
+                    _stock[buyPoint] = row.ItemNetId;
+                    _buyPointOf[row.ItemNetId] = buyPoint;
                     _stockItem[buyPoint] = row.ItemId;
-                    SeedById(row.SeedNetId)?.ApplyBuyPoint(buyPoint);
+                    SeedById(row.ItemNetId)?.ApplyBuyPoint(buyPoint);
                 }
             }
             foreach (Seed seed in new List<Seed>(_arrived.Values)) seed?.CheckSuperseded();
@@ -373,7 +373,7 @@ namespace Vulps.GrowAGarden
             {
                 BuyPointId buyPoint = pair.Key;
                 BuyPointRow row = pair.Value;
-                Seed seed = row.SeedNetId == 0 || row.Sold ? null : SeedById(row.SeedNetId);
+                Seed seed = row.ItemNetId == 0 || row.Sold ? null : SeedById(row.ItemNetId);
                 if (seed == null || seed.IsDiscarded || seed.IsHeld || seed.IsBought || !seed.InShop || AnyoneWithin(row.Position, DESPAWN_RADIUS))
                 {
                     _unwatchedSince.Remove(buyPoint);
@@ -398,10 +398,10 @@ namespace Vulps.GrowAGarden
                 BuyPointRow row = pair.Value;
                 if (row.Sold || row.ItemId.Length == 0 || _awaitingRow.ContainsKey(buyPoint)) continue;
 
-                if (row.SeedNetId != 0)
+                if (row.ItemNetId != 0)
                 {
                     // Its seed went with a closed shop or a master that left: the buy point is empty, and stocks on the next update.
-                    if (SeedById(row.SeedNetId) == null) Empty(buyPoint, row.SeedNetId);
+                    if (SeedById(row.ItemNetId) == null) Empty(buyPoint, row.ItemNetId);
                     continue;
                 }
 

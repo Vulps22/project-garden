@@ -84,8 +84,9 @@ less to carry over when one leaves.
   Spawning a buy point's seed only when a player is near waits for the buy point rework; today's works.
 - **The purchase decision is Economy's;** a database the world cannot reach is the foundation's.
 - **As built:** tables `instance`, `buy_point` and `restock_timer`; views `my_instance` and `my_buy_points`; reducers
-  `register_buy_point`, `stocked`, `emptied`, the scheduled `restock`, and `buy(stall_id, seed_net_id, seed_id, room)`, which
-  refuses a seed that is not the row's ("wrong seed"). `restock_seconds` (300) in `Config` applies to instances opened
+  `register_buy_point`, `stocked`, `emptied`, the scheduled `restock`, and `buy(buy_point_id, item_net_id, item_id, room)`,
+  which refuses a seed that is not the row's ("wrong seed"). A `buy_point` row names its stock by `item_id`
+  (`seed.<name>`) and `item_net_id`. `restock_seconds` (300) in `Config` applies to instances opened
   after a change. The last connection out of a room deletes its instance, buy points and timer.
 
 **The item tables (built 2026-12-07, not published; replace the `crop` table of 2026-11-14).** Every `ItemEntity`
@@ -285,7 +286,7 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
 - **The cost, accepted:** anyone who sends another player's Somnium id takes over their player. No recovery codes.
 
 **Almanac (built 2026-11-20, untested in-world).** What a player has unlocked in the Almanac is the database's:
-`almanac_entry` (private: `key`, `somnium_id`, `seed_id`, `planted`, `harvested`, `sold`, `best_sale`, timestamps),
+`almanac_entry` (private: `key`, `somnium_id`, `plant_id`, `planted`, `harvested`, `sold`, `best_sale`, timestamps),
 read through `my_almanac`. **Only buying a crop's seed at a buy point creates its entry** (`buy`), so having the row is
 having collected it; a Developer Market, warehouse or handed-over seed never unlocks anything. `plant` and `sell` count
 on an entry there is, and `almanac_harvested` (the harvester's client: harvesting happens on the master) the same. Records

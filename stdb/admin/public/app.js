@@ -103,9 +103,9 @@ function overview() {
   const newPlayers = db.player.filter(p => now - p.created_at < 7 * DAY).length;
   const reported = db.island.filter(i => i.reported && !i.deleted_at_ms);
   const published = db.island.filter(i => i.published_at_ms && !i.deleted_at_ms).length;
-  const buys = [...count(log.filter(r => r.reason === 'buy'), r => r.seed_id)].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const buys = [...count(log.filter(r => r.reason === 'buy'), r => r.item_id)].sort((a, b) => b[1] - a[1]).slice(0, 8);
   const sales = new Map();
-  for (const r of log.filter(r => r.reason === 'sell')) sales.set(r.seed_id, (sales.get(r.seed_id) ?? 0) + r.amount);
+  for (const r of log.filter(r => r.reason === 'sell')) sales.set(r.item_id, (sales.get(r.item_id) ?? 0) + r.amount);
   const rich = db.player.map(p => [p.somnium_id, p.thatch]).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const latest = [...log].sort((a, b) => b.created_at - a.created_at).slice(0, 10);
   return `
@@ -133,7 +133,7 @@ const logColumns = [
   { key: 'somnium_id', label: 'Player' },
   { key: 'amount', label: 'Amount', num: true, render: r => amount(r.amount) },
   { key: 'reason', label: 'Reason', render: r => `<span class="pill ${r.reason === 'sell' ? 'ok' : r.reason === 'admin' ? '' : 'warn'}">${esc(r.reason)}</span>` },
-  { key: 'seed_id', label: 'Crop', render: r => r.seed_id ? ref('crop', r.seed_id) : '<span class="when">—</span>' },
+  { key: 'item_id', label: 'Item', render: r => r.item_id ? ref('crop', r.item_id) : '<span class="when">—</span>' },
   { key: 'room', label: 'Room / note', render: r => r.reason === 'admin' ? esc(r.room) : ref('room', r.room) },
   { key: 'balance_after', label: 'Balance', num: true, render: r => thatch(r.balance_after) },
 ];
@@ -205,7 +205,7 @@ function player(id) {
     </div>
     <div class="grid">
       <div><h2>Almanac</h2>${table('almanac', almanac, [
-        { key: 'seed_id', label: 'Crop', sort: r => cropName(r.seed_id) ?? r.seed_id },
+        { key: 'plant_id', label: 'Plant', sort: r => cropName(r.plant_id) ?? r.plant_id },
         { key: 'planted', label: 'Planted', num: true }, { key: 'harvested', label: 'Harvested', num: true },
         { key: 'sold', label: 'Sold', num: true }, { key: 'best_sale', label: 'Best sale', num: true, render: r => thatch(r.best_sale) },
       ], { empty: 'No crops collected' })}</div>
@@ -259,14 +259,14 @@ function room(id) {
       ], { empty: 'Nothing planted' })}</div>
     </div>
     <div><h2>Shop</h2>${table('roomShop', db.buy_point.filter(b => b.instance_id === id), [
-      { key: 'buy_point_id', label: 'Buy point' }, { key: 'seed_id', label: 'Crop' }, { key: 'sold', label: 'Sold' },
+      { key: 'buy_point_id', label: 'Buy point' }, { key: 'item_id', label: 'Item' }, { key: 'sold', label: 'Sold' },
       { key: 'pinned', label: 'Pinned' }, { key: 'rarity', label: 'Rarity', num: true }, { key: 'updated_at', label: 'Updated' },
     ], { empty: 'No buy points' })}</div>`;
 }
 
 function economy() {
   const f = ui.filters;
-  const rows = db.thatch_log.filter(r => (!f.logPlayer || r.somnium_id === f.logPlayer) && (!f.logReason || r.reason === f.logReason) && (!f.logCrop || r.seed_id === f.logCrop));
+  const rows = db.thatch_log.filter(r => (!f.logPlayer || r.somnium_id === f.logPlayer) && (!f.logReason || r.reason === f.logReason) && (!f.logCrop || r.item_id === f.logCrop));
   const reasons = [...new Set(db.thatch_log.map(r => r.reason))];
   const option = (value, label, selected) => `<option value="${esc(value)}"${selected === value ? ' selected' : ''}>${esc(label)}</option>`;
   const byReason = reasons.map(reason => [reason, sum(rows.filter(r => r.reason === reason), r => r.amount)]);
@@ -283,8 +283,8 @@ function economy() {
 
 function crops() {
   const log = db.thatch_log;
-  const bought = count(log.filter(r => r.reason === 'buy'), r => r.seed_id);
-  const sold = count(log.filter(r => r.reason === 'sell'), r => r.seed_id);
+  const bought = count(log.filter(r => r.reason === 'buy'), r => r.item_id);
+  const sold = count(log.filter(r => r.reason === 'sell'), r => r.item_id);
   const byId = rows => new Map(rows.map(r => [r.id, r]));
   const buyable = byId(db.buyable), sellable = byId(db.sellable), plants = byId(db.plant);
   const rows = db.seed.map(s => {

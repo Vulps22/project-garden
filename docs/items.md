@@ -78,12 +78,15 @@ A small warehouse worn on the back, for one session.
   `stdb/catalog.mjs` from `stdb/catalog.json`.
 - **The cutover is a reset** (Vulps, 2026-12-07): everything but islands, logins, config and the players themselves is
   emptied, and every player starts again at `starting_balance` with no bays. Three publishes, never `--delete-data`:
-  P1 adds `reset_for_items`, run once with nobody in-world; P2 drops the emptied `crop` and `dev_seed` and adds the
-  item tables and their reducers; P3 adds `crop` back as the table of produce, then `catalog.mjs load`. The crop
-  table is exported to `catalog.json` just before, `spotlight_tulip` renamed `tulip`. `almanac_entry.seed_id` now holds
-  the plant id, `buy_point.seed_id` and `plant_slot.seed_id` the seed id, `thatch_log.seed_id` the item id.
+  P1 (commit `58b708b`) adds `reset_for_items`, run once with nobody in-world; P2 (`stdb/migrations/items-p2`) keeps
+  only the tables still holding rows, so every emptied one is dropped; P3 (`stdb/spacetimedb`) brings them back in
+  their new shape with the item tables, then `catalog.mjs load`. The crop table is exported to `catalog.json` just
+  before, `spotlight_tulip` renamed `tulip`. Columns are named for what they hold: `almanac_entry.plant_id`,
+  `buy_point.item_id` and `item_net_id`, `thatch_log.item_id`; `plant_slot.seed_id` holds the seed planted.
+- **A plant bears a crop row whenever it has produce,** sellable or not: the rain cloud is `crop.rain_cloud` with no
+  `sellable` row.
 - **A stored crop keeps its scale.** Warehouse and backpack rows carry a `scale` column (appended, `[Default(1)]`), so a
-  buffed crop comes back as big, and worth as much, as it went in; the `sell` reducer still bounds what it fetches.
+  buffed crop comes back as big, and worth as much, as it went in; `sell_item` still bounds what it fetches.
 
 ## Engineering notes
 
@@ -96,11 +99,12 @@ A small warehouse worn on the back, for one session.
   today: either `ItemIdentity` becomes `ItemEntity`, or `ItemEntity` adds it. It brings what every droppable needs
   (`[RequireComponent]`): grabbable over the network, and `HoveringEntity` to float when a player drops it. Each new
   droppable prefab is still registered in the network prefab list by hand.
-- **The sell point looks for `ItemEntity`**, not `SellableEntity` or a crop, to decide whether to try a sale, and
-  never assumes a sale is approved: the `sell` reducer approves or refuses it from `Sellable`, and only an
-  approval completes the sale. Today the world pre-judges in `SellPoint.DecideSale` (crop table loaded, `CanBeSold`,
-  crops only); those checks move to the reducer. A fixed-price item is priced by the reducer; a crop's value still
-  comes from the world, because its buffs and upgrades are, and the reducer bounds it as it does today.
+- **The sell point looks for `ItemEntity`**, not a crop, to decide whether to try a sale; `SellableEntity` is gone,
+  folded into `ItemEntity`, because any item may be sellable and only the database says which. The world refuses
+  only what the item's own state rules out (`ISaleSource.ReadyToSell`: unripe produce); `sell_item` approves or
+  refuses the rest from `sellable`, and only its approval completes the sale. A fixed-price item is priced by the
+  reducer; a crop's value comes from the world (`ISaleSource.SellValue`: its buffs and upgrades), bounded by the
+  reducer.
 - **The roll** extends `SpawnableIsland.OpenBuyPoints`: the same hash decides, per socket, buy point, item or nothing,
   and which item, by the Item table's weights. Every client agrees and nothing is sent ([[procgen-islands]]).
 - **Taken once** is a row per instance and socket, like an island buy point staying sold

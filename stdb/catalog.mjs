@@ -3,9 +3,12 @@
 //   node catalog.mjs load <db>    calls catalog_seed and catalog_item for every row of catalog.json
 // Run from stdb/. The database is always named, on maincloud, and spacetime.json is ignored.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const RENAMED = { spotlight_tulip: 'tulip' };
+const PREFABS = '../Assets/#User/GrowAGarden/prefabs_crops/';
+const BORNE = new Set(readdirSync(PREFABS).filter(f => f.startsWith('Produce_') && f.endsWith('.prefab'))
+  .map(f => /_id: crop\.(\w+)/.exec(readFileSync(PREFABS + f, 'utf8'))?.[1]).filter(Boolean));
 const ITEMS = [
   { name: 'deed', display_name: 'Deed', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
   { name: 'blank_scroll', display_name: 'Blank scroll', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
@@ -25,7 +28,7 @@ if (mode === 'export') {
   const seeds = result.rows.map(row => Object.fromEntries(columns.map((c, i) => [c, row[i]])))
     .map(c => ({
       name: RENAMED[c.seed_id] ?? c.seed_id, display_name: c.display_name, tagline: c.tagline, description: c.description,
-      buy_price: c.buy_price, sell_value: c.sell_value, spawn_weight: c.spawn_weight, is_public: c.is_public, singleton: c.singleton,
+      buy_price: c.buy_price, bears: BORNE.has(RENAMED[c.seed_id] ?? c.seed_id), sell_value: c.sell_value, spawn_weight: c.spawn_weight, is_public: c.is_public, singleton: c.singleton,
       growth: c.growth_duration, ripen: c.ripen_duration, wither: c.wither_duration, upgrade_bonus: c.upgrade_bonus, buff_multiplier: c.buff_multiplier,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -34,7 +37,7 @@ if (mode === 'export') {
 } else if (mode === 'load') {
   const { seeds, items } = JSON.parse(readFileSync('catalog.json', 'utf8'));
   for (const s of seeds) {
-    spacetime(['call', ...target, 'catalog_seed', ...[s.name, s.display_name, s.tagline, s.description, s.buy_price, s.sell_value,
+    spacetime(['call', ...target, 'catalog_seed', ...[s.name, s.display_name, s.tagline, s.description, s.buy_price, s.bears, s.sell_value,
       s.spawn_weight, s.is_public, s.singleton, s.growth, s.ripen, s.wither, s.upgrade_bonus, s.buff_multiplier].map(arg)]);
     console.log(`seed.${s.name}`);
   }
