@@ -41,6 +41,19 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
+    /// <summary>Produce after harvest.</summary>
+    [Table(Accessor = "Crop", Public = true)]
+    public partial struct CropRow
+    {
+        [PrimaryKey]
+        public string Id;
+        public string DisplayName;
+        public bool Storable;
+        public bool DevMarket;
+        public Timestamp CreatedAt;
+        public Timestamp UpdatedAt;
+    }
+
     /// <summary>Anything else that can be dropped: scrolls, the splif, the SPS receiver, and items found on islands.</summary>
     [Table(Accessor = "Item", Public = true)]
     public partial struct ItemRow
@@ -143,6 +156,7 @@ public static partial class Module
     private static bool IsStorable(ReducerContext ctx, string id) => ScopeOf(id) switch
     {
         "seed" => ctx.Db.Seed.Id.Find(id) is { Storable: true },
+        "crop" => ctx.Db.Crop.Id.Find(id) is { Storable: true },
         "item" => ctx.Db.Item.Id.Find(id) is { Storable: true },
         _ => false,
     };
@@ -160,6 +174,7 @@ public static partial class Module
         ctx.Db.Plant.Insert(new PlantRow { Id = plantId, CropId = cropId, GrowthDuration = growth, RipenDuration = ripen, WitherDuration = wither, UpgradeBonus = upgradeBonus, BuffMultiplier = buffMultiplier, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         ctx.Db.Buyable.Insert(new Buyable { Id = seedId, Price = buyPrice, SpawnWeight = spawnWeight, IsPublic = isPublic, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         if (cropId.Length == 0) return;
+        ctx.Db.Crop.Insert(new CropRow { Id = cropId, DisplayName = displayName, Storable = true, DevMarket = true, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         ctx.Db.Sellable.Insert(new Sellable { Id = cropId, Price = sellValue, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
     }
 
