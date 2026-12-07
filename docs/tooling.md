@@ -103,6 +103,22 @@ place to look when a world will not open at all, since `Player.log` never starts
 it fails and the world silently never publishes while the HTTP upload still returns 200. Allowed assembly
 references are listed in `WorldCreatorContext.md` section 3; see also [[community-modules]].
 
+## Database admin panel
+
+**Status:** reads live; writes need `stdb/spacetimedb/Admin.cs` published.
+
+`node stdb/admin/server.mjs`, then http://localhost:4477. A local page over the live SpacetimeDB database: analytics,
+players, rooms, the Thatch log, crops, islands, server logs, settings and every table, with each ID shown as the name
+of what it stands for (Somnium ids, seeds, islands, rooms, identities; "Show raw IDs" brings them back).
+
+- The server holds the CLI's owner token (`~/.config/spacetime/cli.toml`) and listens on 127.0.0.1 only; the page
+  never sees the token. `STDB_HOST`, `STDB_DB`, `PORT` and `STDB_TOKEN` point it elsewhere (a local test database).
+- Reads are plain `SELECT`s, which the owner may run on private tables. Writes go only through the `Admin*`
+  reducers: SQL `INSERT` cannot fill a `Timestamp` column, and a reducer keeps the audit (`ThatchLog` reason
+  `admin`, note in `room`) and the module's rules in one place.
+- `Admin*` reducers accept the owner's CLI identity (`OWNER` in Admin.cs) or Vulps in the world. Logging in to the
+  CLI as someone else changes that identity: update `OWNER`.
+
 ## Parked material
 
 `_parked/` in the project root, git-ignored, kept rather than deleted: `v2-community-modules/`,
