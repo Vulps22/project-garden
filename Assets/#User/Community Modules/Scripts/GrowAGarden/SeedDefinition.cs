@@ -6,9 +6,9 @@ namespace Vulps.GrowAGarden
 {
     /// <summary>
     /// One crop: its id and the counts its models are built around set in Init(), its numbers and text from the
-    /// database's crop table (CropCatalog, docs/persistence.md). The same definition is referenced by all three of a
-    /// crop's prefabs — the seed, the plant and the produce. Until its row arrives it is not loaded, and the world
-    /// does not stock, plant, sell or grow it.
+    /// database's item tables (ItemCatalog, docs/persistence.md). The same definition is referenced by all three of a
+    /// crop's prefabs — the seed, the plant and the produce. Until its rows arrive it is not loaded, and the world
+    /// does not stock, plant or grow it.
     /// </summary>
     public abstract class SeedDefinition : MonoBehaviour
     {
@@ -81,18 +81,27 @@ namespace Vulps.GrowAGarden
         /// <summary>The database's values for this crop have been applied.</summary>
         public bool IsLoaded { get; private set; }
 
+        /// <summary>The seed's scoped id ("seed.tomato").</summary>
+        public string ItemId => "seed." + seedId;
+
+        /// <summary>The plant it grows ("plant.tomato"), which the Almanac counts by.</summary>
+        public string PlantId => "plant." + seedId;
+
+        /// <summary>The produce it bears ("crop.tomato").</summary>
+        public string CropId => "crop." + seedId;
+
         private void OnEnable()
         {
             Init();
-            CropCatalog.Register(this);
+            ItemCatalog.Register(this);
         }
 
-        private void OnDisable() => CropCatalog.Unregister(this);
+        private void OnDisable() => ItemCatalog.Unregister(this);
 
         private void OnValidate() => Init();
 
-        /// <summary>Takes this crop's numbers and text from its database row.</summary>
-        public void Apply(CropValues values)
+        /// <summary>Takes this crop's numbers and text from its database rows.</summary>
+        public void Apply(ItemValues values)
         {
             displayName = values.DisplayName;
             tagline = values.Tagline;

@@ -33,7 +33,7 @@ namespace Vulps.GrowAGarden
 
         private void OnEnable()
         {
-            Persistence.CropCatalog.CropsChanged += OnCropsChanged;
+            Persistence.ItemCatalog.CatalogChanged += OnCropsChanged;
             Persistence.PersistenceBridge.PersistenceConnected += OnCropsChanged;
             Persistence.PersistenceBridge.PersistenceLost += OnCropsChanged;
             OnCropsChanged();
@@ -41,7 +41,7 @@ namespace Vulps.GrowAGarden
 
         private void OnDisable()
         {
-            Persistence.CropCatalog.CropsChanged -= OnCropsChanged;
+            Persistence.ItemCatalog.CatalogChanged -= OnCropsChanged;
             Persistence.PersistenceBridge.PersistenceConnected -= OnCropsChanged;
             Persistence.PersistenceBridge.PersistenceLost -= OnCropsChanged;
         }

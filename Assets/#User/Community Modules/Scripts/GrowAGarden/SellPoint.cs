@@ -100,17 +100,24 @@ namespace Vulps.GrowAGarden
         {
             // InParent, because the collider that enters the trigger may be a child mesh rather
             // than the root that carries the trait.
-            Offer(other.GetComponentInParent<SellableEntity>());
+            Offer(SellableOf(other));
         }
 
-        /// <summary>A 2D player's item, handed over with F: sold only if it can be.</summary>
+        /// <summary>A 2D player's item, handed over with F: offered if it is an item; the database decides.</summary>
         public string VerbFor(GameObject item)
         {
-            SellableEntity sellable = item == null ? null : item.GetComponentInParent<SellableEntity>();
+            SellableEntity sellable = item == null ? null : SellableOf(item.transform);
             return sellable != null && sellable.CanBeSold && !sellable.IsPending ? "Sell" : null;
         }
 
-        public void Receive(GameObject item) => Offer(item == null ? null : item.GetComponentInParent<SellableEntity>());
+        public void Receive(GameObject item) => Offer(item == null ? null : SellableOf(item.transform));
+
+        /// <summary>The sale half of the item a collider belongs to, or null when it is not an ItemEntity.</summary>
+        private static SellableEntity SellableOf(Component part)
+        {
+            ItemEntity item = part == null ? null : part.GetComponentInParent<ItemEntity>();
+            return item == null ? null : item.GetComponent<SellableEntity>();
+        }
 
         public Vector3 ReceivePoint => TryGetComponent(out Collider zone) ? zone.bounds.center : transform.position;
 
@@ -120,11 +127,6 @@ namespace Vulps.GrowAGarden
             if (sellable == null) return;
             if (!sellable.CanBeSold || sellable.IsPending) return;
             if (!sellable.IsHeld) return;
-            if (!Persistence.CropCatalog.IsLoaded)
-            {
-                vNotifier.Push("Crops are still loading. Try again in a moment");
-                return;
-            }
 
             PlayerIdentity seller = PlayerManager.GetLocalPlayer();
             if (!seller.Exists)
@@ -221,12 +223,6 @@ namespace Vulps.GrowAGarden
                 return;
             }
 
-            if (!Persistence.CropCatalog.IsLoaded)
-            {
-                Reject(sellable, "the crop table has not arrived, so nothing has a price");
-                return;
-            }
-
             // A repeat offer of something already being sold is ignored, not rejected: rejecting it
             // would show it again mid-sale.
             if (_selling.Contains(sellable)) return;
@@ -241,7 +237,7 @@ namespace Vulps.GrowAGarden
             Announce(SellMessageType.SalePending, sellable);
             sellable.SetPending(true);
 
-            StartCoroutine(TakeOwnershipAndComplete(sellable, sellerId, sellable.SellValue, sellable.TryGetComponent(out Crops.Produce produce) && produce.IsDev));
+            StartCoroutine(TakeOwnershipAndComplete(sellable, sellerId, sellable.SellValue));
         }
 
         /// <summary>
@@ -255,7 +251,7 @@ namespace Vulps.GrowAGarden
         /// Latency is free here — the plant is already out of the seller's hands and invisible, so
         /// nothing anybody is looking at is waiting on this.
         /// </summary>
-        private IEnumerator TakeOwnershipAndComplete(SellableEntity sellable, string sellerId, int value, bool dev)
+        private IEnumerator TakeOwnershipAndComplete(SellableEntity sellable, string sellerId, int value)
         {
             NetworkObject obj = ObjectOf(sellable);
             if (obj == null)
@@ -273,23 +269,22 @@ namespace Vulps.GrowAGarden
                 yield break;
             }
 
-            string crop = sellable.TryGetComponent(out Crops.Produce produce) && produce.seedDefinition != null ? produce.seedDefinition.seedId : null;
-            if (crop == null)
+            string kind = ItemEntity.Of(sellable);
+            if (kind.Length == 0)
             {
-                Reject(sellable, "is not a crop, and the database prices only crops");
+                Reject(sellable, "has no ItemEntity id");
                 yield break;
             }
 
-            // The database decides the money: the seller's client collects, then tells the shop.
+            // The database decides whether it sells and for how much: the seller's client asks, then tells the shop.
             uint itemId = NetworkIdOf(sellable);
             _awaitingPayment[itemId] = (sellable, sellerId, value);
-            var writer = new BytesWriter(BytesWriter.IntSize * 2 + BytesWriter.ByteSize + sizeof(short) * 2
-                + System.Text.Encoding.UTF8.GetByteCount(sellerId) + System.Text.Encoding.UTF8.GetByteCount(crop));
+            var writer = new BytesWriter(BytesWriter.IntSize * 2 + sizeof(short) * 2
+                + System.Text.Encoding.UTF8.GetByteCount(sellerId) + System.Text.Encoding.UTF8.GetByteCount(kind));
             writer.AddInt((int)itemId);
             writer.AddAutoString(sellerId);
-            writer.AddAutoString(crop);
+            writer.AddAutoString(kind);
             writer.AddInt(value);
-            writer.AddByte(dev ? (byte)1 : (byte)0);
             _networkBridge.SendToAll((byte)SellMessageType.PayRequest, writer.Data);
             Logger.Info($"TakeOwnershipAndComplete() '{gameObject.name}' — asked '{sellerId}' to collect {value} for '{sellable.name}'");
 
@@ -311,12 +306,11 @@ namespace Vulps.GrowAGarden
             var reader = new BytesReader(data);
             uint itemId = (uint)reader.NextInt();
             string sellerId = reader.NextAutoString();
-            string crop = reader.NextAutoString();
+            string kind = reader.NextAutoString();
             int value = reader.NextInt();
-            bool dev = reader.NextByte() == 1;
             if (sellerId != PlayerManager.LocalPlayerId) return;
 
-            Persistence.PersistenceBridge.Sell(crop, value, dev, (paid, why) =>
+            Persistence.PersistenceBridge.SellItem(kind, itemId, value, (paid, why) =>
             {
                 if (_networkBridge == null || !_networkBridge.CanSend) return;
                 if (paid)

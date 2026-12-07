@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 1904810602212056260}
   - component: {fileID: 4145173503899029008}
   - component: {fileID: 6277822623143207833}
+  - component: {fileID: 5994718108153204897}
   m_Layer: 7
   m_Name: Produce_RainCloud
   m_TagString: Untagged
@@ -575,3 +576,17 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: c04757f7288ded8f86831a010bc29d34, type: 2}
+--- !u!114 &5994718108153204897
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 969558867835806848}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 796ded1bc770b60c98a46fc0676c63d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GrowAGarden::GrowAGarden.SellableEntity
+  _value: 0
+  _networkBridge: {fileID: 7899606555142584734}

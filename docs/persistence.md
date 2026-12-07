@@ -88,17 +88,27 @@ less to carry over when one leaves.
   refuses a seed that is not the row's ("wrong seed"). `restock_seconds` (300) in `Config` applies to instances opened
   after a change. The last connection out of a room deletes its instance, buy points and timer.
 
-**Seed definitions (built 2026-11-14, untested in-world).** The public `crop` table holds each crop's numbers and
-text, imported once (2026-11-14) with the values the world's code had that day, and the world's code no longer has
-them. Columns, which the world reads by position: `seed_id`, `display_name`, `tagline`, `description`,
-`buy_price`, `sell_value`, `spawn_weight`, `growth_duration`, `ripen_duration`, `wither_duration`,
-`upgrade_bonus`, `buff_multiplier`, `is_public`, then the timestamps.
+**The item tables (built 2026-12-07, not published; replace the `crop` table of 2026-11-14).** Every `ItemEntity`
+id has a row in the table its scope names ([[items#The tables|items → The tables]]). All public. Columns, which the
+world reads by position, each table ending with `created_at`, `updated_at`:
+
+| Table | Columns |
+|---|---|
+| `seed` | `id` (`seed.<name>`), `display_name`, `tagline`, `description`, `plant_id`, `singleton`, `available`, `sent_to`, `storable`, `dev_market` |
+| `plant` | `id` (`plant.<name>`), `crop_id` (empty when it bears nothing to sell), `growth_duration`, `ripen_duration`, `wither_duration`, `upgrade_bonus`, `buff_multiplier` |
+| `crop` | `id` (`crop.<name>`), `display_name`, `storable`, `dev_market` |
+| `item` | `id` (`item.<name>`), `display_name`, `key`, `stacks`, `storable`, `dev_market` |
+| `buyable` | `id`, `price`, `spawn_weight`, `is_public` |
+| `sellable` | `id`, `price` |
+| `dev_item` | `key` (instance and net id), `instance_id`, `net_id` |
 
 - **The world keeps** behaviour, appearance and networking: the `SeedDefinition` subclasses, prefabs, pictures,
-  voices, and `seedId`, `fruitPerPlant` and `harvestCount` in `Init()` (its models are built around them).
-- **`CropCatalog`** applies the rows to every `SeedDefinition`: live ones register in `OnEnable`; `WorldManager`,
-  `DeveloperMarket` and `TutorialPlatform` register the prefab definitions they hold. A change applies at once;
-  `BuyPointDisplay` and the tutorial barrel re-show on `CropsChanged`.
+  voices, and `seedId`, `fruitPerPlant` and `harvestCount` in `Init()` (its models are built around them). A
+  definition's ids are `seed.`, `plant.` and `crop.` + `seedId`.
+- **`ItemCatalog`** joins each seed's `seed`, `buyable`, `plant` and `sellable` rows and applies them to its
+  `SeedDefinition`: live ones register in `OnEnable`; `WorldManager`, `DeveloperMarket` and `TutorialPlatform`
+  register the prefab definitions they hold. A change applies at once; `BuyPointDisplay` and the tutorial barrel
+  re-show on `CatalogChanged`. It also knows which ids the dev market offers.
 - **The database is the only source, so the world waits for it:** until a crop's row has arrived
   (`SeedDefinition.IsLoaded`) nothing stocks it, nothing is planted or sold ("Crops are still loading. Try again in a
   moment"), and growth, ripening and withering clocks hold at 0.
@@ -365,7 +375,7 @@ and a free box; `take(socket)` frees one. Each client reads its own rows through
 - **Not built yet:** upgrades reserving their box, seeds marked taken while out, transfers between warehouses,
   singletons staying out; stored items are not seen through the doorway from outside.
 
-**Item ids exist** (2026-11-05): `Interaction/ItemIdentity`, a field typed on every carryable prefab (Vulps): `seed.<crop>`,
-`crop.<crop>` (crop as in `SeedDefinition.seedId`, e.g. `seed.spotlight_tulip`) and `item.<name>` (`item.deed`,
+**Item ids exist** (2026-11-05): `Interaction/ItemEntity` (`ItemIdentity` until 2026-12-07), a field typed on every carryable prefab (Vulps): `seed.<crop>`,
+`crop.<crop>` (crop as in `SeedDefinition.seedId`, e.g. `seed.tulip`) and `item.<name>` (`item.deed`,
 `item.blank_scroll`, `item.splif`, `item.grow_wand`, `item.sps_receiver`). Never change one once players have stored it.
 The stock table already carries them, so the buy point and the master check a seed is the kind they expect ([[shop]]).

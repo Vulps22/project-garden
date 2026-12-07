@@ -138,8 +138,8 @@ namespace Vulps.GrowAGarden.Tutorial
             foreach (AudioClip clip in _voiceClips) if (LineNumber(clip, out int line)) _clips[line] = clip;
             RememberLayout();
             PlayerManager.LocalPlayerJoined += OnLocalPlayerJoined;
-            if (_carrot != null) Persistence.CropCatalog.Register(_carrot);
-            Persistence.CropCatalog.CropsChanged += FillBarrel;
+            if (_carrot != null) Persistence.ItemCatalog.Register(_carrot);
+            Persistence.ItemCatalog.CatalogChanged += FillBarrel;
             TutorialManager.Started += OnStarted;
             TutorialManager.SkipRequested += OnSkipRequested;
             FlightController.Launched += OnLaunched;
@@ -161,8 +161,8 @@ namespace Vulps.GrowAGarden.Tutorial
         private void OnDestroy()
         {
             PlayerManager.LocalPlayerJoined -= OnLocalPlayerJoined;
-            if (_carrot != null) Persistence.CropCatalog.Unregister(_carrot);
-            Persistence.CropCatalog.CropsChanged -= FillBarrel;
+            if (_carrot != null) Persistence.ItemCatalog.Unregister(_carrot);
+            Persistence.ItemCatalog.CatalogChanged -= FillBarrel;
             TutorialManager.Started -= OnStarted;
             TutorialManager.SkipRequested -= OnSkipRequested;
             FlightController.Launched -= OnLaunched;

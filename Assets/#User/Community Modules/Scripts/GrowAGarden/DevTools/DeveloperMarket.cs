@@ -40,6 +40,11 @@ namespace Vulps.GrowAGarden.DevTools
         public static string NameOf(int i) => _instance != null && i >= 0 && i < _instance._names.Length ? _instance._names[i] : "?";
         /// <summary>The seed an item grows, or null if it is not a seed.</summary>
         public static SeedDefinition SeedOf(int i) => _instance != null && i >= 0 && i < _instance._items.Length && _instance._items[i] != null ? _instance._items[i].GetComponent<SeedDefinition>() : null;
+        /// <summary>Whether the database puts this item on the dev market (its dev_market flag).</summary>
+        public static bool IsOffered(int i) =>
+            _instance != null && i >= 0 && i < _instance._items.Length && _instance._items[i] != null
+            && ItemCatalog.IsDevMarket(Interaction.ItemEntity.Of(_instance._items[i]));
+
         public static Texture2D PreviewOf(int i) => _instance != null && i >= 0 && i < _instance._previews.Length ? _instance._previews[i] : null;
 
         /// <summary>The market's item an object in the world is a copy of ("X(Clone)" is X), or -1.</summary>
@@ -89,7 +94,7 @@ namespace Vulps.GrowAGarden.DevTools
         {
             _instance = this;
             for (int i = 0; i < _items.Length; i++)
-                if (SeedOf(i) is SeedDefinition seed) Persistence.CropCatalog.Register(seed);
+                if (SeedOf(i) is SeedDefinition seed) ItemCatalog.Register(seed);
         }
 
         private void Start()
@@ -100,7 +105,7 @@ namespace Vulps.GrowAGarden.DevTools
         private void OnDestroy()
         {
             for (int i = 0; i < _items.Length; i++)
-                if (SeedOf(i) is SeedDefinition seed) Persistence.CropCatalog.Unregister(seed);
+                if (SeedOf(i) is SeedDefinition seed) ItemCatalog.Unregister(seed);
             if (_bridge != null) _bridge.MessageToAll -= OnMessageToAll;
             if (_instance == this) _instance = null;
             Delivered = null;
@@ -146,24 +151,22 @@ namespace Vulps.GrowAGarden.DevTools
 
             if (!Developer.Has(requester)) { Logger.Warn($"OnRequested() '{gameObject.name}' — '{requester}' has no developer access; refused"); return; }
             if (index < 0 || index >= _items.Length || _items[index] == null) { Logger.Warn($"OnRequested() '{gameObject.name}' — no item {index}"); return; }
+            if (!IsOffered(index)) { Logger.Warn($"OnRequested() '{gameObject.name}' — '{_names[index]}' is not on the dev market"); return; }
             if (!WorldManager.CanSpawn) { Logger.Warn($"OnRequested() '{gameObject.name}' — cannot spawn yet"); return; }
 
             NetworkObject spawned = WorldManager.Spawn(_items[index], position, rotation, $"OnRequested() '{gameObject.name}' {_names[index]}");
             if (spawned == null) return;
 
-            // Free, and ready to use: a seed already the developer's, a fruit already ripe. A collectible needs nothing.
-            if (spawned.TryGetComponent(out Seed seed))
-            {
-                seed.Purchase(requester);
-                if (PersistenceBridge.IsConnected && PersistenceBridge.InRoom) PersistenceBridge.Call("mark_dev_seed", seed.NetworkId);
-                else Logger.Warn($"OnRequested() '{gameObject.name}' — no database; '{_names[index]}' is not marked as a dev seed and will pay real Thatch");
-            }
+            // Free, and ready to use: a seed already the developer's, a fruit already ripe. Every item is a dev item.
+            if (spawned.TryGetComponent(out Seed seed)) seed.Purchase(requester);
             if (spawned.TryGetComponent(out Produce produce))
             {
                 float ripen = produce.seedDefinition == null ? 0f : produce.seedDefinition.ripenDuration;
                 produce.InheritDev();
                 produce.Init(null, -1, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (long)Mathf.Ceil(ripen) - 1);
             }
+            else if (PersistenceBridge.IsConnected && PersistenceBridge.InRoom) PersistenceBridge.Call("mark_dev_item", spawned.Id.Raw);
+            else Logger.Warn($"OnRequested() '{gameObject.name}' — no database; '{_names[index]}' is not marked as a dev item");
 
             var writer = new BytesWriter(sizeof(short) + System.Text.Encoding.UTF8.GetByteCount(requester) + BytesWriter.IntSize + BytesWriter.ByteSize);
             writer.AddAutoString(requester);

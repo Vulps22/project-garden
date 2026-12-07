@@ -17,9 +17,9 @@ namespace Vulps.GrowAGarden.Persistence
         private const string CONFIG = "config";
         private const string ROOM_PLAYERS = "room_players";
         private const string MY_KEYS = "my_keys";
-        private const string MY_DEV_SEEDS = "my_dev_seeds";
+        private const string MY_DEV_ITEMS = "my_dev_items";
 
-        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}", $"SELECT * FROM {MY_KEYS}", $"SELECT * FROM {MY_DEV_SEEDS}" };
+        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}", $"SELECT * FROM {MY_KEYS}", $"SELECT * FROM {MY_DEV_ITEMS}" };
         private static readonly List<(string somniumId, string name, long thatch)> _roomPlayers = new List<(string, string, long)>();
 
         private static SpaceTimeDbClient _client;
@@ -31,8 +31,8 @@ namespace Vulps.GrowAGarden.Persistence
         /// <summary>Whether this player holds a key ("warehouse"): a row in the keys table.</summary>
         public static bool HasKey(string key) => Rows(MY_KEYS).Any(row => (string)row[1] == key);
 
-        /// <summary>Whether a seed in this room is a dev item (Developer Market, or bought with practice Thatch): what grows from it pays practice Thatch.</summary>
-        public static bool IsDevItem(uint netId) => netId != 0 && Rows(MY_DEV_SEEDS).Any(row => (uint)(long)row[2] == netId);
+        /// <summary>Whether an item in this room is a dev item (Developer Market, bought with practice Thatch, or grown from either).</summary>
+        public static bool IsDevItem(uint netId) => netId != 0 && Rows(MY_DEV_ITEMS).Any(row => (uint)(long)row[2] == netId);
 
         /// <summary>This player was given a key or lost one.</summary>
         public static event Action KeysChanged;
@@ -57,10 +57,10 @@ namespace Vulps.GrowAGarden.Persistence
         }
 
         /// <summary>Pays for the seed in a buy point. done: whether it was paid, and the database's reason if not ("wrong seed", "cannot afford").</summary>
-        public static void Buy(string buyPointId, uint seedNetId, string seedId, Action<bool, string> done)
+        public static void Buy(string buyPointId, uint seedNetId, string itemId, Action<bool, string> done)
         {
             if (_client == null) { done?.Invoke(false, "not connected"); return; }
-            _client.Call("buy", done, buyPointId, seedNetId, seedId, Room);
+            _client.Call("buy", done, buyPointId, seedNetId, itemId, Room);
         }
 
         /// <summary>The join naming this room has committed: views filtered by room now show this instance.</summary>
@@ -69,12 +69,14 @@ namespace Vulps.GrowAGarden.Persistence
         /// <summary>Raised when InRoom becomes true.</summary>
         public static event Action RoomJoined;
 
-        /// <summary>Collects a sale's value: real Thatch, or practice Thatch for a dev item. done: whether it was paid, and the database's reason if not.</summary>
-        public static void Sell(string seedId, int value, bool dev, Action<bool, string> done)
+        /// <summary>
+        /// Asks the database to buy an item: it refuses anything it does not mark sellable, prices it, and pays real
+        /// Thatch, or practice Thatch for a dev item. done: whether it was paid, and the database's reason if not.
+        /// </summary>
+        public static void SellItem(string itemId, uint netId, int value, Action<bool, string> done)
         {
             if (_client == null) { done?.Invoke(false, "not connected"); return; }
-            if (dev) _client.Call("sell_dev", done, seedId, (long)value);
-            else _client.Call("sell", done, seedId, (long)value, Room);
+            _client.Call("sell_item", done, itemId, netId, (long)value, Room);
         }
 
         /// <summary>Connected, with the identity known and every subscribed table's first rows in.</summary>

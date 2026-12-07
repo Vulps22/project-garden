@@ -117,6 +117,7 @@ GameObject:
   - component: {fileID: 6429525132429869011}
   - component: {fileID: 526411421684782548}
   - component: {fileID: 2745480108698750634}
+  - component: {fileID: 1348902699294227301}
   m_Layer: 7
   m_Name: Seed_Lettuce
   m_TagString: Untagged
@@ -605,3 +606,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemIdentity
   _id: seed.lettuce
+--- !u!114 &1348902699294227301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7865445560042903941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 796ded1bc770b60c98a46fc0676c63d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GrowAGarden::GrowAGarden.SellableEntity
+  _value: 0
+  _networkBridge: {fileID: 1872664296389260042}

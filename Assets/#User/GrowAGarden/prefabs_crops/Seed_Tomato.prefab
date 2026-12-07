@@ -27,6 +27,7 @@ GameObject:
   - component: {fileID: 6429525132429869011}
   - component: {fileID: 127057365816403979}
   - component: {fileID: 8223991759139723314}
+  - component: {fileID: 2916911153474343632}
   m_Layer: 7
   m_Name: Seed_Tomato
   m_TagString: Untagged
@@ -593,3 +594,17 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 1442449882710040734}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2916911153474343632
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7865445560042903941}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 796ded1bc770b60c98a46fc0676c63d0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: GrowAGarden::GrowAGarden.SellableEntity
+  _value: 0
+  _networkBridge: {fileID: 1872664296389260042}

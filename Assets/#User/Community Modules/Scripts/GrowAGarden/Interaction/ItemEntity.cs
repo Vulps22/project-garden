@@ -11,6 +11,7 @@ namespace Vulps.GrowAGarden.Interaction
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable))]
     [RequireComponent(typeof(HoveringEntity))]
+    [RequireComponent(typeof(SellableEntity))]
     public class ItemEntity : MonoBehaviour
     {
         [Tooltip("Stable scoped id: seed.<name>, crop.<name> or item.<name>. Never change one once players have stored it.")]

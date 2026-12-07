@@ -24,8 +24,8 @@ namespace Vulps.GrowAGarden
         /// <summary>What grows when this is planted. Must be registered on SceneNetworking.</summary>
         NetworkObject PlantPrefab { get; }
 
-        /// <summary>The crop this grows: its seed id in the database's crop table.</summary>
-        string CropId { get; }
+        /// <summary>What is planted, by its scoped id in the database ("seed.tomato").</summary>
+        string ItemId { get; }
 
         /// <summary>A dev item: what grows from it pays practice Thatch, which ends with the instance.</summary>
         bool IsDev { get; }

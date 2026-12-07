@@ -175,7 +175,7 @@ namespace Vulps.GrowAGarden.Ownership
                 Logger.Warn($"RequestPlant() '{gameObject.name}' — seed {seedNetId} not planted in {plotId} slot {slotIndex}: {why}");
                 if (why == "slot taken" || why == "already planted") return;
                 vNotifier.Push(why == "not your Plot" || why == "not claimed" ? "That's not your Plot" : "Couldn't plant that. Try again");
-            }, plotId, (uint)slotIndex, plantable.CropId ?? string.Empty, seedNetId);
+            }, plotId, (uint)slotIndex, plantable.ItemId ?? string.Empty, seedNetId);
         }
 
         /// <summary>Takes this Plot's slots from this instance's rows. A new row takes its seed out of every hand; the master grows it.</summary>

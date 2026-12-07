@@ -44,12 +44,12 @@ namespace Vulps.GrowAGarden.Almanac
             share >= 0.15f ? "Common" : share >= 0.05f ? "Uncommon" : share >= 0.01f ? "Rare" : "Very Rare";
 
         /// <summary>Whether this player has bought the crop's seed from a buy point: they have an entry for it (the Developer Market and the warehouse do not count).</summary>
-        public static bool Collected(string seedId) => RowOf(seedId) != null;
+        public static bool Collected(string plantId) => RowOf(plantId) != null;
 
         /// <summary>This player's planted, harvested and sold counts for a crop, and their best single sale.</summary>
-        public static (int planted, int harvested, int sold, int best) Record(string seedId)
+        public static (int planted, int harvested, int sold, int best) Record(string plantId)
         {
-            JArray row = RowOf(seedId);
+            JArray row = RowOf(plantId);
             return row == null ? (0, 0, 0, 0) : ((int)(long)row[3], (int)(long)row[4], (int)(long)row[5], (int)(long)row[6]);
         }
 
@@ -135,8 +135,8 @@ namespace Vulps.GrowAGarden.Almanac
             string me = PlayerManager.LocalPlayerId;
             if (string.IsNullOrEmpty(me) || produce.HolderId != me) return;
             if (!_harvestedSeen.Add(produce.GetInstanceID())) return;
-            string seedId = produce.seedDefinition.seedId;
-            if (RowOf(seedId) != null) PersistenceBridge.Call("almanac_harvested", seedId);
+            string plantId = produce.seedDefinition.PlantId;
+            if (RowOf(plantId) != null) PersistenceBridge.Call("almanac_harvested", plantId);
         }
     }
 }

@@ -246,14 +246,14 @@ namespace Vulps.GrowAGarden.Almanac
         {
             _dirty = false;
             foreach ((AlmanacBook.Entry entry, RawImage picture, TMP_Text _) in _cells)
-                picture.color = AlmanacBook.Collected(entry.Crop.seedId) ? Color.white : Color.black;
+                picture.color = AlmanacBook.Collected(entry.Crop.PlantId) ? Color.white : Color.black;
             if (_showing != null) FillDetail(_showing);
         }
 
         private void FillDetail(AlmanacBook.Entry entry)
         {
             SeedDefinition crop = entry.Crop;
-            bool collected = AlmanacBook.Collected(crop.seedId);
+            bool collected = AlmanacBook.Collected(crop.PlantId);
             _detailPicture.texture = crop.picture;
             _detailPicture.color = collected ? Color.white : Color.black;
             _detailTitle.text = $"No. {entry.Number:00}  {crop.displayName}";
@@ -276,7 +276,7 @@ namespace Vulps.GrowAGarden.Almanac
             }
             _detailText.text = about.ToString();
 
-            (int planted, int harvested, int sold, int best) = AlmanacBook.Record(crop.seedId);
+            (int planted, int harvested, int sold, int best) = AlmanacBook.Record(crop.PlantId);
             _detailRecord.text = !collected && planted == 0
                 ? "<color=#F2D173>Your record</color>\nNot collected yet: buy one from a buy point."
                 : $"<color=#F2D173>Your record</color>\nPlanted {planted} · Harvested {harvested} · Sold {sold}" + (best > 0 ? $" · Best sale {best} Thatch" : string.Empty);

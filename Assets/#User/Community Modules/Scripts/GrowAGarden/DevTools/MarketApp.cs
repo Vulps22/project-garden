@@ -61,6 +61,7 @@ namespace Vulps.GrowAGarden.DevTools
             DeveloperMarket.Delivered += OnDelivered;
             DeveloperAccess.Changed += OnAccessChanged;
             PersistenceBridge.TableChanged += OnKeysTableChanged;
+            ItemCatalog.CatalogChanged += Filter;
         }
 
         private void OnDestroy()
@@ -68,6 +69,7 @@ namespace Vulps.GrowAGarden.DevTools
             DeveloperMarket.Delivered -= OnDelivered;
             DeveloperAccess.Changed -= OnAccessChanged;
             PersistenceBridge.TableChanged -= OnKeysTableChanged;
+            ItemCatalog.CatalogChanged -= Filter;
             if (_page != null) Destroy(_page.gameObject);
         }
 
@@ -336,7 +338,8 @@ namespace Vulps.GrowAGarden.DevTools
             if (_query != null) _query.text = _search.Length == 0 ? "<color=#8899AA>Search…</color>" : _search;
             foreach (MarketCell cell in _cells)
             {
-                bool show = _search.Length == 0 || DeveloperMarket.NameOf(cell.Index).ToUpperInvariant().Contains(_search);
+                bool show = DeveloperMarket.IsOffered(cell.Index)
+                    && (_search.Length == 0 || DeveloperMarket.NameOf(cell.Index).ToUpperInvariant().Contains(_search));
                 if (cell.gameObject.activeSelf != show) cell.gameObject.SetActive(show);
             }
         }

@@ -40,7 +40,7 @@ namespace Vulps.GrowAGarden
         /// <summary>One buy point's database row, by the module's column order.</summary>
         private readonly struct BuyPointRow
         {
-            public readonly string SeedId;
+            public readonly string ItemId;
             public readonly bool Sold;
             public readonly bool Pinned;
             public readonly uint SeedNetId;
@@ -49,7 +49,7 @@ namespace Vulps.GrowAGarden
 
             public BuyPointRow(JArray row)
             {
-                SeedId = (string)row[3];
+                ItemId = (string)row[3];
                 Sold = (bool)row[4];
                 Pinned = (bool)row[5];
                 SeedNetId = (uint)row[7];
@@ -117,7 +117,7 @@ namespace Vulps.GrowAGarden
 
         /// <summary>The crop a buy point's row names, sold or not, or null without a row.</summary>
         public static SeedDefinition CropAt(BuyPointId buyPoint) =>
-            _rows.TryGetValue(buyPoint, out BuyPointRow row) && row.SeedId.Length > 0 ? Definition(row.SeedId) : null;
+            _rows.TryGetValue(buyPoint, out BuyPointRow row) && row.ItemId.Length > 0 ? Definition(row.ItemId) : null;
 
         /// <summary>Whether the database has a row for this buy point in this instance.</summary>
         public static bool HasRow(BuyPointId buyPoint) => _rows.ContainsKey(buyPoint);
@@ -227,7 +227,7 @@ namespace Vulps.GrowAGarden
             Seed.AnyPurchased += OnAnyPurchased;
             Seed.AnyRestoredToShop += OnAnyRestoredToShop;
             WorldBridge.NetworkReady += StockMissing;
-            CropCatalog.CropsChanged += StockMissing;
+            ItemCatalog.CatalogChanged += StockMissing;
             PersistenceBridge.TableChanged += OnTableChanged;
             PersistenceBridge.RoomJoined += ApplyRows;
             PersistenceBridge.PersistenceLost += OnPersistenceLost;
@@ -243,7 +243,7 @@ namespace Vulps.GrowAGarden
             Seed.AnyPurchased -= OnAnyPurchased;
             Seed.AnyRestoredToShop -= OnAnyRestoredToShop;
             WorldBridge.NetworkReady -= StockMissing;
-            CropCatalog.CropsChanged -= StockMissing;
+            ItemCatalog.CatalogChanged -= StockMissing;
             PersistenceBridge.TableChanged -= OnTableChanged;
             PersistenceBridge.RoomJoined -= ApplyRows;
             PersistenceBridge.PersistenceLost -= OnPersistenceLost;
@@ -324,7 +324,7 @@ namespace Vulps.GrowAGarden
                     if (row.SeedNetId == 0) continue;
                     _stock[buyPoint] = row.SeedNetId;
                     _buyPointOf[row.SeedNetId] = buyPoint;
-                    _stockItem[buyPoint] = "seed." + row.SeedId;
+                    _stockItem[buyPoint] = row.ItemId;
                     SeedById(row.SeedNetId)?.ApplyBuyPoint(buyPoint);
                 }
             }
@@ -390,13 +390,13 @@ namespace Vulps.GrowAGarden
         /// <summary>The master spawns the crop each unsold row names, once a player is near it, and reports the seed it got.</summary>
         private void StockMissing()
         {
-            if (!PlayerManager.IsMaster || !HasTable || !WorldManager.CanSpawn || !CropCatalog.IsLoaded) return;
+            if (!PlayerManager.IsMaster || !HasTable || !WorldManager.CanSpawn || !ItemCatalog.IsLoaded) return;
             GatherHeads();
             foreach (KeyValuePair<BuyPointId, BuyPointRow> pair in new List<KeyValuePair<BuyPointId, BuyPointRow>>(_rows))
             {
                 BuyPointId buyPoint = pair.Key;
                 BuyPointRow row = pair.Value;
-                if (row.Sold || row.SeedId.Length == 0 || _awaitingRow.ContainsKey(buyPoint)) continue;
+                if (row.Sold || row.ItemId.Length == 0 || _awaitingRow.ContainsKey(buyPoint)) continue;
 
                 if (row.SeedNetId != 0)
                 {
@@ -407,7 +407,7 @@ namespace Vulps.GrowAGarden
 
                 if (!AnyoneWithin(row.Position, SPAWN_RADIUS)) continue;
 
-                SeedDefinition definition = Definition(row.SeedId);
+                SeedDefinition definition = Definition(row.ItemId);
                 if (definition == null || !definition.IsLoaded || definition.seedPrefab == null || !definition.MayBeStocked) continue;
 
                 NetworkObject spawned = WorldManager.Spawn(definition.seedPrefab, row.Position, row.Rotation, $"StockMissing() '{gameObject.name}' {buyPoint}");
@@ -422,7 +422,7 @@ namespace Vulps.GrowAGarden
                 uint id = spawned.Id.Raw;
                 _arrived[id] = seed;
                 _awaitingRow[buyPoint] = id;
-                Logger.Info($"StockMissing() '{gameObject.name}' — stocked {buyPoint} with '{row.SeedId}' (seed {id})");
+                Logger.Info($"StockMissing() '{gameObject.name}' — stocked {buyPoint} with '{row.ItemId}' (seed {id})");
                 PersistenceBridge.Call("stocked", (ok, why) =>
                 {
                     if (ok) return;
@@ -439,13 +439,13 @@ namespace Vulps.GrowAGarden
             PersistenceBridge.Call("emptied", (ok, why) => { if (!ok) _awaitingRow.Remove(buyPoint); }, buyPoint.ToString(), seedNetId);
         }
 
-        private static SeedDefinition Definition(string seedId)
+        private static SeedDefinition Definition(string itemId)
         {
             WorldManager world = WorldManager.Instance;
             if (world == null || world.Buyables == null) return null;
             foreach (SeedDefinition definition in world.Buyables)
-                if (definition != null && definition.seedId == seedId) return definition;
-            Logger.Warn($"Definition() 'ShopKeeper' — crop '{seedId}' is not in WorldManager's buyables");
+                if (definition != null && definition.ItemId == itemId) return definition;
+            Logger.Warn($"Definition() 'ShopKeeper' — seed '{itemId}' is not in WorldManager's buyables");
             return null;
         }
 
@@ -545,12 +545,12 @@ namespace Vulps.GrowAGarden
             // Priced from the seed itself, so a cycle mid-sale never charges for a different crop.
             SeedDefinition sold = seed.seedDefinition;
             if (sold == null) { Refuse(seed, "has no definition, so it has no price"); return; }
-            if (!sold.IsLoaded) { Refuse(seed, "has no price until the crop table arrives"); return; }
+            if (!sold.IsLoaded) { Refuse(seed, "has no price until the item tables arrive"); return; }
 
             // The database decides the money and checks the seed against the buy point's row: the buyer's client pays, then tells the master.
             if (_awaitingPayment.ContainsKey(seed.NetworkId)) return;
             _awaitingPayment[seed.NetworkId] = (seed, buyerId);
-            string cropId = sold.seedId;
+            string cropId = sold.ItemId;
             string buyPointId = seed.BuyPointId.ToString();
             var writer = new BytesWriter(BytesWriter.IntSize + sizeof(short) * 3 + System.Text.Encoding.UTF8.GetByteCount(buyerId)
                 + System.Text.Encoding.UTF8.GetByteCount(cropId) + System.Text.Encoding.UTF8.GetByteCount(buyPointId));

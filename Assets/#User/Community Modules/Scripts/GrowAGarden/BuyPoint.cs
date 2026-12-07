@@ -108,7 +108,7 @@ namespace Vulps.GrowAGarden
 
             if (!_near || !ShopKeeper.HasTable || ShopKeeper.HasRow(_id)) return;
             ShopKeeper.RegisterBuyPoint(_id, _socket.transform.position, _socket.transform.rotation, _rarityMultiplier,
-                                     _override == null ? null : _override.seedId);
+                                     _override == null ? null : _override.ItemId);
         }
 
         /// <summary>

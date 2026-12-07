@@ -40,14 +40,26 @@ namespace Vulps.GrowAGarden.Crops
         public bool IsDev { get; private set; }
 
         /// <summary>Master only, between spawning and Init: borne by a dev plant. Init's broadcast carries it.</summary>
-        public void InheritDev() => IsDev = true;
+        public void InheritDev()
+        {
+            IsDev = true;
+            RecordDev();
+        }
 
         /// <summary>Master only: made a dev item after it was spawned (the grow wand, the Developer Market).</summary>
         public void MarkDev()
         {
             if (!HasLocalAuthority || IsDev) return;
             IsDev = true;
+            RecordDev();
             broadcastState();
+        }
+
+        /// <summary>Tells the database this is a dev item, so it sells for practice Thatch.</summary>
+        private void RecordDev()
+        {
+            if (Persistence.PersistenceBridge.IsConnected && Persistence.PersistenceBridge.InRoom) Persistence.PersistenceBridge.Call("mark_dev_item", NetworkId);
+            else Logger.Warn($"RecordDev() '{gameObject.name}' — no database; produce {NetworkId} is not marked as a dev item");
         }
 
         /// <summary>
