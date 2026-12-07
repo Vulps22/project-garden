@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using Vulps.GrowAGarden.Interaction;
 using Vulps.GrowAGarden.Islands;
 using Vulps.GrowAGarden.Motion;
 
@@ -23,6 +24,7 @@ namespace Vulps.GrowAGarden.Ownership
         private IAuthoritySource _source;
         private ILifecycleNotifier _notifier;
         private XRGrabInteractable _grab;
+        private IHeldObject _held;
         private ReturnableEntity _returnable;
         private uint _registeredId;
         private Vector2Int _sector;       // where the simulating client last said it is; used everywhere over the lagging transform
@@ -33,6 +35,7 @@ namespace Vulps.GrowAGarden.Ownership
             _source = GetComponent<IAuthoritySource>();
             _notifier = GetComponent<ILifecycleNotifier>();
             _grab = GetComponent<XRGrabInteractable>();
+            _held = GetComponent<IHeldObject>();
             _returnable = GetComponent<ReturnableEntity>();
 
             if (_source == null)
@@ -142,12 +145,25 @@ namespace Vulps.GrowAGarden.Ownership
                     if (!obj.StateAuthority.IsNone && !SectorManager.IsKnownPeer(obj.StateAuthority.PlayerId)) return;
                     break;
 
+                // Whoever holds it simulates it. A peer that took it the moment the holder grabbed, before the holder's grab
+                // message reached it, saw nobody holding it and claimed it back by the sector rule; nothing returned it, so the
+                // holder carried a proxy that snapped back to where it was picked up on release. The holder reclaims it here.
+                case AuthorityRule.Holder:
+                    if (!IsHeldHere) return;
+                    Logger.Info($"Apply() '{gameObject.name}' — held here but simulated by player {obj.StateAuthority.PlayerId}; asking for it");
+                    break;
+
                 default:
                     return;
             }
 
             obj.RequestStateAuthority();
         }
+
+        /// <summary>This client's own hand (or a 2D player's) has hold of it.</summary>
+        private bool IsHeldHere =>
+            (_grab != null && _grab.isSelected) ||
+            (_held != null && !string.IsNullOrEmpty(PlayerManager.LocalPlayerId) && _held.HolderId == PlayerManager.LocalPlayerId);
 
         private void OnValidate()
         {
