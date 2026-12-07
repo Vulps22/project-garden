@@ -11,7 +11,7 @@ docs, never here; an item is removed once it is done. Milestones are in [[roadma
 
 ## Before any non-test upload
 
-- [ ] **Remove the demo warehouse** (`DemoWarehouse` and its call in `Join`, `stdb/spacetimedb/Lib.cs`): every joiner gets the `warehouse` key and 55 bays; then delete the keys by hand. [[persistence]]
+- [x] **Remove the demo warehouse** (2026-12-04): `DemoWarehouse` removed and published; every key, bay and stored item deleted on maincloud. [[persistence]]
 
 - [ ] **Remove `ScreenStandIn`** once screens near you only works: it hides every screen but world spawn's behind a notice. [[popcorn]]
 - [ ] **Screens near you only:** ask Dene how Base Reality keeps far video players from playing locally, then close far and sunk screens' media. [[towns]]
@@ -33,6 +33,10 @@ docs, never here; an item is removed once it is done. Milestones are in [[roadma
 - [ ] **Upgrade bonus (built, untested):** grow a popcorn in your Plot and sell a carrot from that Plot: 15 → 16 (prices round up); a corn cob 55 → 58. With all three upgrades a pumpkin sells for 82, a corn cob for 74, a weed bloom for 190. [[economy#Upgrade bonus|economy → Upgrade bonus]]
 - [ ] **Thatch persists between sessions:** backend prototype built (untested deployed); next deploy it, then the world side: account prompt, reporting approved changes, loading a joiner's balance. [[persistence]]
 - [ ] **Thatch sinks:** choose from the ranked list. [[thatch-sinks]]
+- [ ] **Item entities:** a basic `ItemEntity` with an id on everything that drops in the world; sell points accept any one the database marks sellable. [[economy#Item entities|economy → Item entities]]
+- [ ] **Items** (planning): sockets roll a buy point, an item or nothing; items installed in the hut grant keys; the backpack first. [[items]]
+- [ ] **Remove the grow wand** (`item.grow_wand`): it is broken. [[items]]
+- [ ] **Home seeds in the database:** the Garden's pinned crops become a database setting instead of each buy point's `_override`, and `Roll` skips them on islands (the 2026-12-06 prices assume it). [[shop]] [[crops#Balance|crops → Balance]]
 - [ ] Deeds are part of the Garden, hidden while claimed (built, untested). Test in [[plot-ownership#The deed is part of the Garden|plot-ownership → The deed is part of the Garden]].
 - [ ] **Left-over seeds end themselves; item ids** (built, untested): with the host at the Garden, wait out a restock cycle on an island, then buy from its buy points: every sign matches its seed, every seed bought plants, and `CheckSuperseded … ending it` lines appear in the log of whoever was on the island. [[shop]]
 - [ ] **Large messages are split** (built, untested): a joiner's buy points show their stock and no "payload is too large" line appears in the master's log; the economy's ids moved off 1–2, which clashed with the world seed and sectors (no "seed 0 ignored" warning, no exception on a join). [[networking#Messaging|networking → Messaging]]

@@ -21,6 +21,7 @@ not yet.
 | **Sector** | A 1 km square of the world, Sector 0 centred on the Garden. The unit of loading and of who simulates what ([[networking#Authority by sector\|networking → Authority by sector]]). |
 | **Buy point** | One BuyPoint, named by its `BuyPointId`: the island cell it stands on, or where its Garden stands, and which of that place's BuyPoints it is (on an island, which `BuyPointSocket`) ([[shop]]). |
 | **Catching** | Grabbing to climb while falling, as the hand crosses into a climbable surface ([[climbing]]). |
+| **Item** | Anything that can be dropped in the world: an `ItemEntity`, its id `<scope>.<name>`. Scoped `item` (not a plant), `seed` (not grown) or `crop` (harvested) ([[items]]). |
 | **Buy point socket** | A place on an island where a buy point could stand; the world seed decides which open ([[procgen-islands#Buy points everywhere\|procgen-islands → Buy points everywhere]]). |
 
 **Garden is a purpose, not a container**, and that is the whole point of the split. The word had been

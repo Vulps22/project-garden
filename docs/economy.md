@@ -90,3 +90,14 @@ run at once, and a rejection touches only its own item. A repeat offer of an ite
 bags under a tent with no collider, so there is nowhere on it to put anything. `SellPoint._dropPoint` marks the spot;
 `SellPoint` passes it to the item it sells as `SellableEntity.GivenBackAt`, set just before `Sold`. The weed bloom's
 splif is the first user ([[weed]]).
+
+## Item entities
+
+**Status (2026-12):** decided by Vulps, not built.
+
+- **One basic `ItemEntity` component** on everything that drops in the world: seeds, produce, the splif, scrolls and
+  the rest.
+- **It carries an id field**: the item's id in the database.
+- **A sell point accepts any `ItemEntity` the database marks sellable**, priced from the database. So seeds can be sold
+  back, and a new sellable item is a database row, not a world update. The sell value of a bought seed must stay
+  under its buy price, as [[crops#2a. `SellableEntity` — a trait, not an interface|crops → SellableEntity]] warns.
