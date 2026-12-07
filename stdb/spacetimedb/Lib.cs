@@ -27,34 +27,6 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
-    /// <summary>A crop's numbers and text. Its behaviour, models and the counts they are built around stay in the world.</summary>
-    [Table(Accessor = "Crop", Public = true)]
-    public partial struct Crop
-    {
-        [PrimaryKey]
-        public string SeedId;
-        public string DisplayName;
-        public string Tagline;
-        public string Description;
-        public long BuyPrice;
-        public long SellValue;
-        public double SpawnWeight;
-        public double GrowthDuration;
-        public double RipenDuration;
-        public double WitherDuration;
-        public double UpgradeBonus;
-        public double BuffMultiplier;
-        public bool IsPublic;
-        public Timestamp CreatedAt;
-        public Timestamp UpdatedAt;
-        [Default(false)]
-        public bool Singleton;
-        [Default(true)]
-        public bool Available;
-        [Default("")]
-        public string SentTo;
-    }
-
     /// <summary>A player, keyed by the one thing about them that never changes.</summary>
     [Table(Accessor = "Player")]
     public partial struct Player
@@ -456,7 +428,7 @@ public static partial class Module
         Player player = CallerOf(ctx);
         if (!ctx.Db.Keys.SomniumId.Filter(player.SomniumId).Any(row => row.Key == WAREHOUSE_KEY)) throw new Exception("no warehouse");
         if (!IsShelfSocket(player.Bays, socket)) throw new Exception("not a shelf");
-        if (string.IsNullOrWhiteSpace(itemId)) throw new Exception("no item");
+        if (!IsStorable(ctx, itemId)) throw new Exception("not storable");
         string key = ShelfKey(player.SomniumId, socket);
         if (ctx.Db.Warehouse.Key.Find(key) is not null) throw new Exception("box taken");
         ctx.Db.Warehouse.Insert(new Warehouse { Key = key, SomniumId = player.SomniumId, Socket = socket, ItemId = itemId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
@@ -619,10 +591,10 @@ public static partial class Module
 
     /// <summary>The caller harvested a crop: counted in their Almanac if they have collected it. Harvesting happens on the master, so the harvester's client says so.</summary>
     [Reducer]
-    public static void AlmanacHarvested(ReducerContext ctx, string seedId)
+    public static void AlmanacHarvested(ReducerContext ctx, string plantId)
     {
         Player player = CallerOf(ctx);
-        Almanac(ctx, player.SomniumId, seedId, entry => { entry.Harvested += 1; return entry; });
+        Almanac(ctx, player.SomniumId, plantId, entry => { entry.Harvested += 1; return entry; });
     }
 
     /// <summary>The caller's own Almanac, and nobody else's.</summary>
@@ -692,15 +664,16 @@ public static partial class Module
         string key = BuyPointKey(CallerInstance(ctx), buyPointId);
         if (ctx.Db.BuyPoint.Key.Find(key) is not { } buyPoint || buyPoint.SeedNetId != seedNetId || buyPoint.SeedId != seedId || buyPoint.Sold)
             throw new Exception("wrong seed");
-        Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
+        Buyable buyable = ctx.Db.Buyable.Id.Find(seedId) ?? throw new Exception($"'{seedId}' is not for sale");
         string instance = CallerInstance(ctx);
         long practice = ctx.Db.DevThatch.Key.Find(DevThatchKey(instance, player.SomniumId))?.Amount ?? 0;
-        if (player.Thatch + Math.Max(0, practice) < crop.BuyPrice) throw new Exception("cannot afford");
-        long real = SpendPractice(ctx, instance, player.SomniumId, crop.BuyPrice);
+        if (player.Thatch + Math.Max(0, practice) < buyable.Price) throw new Exception("cannot afford");
+        long real = SpendPractice(ctx, instance, player.SomniumId, buyable.Price);
         if (real > 0) Change(ctx, player, -real, "buy", seedId, room);
-        if (real < crop.BuyPrice) AddDevSeed(ctx, instance, seedNetId);   // bought with practice Thatch: a dev item
-        else if (ctx.Db.AlmanacEntry.Key.Find(AlmanacKey(player.SomniumId, seedId)) is null)
-            ctx.Db.AlmanacEntry.Insert(new AlmanacEntry { Key = AlmanacKey(player.SomniumId, seedId), SomniumId = player.SomniumId, SeedId = seedId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        string plantId = PlantOf(ctx, seedId)?.Id ?? "";
+        if (real < buyable.Price) AddDevItem(ctx, instance, seedNetId);   // bought with practice Thatch: a dev item
+        else if (plantId.Length > 0 && ctx.Db.AlmanacEntry.Key.Find(AlmanacKey(player.SomniumId, plantId)) is null)
+            ctx.Db.AlmanacEntry.Insert(new AlmanacEntry { Key = AlmanacKey(player.SomniumId, plantId), SomniumId = player.SomniumId, SeedId = plantId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
         buyPoint.Sold = !buyPoint.Pinned;
         buyPoint.SeedNetId = 0;
         buyPoint.UpdatedAt = ctx.Timestamp;
@@ -716,7 +689,7 @@ public static partial class Module
         EnsureInstance(ctx, instance);
         string key = BuyPointKey(instance, buyPointId);
         if (ctx.Db.BuyPoint.Key.Find(key) is not null) return;
-        bool pinned = pinnedSeedId.Length > 0 && ctx.Db.Crop.SeedId.Find(pinnedSeedId) is not null;
+        bool pinned = pinnedSeedId.Length > 0 && ctx.Db.Buyable.Id.Find(pinnedSeedId) is not null;
         double rare = Math.Max(1, rarity);
         ctx.Db.BuyPoint.Insert(new BuyPoint
         {
@@ -853,9 +826,9 @@ public static partial class Module
         if (!ctx.Db.PlotAccess.PlotKey.Filter(plotKey).Any(row => row.SomniumId == player.SomniumId)) throw new Exception("not your Plot");
         string key = SlotKey(plotKey, slotIndex);
         if (ctx.Db.PlantSlot.Key.Find(key) is not null) throw new Exception("slot taken");
-        Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
+        PlantRow crop = PlantOf(ctx, seedId) ?? throw new Exception($"'{seedId}' grows nothing");
         if (seedNetId == 0 || ctx.Db.PlantSlot.InstanceId.Filter(instance).Any(row => row.SeedNetId == seedNetId)) throw new Exception("already planted");
-        bool dev = IsDevSeed(ctx, instance, seedNetId);
+        bool dev = IsDevItem(ctx, instance, seedNetId);
         ctx.Db.PlantSlot.Insert(new PlantSlot
         {
             Key = key,
@@ -874,7 +847,7 @@ public static partial class Module
             UpdatedAt = ctx.Timestamp,
             Dev = dev,
         });
-        if (!dev) Almanac(ctx, player.SomniumId, seedId, entry => { entry.Planted += 1; return entry; });
+        if (!dev) Almanac(ctx, player.SomniumId, crop.Id, entry => { entry.Planted += 1; return entry; });
     }
 
     /// <summary>The Plot's owner frees a slot whose crop is done: withered away, harvested for the last time, or grown into something that takes no slot.</summary>
@@ -928,33 +901,6 @@ public static partial class Module
         return ctx.Db.BuyPoint.InstanceId.Filter(InstanceOf(login.Room)).ToList();
     }
 
-    /// <summary>
-    /// The caller is paid for a crop. The value comes from the world, which knows the Plot's upgrades and buffs; it must
-    /// lie between the crop's sell value and what the strongest buff and every upgrade together could make of it.
-    /// </summary>
-    [Reducer]
-    public static void Sell(ReducerContext ctx, string seedId, long value, string room)
-    {
-        Player player = CallerOf(ctx);
-        Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
-        long cap = SellCap(ctx, crop);
-        if (value < crop.SellValue || value > cap) throw new Exception($"value {value} outside {crop.SellValue}-{cap}");
-        Change(ctx, player, value, "sell", seedId, room);
-        Almanac(ctx, player.SomniumId, seedId, entry => { entry.Sold += 1; entry.BestSale = Math.Max(entry.BestSale, value); return entry; });
-    }
-
-    /// <summary>The most a crop can sell for: its sell value under every buff and every upgrade at once.</summary>
-    private static long SellCap(ReducerContext ctx, Crop crop)
-    {
-        double allBuffs = 1, allUpgrades = 0;
-        foreach (Crop other in ctx.Db.Crop.Iter())
-        {
-            allBuffs += Math.Max(0, other.BuffMultiplier - 1);   // buffs of different kinds add up (economy → Crop scale)
-            allUpgrades += other.UpgradeBonus;
-        }
-        return (long)Math.Ceiling(crop.SellValue * allBuffs * (1 + allUpgrades));
-    }
-
     /// <summary>Drops audit rows older than 30 days.</summary>
     [Reducer]
     public static void TrimThatchLog(ReducerContext ctx, ThatchLogTrim timer)
@@ -982,7 +928,7 @@ public static partial class Module
         return players;
     }
 
-    private static void Change(ReducerContext ctx, Player player, long amount, string reason, string seedId, string room)
+    private static void Change(ReducerContext ctx, Player player, long amount, string reason, string itemId, string room)
     {
         player.Thatch += amount;
         player.UpdatedAt = ctx.Timestamp;
@@ -993,7 +939,7 @@ public static partial class Module
             SomniumId = player.SomniumId,
             Amount = amount,
             Reason = reason,
-            SeedId = seedId,
+            SeedId = itemId,
             Room = room,
             BalanceAfter = player.Thatch,
             CreatedAt = ctx.Timestamp,
@@ -1068,9 +1014,9 @@ public static partial class Module
     {
         foreach (PlantSlot slot in slots)
         {
-            if (slot.Dev || ctx.Db.Crop.SeedId.Find(slot.SeedId) is not { } crop || crop.UpgradeBonus <= 0) continue;
+            if (slot.Dev || PlantOf(ctx, slot.SeedId) is not { } plant || plant.UpgradeBonus <= 0) continue;
             string owner = slot.PlanterSomniumId;
-            string itemId = "seed." + slot.SeedId;
+            string itemId = slot.SeedId;
             if (ctx.Db.Player.SomniumId.Find(owner) is not { } player
                 || !ctx.Db.Keys.SomniumId.Filter(owner).Any(row => row.Key == WAREHOUSE_KEY)
                 || FreeShelfSocket(ctx, player) is not uint socket)
@@ -1154,14 +1100,14 @@ public static partial class Module
         SaveUpgrades(ctx, ctx.Db.PlantSlot.InstanceId.Filter(instance).ToList());
         foreach (string key in ctx.Db.PlantSlot.InstanceId.Filter(instance).Select(slot => slot.Key).ToList()) ctx.Db.PlantSlot.Key.Delete(key);
         CloseDev(ctx, instance);
-        foreach (Crop crop in ctx.Db.Crop.Iter().Where(crop => crop.Singleton && crop.SentTo == instance).ToList())
+        foreach (SeedRow seed in ctx.Db.Seed.Iter().Where(seed => seed.Singleton && seed.SentTo == instance).ToList())
         {
-            Crop back = crop;
+            SeedRow back = seed;
             back.Available = true;
             back.SentTo = "";
             back.UpdatedAt = ctx.Timestamp;
-            ctx.Db.Crop.SeedId.Update(back);
-            Log.Info($"singleton {crop.SeedId} back from {instance}");
+            ctx.Db.Seed.Id.Update(back);
+            Log.Info($"singleton {seed.Id} back from {instance}");
         }
         if (ctx.Db.Instance.InstanceId.Find(instance) is not null)
         {
@@ -1175,12 +1121,12 @@ public static partial class Module
     {
         List<(string id, double weight)> pool = new List<(string, double)>();
         double total = 0;
-        foreach (Crop crop in ctx.Db.Crop.Iter())
+        foreach (Buyable buyable in ctx.Db.Buyable.Iter())
         {
-            if (crop.Singleton && !crop.Available) continue;
-            double weight = WeightOf(crop, rarity);
+            if (ctx.Db.Seed.Id.Find(buyable.Id) is { Singleton: true, Available: false }) continue;
+            double weight = WeightOf(buyable, rarity);
             if (weight <= 0) continue;
-            pool.Add((crop.SeedId, weight));
+            pool.Add((buyable.Id, weight));
             total += weight;
         }
         if (total <= 0) return "";
@@ -1191,23 +1137,23 @@ public static partial class Module
             pick -= weight;
             if (pick <= 0) { picked = id; break; }
         }
-        if (ctx.Db.Crop.SeedId.Find(picked) is { Singleton: true } singleton)
+        if (ctx.Db.Seed.Id.Find(picked) is { Singleton: true } singleton)
         {
             singleton.Available = false;
             singleton.SentTo = instance;
             singleton.UpdatedAt = ctx.Timestamp;
-            ctx.Db.Crop.SeedId.Update(singleton);
+            ctx.Db.Seed.Id.Update(singleton);
             Log.Info($"singleton {picked} sent to {instance}");
         }
         return picked;
     }
 
-    /// <summary>weight × rarity^(1 − weight) under 1, the weight itself at 1 or more, nothing for a crop that is not public.</summary>
-    private static double WeightOf(Crop crop, double rarity)
+    /// <summary>weight × rarity^(1 − weight) under 1, the weight itself at 1 or more, nothing for a seed that is not public.</summary>
+    private static double WeightOf(Buyable buyable, double rarity)
     {
-        if (!crop.IsPublic || crop.SpawnWeight <= 0) return 0;
-        if (crop.SpawnWeight >= 1) return crop.SpawnWeight;
-        return crop.SpawnWeight * Math.Pow(Math.Max(1, rarity), 1 - crop.SpawnWeight);
+        if (!buyable.IsPublic || buyable.SpawnWeight <= 0) return 0;
+        if (buyable.SpawnWeight >= 1) return buyable.SpawnWeight;
+        return buyable.SpawnWeight * Math.Pow(Math.Max(1, rarity), 1 - buyable.SpawnWeight);
     }
 
     /// <summary>The caller, if they are Vulps; refuses anyone else.</summary>

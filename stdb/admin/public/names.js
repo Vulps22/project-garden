@@ -12,7 +12,12 @@ const hex = id => String(id).toLowerCase().replace(/^0x/, '');
 export function learn(db) {
   players.clear(); crops.clear(); islands.clear(); identities.clear(); instances.clear();
   for (const p of db.player) players.set(p.somnium_id, p.name || 'Unnamed player');
-  for (const c of db.crop) crops.set(c.seed_id, c.display_name || c.seed_id);
+  for (const s of db.seed) {
+    crops.set(s.id, `${s.display_name || s.id} seed`);
+    crops.set(s.plant_id, s.display_name || s.plant_id);
+  }
+  for (const c of db.crop) crops.set(c.id, c.display_name || c.id);
+  for (const i of db.item) crops.set(i.id, i.display_name || i.id);
   for (const i of db.island) islands.set(String(i.island_id), i.name || `${i.category || 'Island'} #${i.island_id}`);
   for (const l of db.login) identities.set(hex(l.identity), l.somnium_id);
   for (const i of db.instance) instances.add(i.instance_id);
@@ -52,10 +57,7 @@ export function ref(kind, id) {
   switch (kind) {
     case 'player': return chip('player', key, players.get(key) ?? `Unknown ${key.slice(0, 8)}`, players.has(key), initial(players.get(key)));
     case 'crop': return chip('crop', key, crops.get(key) ?? key, crops.has(key), '✿');
-    case 'item': {
-      const seed = /^seed\.(.+)$/.exec(key);
-      return seed ? chip('crop', seed[1], `${crops.get(seed[1]) ?? seed[1]} seed`, crops.has(seed[1]), '✿') : esc(key);
-    }
+    case 'item': return chip('crop', key, crops.get(key) ?? key, crops.has(key), '✿');
     case 'island': return chip('island', key, islands.get(key) ?? `Island #${key}`, islands.has(key), '◆');
     case 'instance': return chip('instance', key, instanceLabel(key), instances.has(key), '⌂');
     case 'room': return ref('instance', instanceOf(key));

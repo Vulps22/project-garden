@@ -181,7 +181,7 @@ function player(id) {
       ${stat('Thatch', thatch(p.thatch))}
       ${stat('Earned · 30d', earned.toLocaleString(), `${history.filter(r => r.reason === 'sell').length} sales`)}
       ${stat('Spent · 30d', spent.toLocaleString(), `${history.filter(r => r.reason === 'buy').length} seeds`)}
-      ${stat('Almanac', almanac.length, `of ${db.crop.length} crops`)}
+      ${stat('Almanac', almanac.length, `of ${db.plant.length} plants`)}
       ${stat('Warehouse', `${shelves.length} items`, `${p.bays} bays`)}
     </div>
     <div class="profile">
@@ -275,7 +275,7 @@ function economy() {
     <div class="head"><h1>Thatch log</h1><span class="grow"></span>
       <select data-filter="logPlayer">${option('', 'All players', f.logPlayer ?? '')}${[...db.player].sort((a, b) => a.name.localeCompare(b.name)).map(p => option(p.somnium_id, p.name, f.logPlayer)).join('')}</select>
       <select data-filter="logReason">${option('', 'All reasons', f.logReason ?? '')}${reasons.map(r => option(r, r, f.logReason)).join('')}</select>
-      <select data-filter="logCrop">${option('', 'All crops', f.logCrop ?? '')}${db.crop.map(c => option(c.seed_id, c.display_name, f.logCrop)).join('')}</select>
+      <select data-filter="logCrop">${option('', 'All crops', f.logCrop ?? '')}${[...db.seed, ...db.crop, ...db.item].map(r => option(r.id, cropName(r.id), f.logCrop)).join('')}</select>
     </div>
     <div class="stats">${stat('Changes', rows.length)}${byReason.map(([reason, total]) => stat(reason, amount(total))).join('')}</div>
     ${table('economy', rows, logColumns)}`;
@@ -285,11 +285,19 @@ function crops() {
   const log = db.thatch_log;
   const bought = count(log.filter(r => r.reason === 'buy'), r => r.seed_id);
   const sold = count(log.filter(r => r.reason === 'sell'), r => r.seed_id);
+  const byId = rows => new Map(rows.map(r => [r.id, r]));
+  const buyable = byId(db.buyable), sellable = byId(db.sellable), plants = byId(db.plant);
+  const rows = db.seed.map(s => {
+    const cropId = plants.get(s.plant_id)?.crop_id ?? '';
+    const b = buyable.get(s.id);
+    return { seed_id: s.id, crop_id: cropId, display_name: s.display_name, buy_price: b?.price ?? 0, sell_value: sellable.get(cropId)?.price ?? 0,
+      spawn_weight: b?.spawn_weight ?? 0, is_public: b?.is_public ?? false, available: s.available, singleton: s.singleton, sent_to: s.sent_to };
+  });
   const input = (r, field, step = 1) => `<input type="number" class="small" step="${step}" min="0" data-crop="${esc(r.seed_id)}" data-field="${field}" value="${r[field]}">`;
   const check = (r, field) => `<input type="checkbox" data-crop="${esc(r.seed_id)}" data-field="${field}" ${r[field] ? 'checked' : ''}>`;
   return `
     <div class="head"><h1>Crops</h1><span class="grow"></span><span class="sub">Edit a row, then Save it. Making a singleton available brings it home from its room.</span></div>
-    ${table('crops', db.crop, [
+    ${table('crops', rows, [
       { key: 'seed_id', label: 'Crop', sort: r => r.display_name },
       { key: 'buy_price', label: 'Buy', num: true, render: r => input(r, 'buy_price') },
       { key: 'sell_value', label: 'Sell', num: true, render: r => input(r, 'sell_value') },
@@ -298,8 +306,8 @@ function crops() {
       { key: 'available', label: 'Available', render: r => `<span class="row">${check(r, 'available')}${r.singleton ? '<span class="pill warn">singleton</span>' : ''}</span>` },
       { key: 'sent_to', label: 'Sent to' },
       { key: 'bought', label: 'Bought 30d', num: true, sort: r => bought.get(r.seed_id) ?? 0, render: r => bought.get(r.seed_id) ?? 0 },
-      { key: 'sold', label: 'Sold 30d', num: true, sort: r => sold.get(r.seed_id) ?? 0, render: r => sold.get(r.seed_id) ?? 0 },
-      { key: 'save', label: '', render: r => `<button class="ghost tiny" data-act="crop" data-id="${esc(r.seed_id)}">Save</button>` },
+      { key: 'sold', label: 'Sold 30d', num: true, sort: r => sold.get(r.crop_id) ?? 0, render: r => sold.get(r.crop_id) ?? 0 },
+      { key: 'save', label: '', render: r => `<button class="ghost tiny" data-act="crop" data-id="${esc(r.seed_id)}" data-crop-id="${esc(r.crop_id)}">Save</button>` },
     ])}`;
 }
 
@@ -443,7 +451,9 @@ main.addEventListener('click', event => {
   }
   if (a === 'crop') {
     const field = f => main.querySelector(`[data-crop="${CSS.escape(id)}"][data-field="${f}"]`);
-    return act('AdminSetCrop', [id, Number(field('buy_price').value) | 0, Number(field('sell_value').value) | 0, Number(field('spawn_weight').value), field('is_public').checked, field('available').checked], `Saved ${cropName(id)}`);
+    const cropId = target.dataset.cropId;
+    if (cropId) await call('AdminSetSellable', [cropId, Number(field('sell_value').value) | 0]);
+    return act('AdminSetSeed', [id, Number(field('buy_price').value) | 0, Number(field('spawn_weight').value), field('is_public').checked, field('available').checked], `Saved ${cropName(id)}`);
   }
   if (a === 'report') return act('AdminSetReported', [Number(id), target.dataset.on === '1'], target.dataset.on === '1' ? 'Island hidden' : 'Report cleared');
   if (a === 'deleteIsland' && confirm('Delete this island? It is purged 48 hours from now.')) return act('AdminDeleteIsland', [Number(id)], 'Island deleted');

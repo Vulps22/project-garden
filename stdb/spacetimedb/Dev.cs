@@ -20,65 +20,60 @@ public static partial class Module
         public Timestamp UpdatedAt;
     }
 
-    /// <summary>A seed in one instance that is a dev item: from the Developer Market, or bought with practice Thatch.</summary>
-    [Table(Accessor = "DevSeed")]
-    public partial struct DevSeed
+    /// <summary>An item in one instance that is a dev item: from the Developer Market, bought with practice Thatch, or grown from either.</summary>
+    [Table(Accessor = "DevItem")]
+    public partial struct DevItem
     {
         [PrimaryKey]
         public string Key;
         [SpacetimeDB.Index.BTree]
         public string InstanceId;
-        public uint SeedNetId;
+        public uint NetId;
         public Timestamp CreatedAt;
         public Timestamp UpdatedAt;
     }
 
-    /// <summary>The master spawned a seed from the Developer Market: it is a dev item for as long as it lives.</summary>
+    /// <summary>The master made a dev item (the Developer Market, dev produce, the grow wand): it is one for as long as it lives.</summary>
     [Reducer]
-    public static void MarkDevSeed(ReducerContext ctx, uint seedNetId)
+    public static void MarkDevItem(ReducerContext ctx, uint netId)
     {
         CallerOf(ctx);
-        AddDevSeed(ctx, CallerInstance(ctx), seedNetId);
+        AddDevItem(ctx, CallerInstance(ctx), netId);
     }
 
-    /// <summary>The caller sold a dev item: paid in practice Thatch, checked as a real sale is.</summary>
-    [Reducer]
-    public static void SellDev(ReducerContext ctx, string seedId, long value)
+    /// <summary>Every dev item in the caller's instance, so each client knows which items pay practice Thatch.</summary>
+    [View(Accessor = "MyDevItems", Public = true)]
+    public static List<DevItem> MyDevItems(ViewContext ctx)
     {
-        Player player = CallerOf(ctx);
-        string instance = CallerInstance(ctx);
-        Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
-        if (value < 0 || value > SellCap(ctx, crop)) throw new Exception($"value {value} outside 0-{SellCap(ctx, crop)}");
-        string key = DevThatchKey(instance, player.SomniumId);
-        if (ctx.Db.DevThatch.Key.Find(key) is { } row)
-        {
-            row.Amount += value;
-            row.UpdatedAt = ctx.Timestamp;
-            ctx.Db.DevThatch.Key.Update(row);
-        }
-        else ctx.Db.DevThatch.Insert(new DevThatch { Key = key, InstanceId = instance, SomniumId = player.SomniumId, Amount = value, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
-    }
-
-    /// <summary>Every dev seed in the caller's instance, so each client knows which seeds pay practice Thatch.</summary>
-    [View(Accessor = "MyDevSeeds", Public = true)]
-    public static List<DevSeed> MyDevSeeds(ViewContext ctx)
-    {
-        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<DevSeed>();
-        return ctx.Db.DevSeed.InstanceId.Filter(InstanceOf(login.Room)).ToList();
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<DevItem>();
+        return ctx.Db.DevItem.InstanceId.Filter(InstanceOf(login.Room)).ToList();
     }
 
     private static string DevThatchKey(string instance, string somniumId) => instance + "|" + somniumId;
 
-    private static string DevSeedKey(string instance, uint seedNetId) => instance + "|" + seedNetId;
+    private static string DevItemKey(string instance, uint netId) => instance + "|" + netId;
 
-    private static void AddDevSeed(ReducerContext ctx, string instance, uint seedNetId)
+    private static void AddDevItem(ReducerContext ctx, string instance, uint netId)
     {
-        if (seedNetId == 0 || ctx.Db.DevSeed.Key.Find(DevSeedKey(instance, seedNetId)) is not null) return;
-        ctx.Db.DevSeed.Insert(new DevSeed { Key = DevSeedKey(instance, seedNetId), InstanceId = instance, SeedNetId = seedNetId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        if (netId == 0 || ctx.Db.DevItem.Key.Find(DevItemKey(instance, netId)) is not null) return;
+        ctx.Db.DevItem.Insert(new DevItem { Key = DevItemKey(instance, netId), InstanceId = instance, NetId = netId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
     }
 
-    private static bool IsDevSeed(ReducerContext ctx, string instance, uint seedNetId) =>
-        ctx.Db.DevSeed.Key.Find(DevSeedKey(instance, seedNetId)) is not null;
+    private static bool IsDevItem(ReducerContext ctx, string instance, uint netId) =>
+        netId != 0 && ctx.Db.DevItem.Key.Find(DevItemKey(instance, netId)) is not null;
+
+    /// <summary>Pays a player practice Thatch in the instance.</summary>
+    private static void AddPractice(ReducerContext ctx, string instance, string somniumId, long amount)
+    {
+        string key = DevThatchKey(instance, somniumId);
+        if (ctx.Db.DevThatch.Key.Find(key) is { } row)
+        {
+            row.Amount += amount;
+            row.UpdatedAt = ctx.Timestamp;
+            ctx.Db.DevThatch.Key.Update(row);
+        }
+        else ctx.Db.DevThatch.Insert(new DevThatch { Key = key, InstanceId = instance, SomniumId = somniumId, Amount = amount, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+    }
 
     /// <summary>Spends up to the price from the player's practice Thatch in the instance; returns what is left to pay for real.</summary>
     private static long SpendPractice(ReducerContext ctx, string instance, string somniumId, long price)
@@ -94,6 +89,6 @@ public static partial class Module
     private static void CloseDev(ReducerContext ctx, string instance)
     {
         foreach (string key in ctx.Db.DevThatch.InstanceId.Filter(instance).Select(row => row.Key).ToList()) ctx.Db.DevThatch.Key.Delete(key);
-        foreach (string key in ctx.Db.DevSeed.InstanceId.Filter(instance).Select(row => row.Key).ToList()) ctx.Db.DevSeed.Key.Delete(key);
+        foreach (string key in ctx.Db.DevItem.InstanceId.Filter(instance).Select(row => row.Key).ToList()) ctx.Db.DevItem.Key.Delete(key);
     }
 }

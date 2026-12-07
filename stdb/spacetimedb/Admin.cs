@@ -81,22 +81,46 @@ public static partial class Module
         if (ctx.Db.Config.Key.Delete(key)) Log.Info($"{admin}: config {key} removed");
     }
 
-    /// <summary>A crop's prices, spawn weight and visibility; a singleton made available again comes home from the instance it was sent to.</summary>
+    /// <summary>A seed's price, spawn weight and visibility; a singleton made available again comes home from the instance it was sent to.</summary>
     [Reducer]
-    public static void AdminSetCrop(ReducerContext ctx, string seedId, long buyPrice, long sellValue, double spawnWeight, bool isPublic, bool available)
+    public static void AdminSetSeed(ReducerContext ctx, string seedId, long buyPrice, double spawnWeight, bool isPublic, bool available)
     {
         string admin = Admin(ctx);
-        Crop crop = ctx.Db.Crop.SeedId.Find(seedId) ?? throw new Exception($"no crop '{seedId}'");
-        if (buyPrice < 0 || sellValue < 0 || spawnWeight < 0) throw new Exception("negative value");
-        crop.BuyPrice = buyPrice;
-        crop.SellValue = sellValue;
-        crop.SpawnWeight = spawnWeight;
-        crop.IsPublic = isPublic;
-        if (available && !crop.Available) crop.SentTo = "";
-        crop.Available = available;
-        crop.UpdatedAt = ctx.Timestamp;
-        ctx.Db.Crop.SeedId.Update(crop);
-        Log.Info($"{admin}: crop {seedId} buy {buyPrice}, sell {sellValue}, weight {spawnWeight}, {(isPublic ? "public" : "hidden")}, {(available ? "available" : "out")}");
+        SeedRow seed = ctx.Db.Seed.Id.Find(seedId) ?? throw new Exception($"no seed '{seedId}'");
+        Buyable buyable = ctx.Db.Buyable.Id.Find(seedId) ?? throw new Exception($"'{seedId}' is not buyable");
+        if (buyPrice < 0 || spawnWeight < 0) throw new Exception("negative value");
+        buyable.Price = buyPrice;
+        buyable.SpawnWeight = spawnWeight;
+        buyable.IsPublic = isPublic;
+        buyable.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Buyable.Id.Update(buyable);
+        if (available && !seed.Available) seed.SentTo = "";
+        seed.Available = available;
+        seed.UpdatedAt = ctx.Timestamp;
+        ctx.Db.Seed.Id.Update(seed);
+        Log.Info($"{admin}: seed {seedId} buy {buyPrice}, weight {spawnWeight}, {(isPublic ? "public" : "hidden")}, {(available ? "available" : "out")}");
+    }
+
+    /// <summary>What a sell point pays for an item; 0 makes it unsellable.</summary>
+    [Reducer]
+    public static void AdminSetSellable(ReducerContext ctx, string itemId, long price)
+    {
+        string admin = Admin(ctx);
+        if (price < 0) throw new Exception("negative value");
+        if (price == 0)
+        {
+            ctx.Db.Sellable.Id.Delete(itemId);
+            Log.Info($"{admin}: {itemId} no longer sellable");
+            return;
+        }
+        if (ctx.Db.Sellable.Id.Find(itemId) is { } sale)
+        {
+            sale.Price = price;
+            sale.UpdatedAt = ctx.Timestamp;
+            ctx.Db.Sellable.Id.Update(sale);
+        }
+        else ctx.Db.Sellable.Insert(new Sellable { Id = itemId, Price = price, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
+        Log.Info($"{admin}: {itemId} sells for {price}");
     }
 
     [Reducer]
