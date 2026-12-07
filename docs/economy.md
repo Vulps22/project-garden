@@ -93,10 +93,13 @@ splif is the first user ([[weed]]).
 
 ## Item entities
 
-**Status (2026-12):** decided by Vulps, not built.
+**Status (2026-12-07):** built, untested in-world, not published ([[items#The tables|items → The tables]]).
 
 - **One basic `ItemEntity` component** on everything that drops in the world: seeds, produce, the splif, scrolls and
-  the rest.
+  the rest. Scrolls and the SPS receiver are items that are neither sellable nor storable.
+- **The sell point offers any `ItemEntity`** and only the `sell_item` reducer decides: it refuses an id with no
+  `sellable` row, pays a crop the world's value within its bounds and anything else its price, and pays a dev item
+  practice Thatch.
 - **It carries an id field**: the item's id in the database.
 - **A sell point accepts any `ItemEntity` the database marks sellable**, priced from the database. So seeds can be sold
   back, and a new sellable item is a database row, not a world update. The sell value of a bought seed must stay

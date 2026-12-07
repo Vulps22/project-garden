@@ -53,7 +53,7 @@ A small warehouse worn on the back, for one session.
 
 ## The tables
 
-**Status (2026-11-30):** refined with Vulps, not built.
+**Status (2026-12-07):** built, not published; rehearsed on a throwaway database.
 
 - **Every `ItemEntity` id has a row**, in the table its scope names: the id is `<table>.<name>` (`seed.beetroot`,
   `crop.beetroot`, `item.backpack`). A reducer refuses an id with no row, so the warehouse can hold more than seeds
@@ -74,9 +74,14 @@ A small warehouse worn on the back, for one session.
 - **Everything the dev market spawns carries the dev flag,** on its `ItemEntity`, and keeps it through everything it
   becomes (a dev seed's plant and crops, as `Produce.InheritDev` does today). Dev things are never stored and never
   counted in the Almanac.
-- **Rows are added** by a one-use reducer or by hand, never by `Init`. Today's `Crop` keeps its name with a new
-  shape, so it moves by the migration recipe ([[persistence#SpacetimeDB|persistence]]: its rows into `Seed`, `Plant`,
-  `Buyable` and `Sellable`, `AlmanacEntry` re-keyed), never by `--delete-data`.
+- **Rows are added** by a one-use reducer or by hand, never by `Init`: `catalog_seed` and `catalog_item`, called by
+  `stdb/catalog.mjs` from `stdb/catalog.json`.
+- **The cutover is a reset** (Vulps, 2026-12-07): everything but islands, logins, config and the players themselves is
+  emptied, and every player starts again at `starting_balance` with no bays. Three publishes, never `--delete-data`:
+  P1 adds `reset_for_items`, run once with nobody in-world; P2 drops the emptied `crop` and `dev_seed` and adds the
+  item tables and their reducers; P3 adds `crop` back as the table of produce, then `catalog.mjs load`. The crop
+  table is exported to `catalog.json` just before, `spotlight_tulip` renamed `tulip`. `almanac_entry.seed_id` now holds
+  the plant id, `buy_point.seed_id` and `plant_slot.seed_id` the seed id, `thatch_log.seed_id` the item id.
 - **A stored crop keeps its scale.** Warehouse and backpack rows carry a `scale` column (appended, `[Default(1)]`), so a
   buffed crop comes back as big, and worth as much, as it went in; the `sell` reducer still bounds what it fetches.
 
