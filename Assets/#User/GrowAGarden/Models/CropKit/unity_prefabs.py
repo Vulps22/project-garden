@@ -285,6 +285,9 @@ def strip_to_root(path, name):
     return head, keep, root_go, root_t, layer
 
 
+ITEM_ENTITY_GUID = "2a288d0ff3b5a0e91b027ef737aa7e7a"
+
+
 def component(docs, contains):
     return next(d for d in docs if d.type == 114 and contains in d.body)
 
@@ -348,7 +351,7 @@ def build_produce(crop, materials, pictures):
     scale = PRODUCE_SCALE.get(name, 1)
     produce.set("_maxScale", "%g" % scale)
     produce.set("seedDefinition", ref(definition))
-    component(docs, "ItemIdentity").set("_id", f"crop.{seed_id}")
+    component(docs, ITEM_ENTITY_GUID).set("_id", f"crop.{seed_id}")
     trigger = next(d for d in docs if d.type == 65 and "m_IsTrigger: 1" in d.body)
     trigger.set("m_Center", vec([c * scale for c in mesh["centre"]]))
     trigger.set("m_Size", vec([max(0.06, e * 2.4 * scale) for e in mesh["extent"]]))
@@ -490,7 +493,7 @@ def build_seed(crop, materials, pictures, plant):
     seed = component(docs, "GrowAGarden.Seed\n")
     seed.set("seedDefinition", ref(definition))
     seed.set("_plantPrefab", ref(plant[1], plant[0], 3))
-    component(docs, "ItemIdentity").set("_id", f"seed.{seed_id}")
+    component(docs, ITEM_ENTITY_GUID).set("_id", f"seed.{seed_id}")
     return save_prefab(path, template, head, docs), net
 
 

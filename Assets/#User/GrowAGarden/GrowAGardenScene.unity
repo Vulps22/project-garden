@@ -25141,7 +25141,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e6f737810527ca829e906898bd65095, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.TulipSeed
-  seedId: spotlight_tulip
+  seedId: tulip
   displayName: Tulip
   tagline: a stage light for the Garden
   description: A stage light on a stem. It rises over the Garden and sweeps it in

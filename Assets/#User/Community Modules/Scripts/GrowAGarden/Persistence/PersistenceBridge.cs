@@ -32,7 +32,7 @@ namespace Vulps.GrowAGarden.Persistence
         public static bool HasKey(string key) => Rows(MY_KEYS).Any(row => (string)row[1] == key);
 
         /// <summary>Whether a seed in this room is a dev item (Developer Market, or bought with practice Thatch): what grows from it pays practice Thatch.</summary>
-        public static bool IsDevSeed(uint seedNetId) => seedNetId != 0 && Rows(MY_DEV_SEEDS).Any(row => (uint)(long)row[2] == seedNetId);
+        public static bool IsDevItem(uint netId) => netId != 0 && Rows(MY_DEV_SEEDS).Any(row => (uint)(long)row[2] == netId);
 
         /// <summary>This player was given a key or lost one.</summary>
         public static event Action KeysChanged;

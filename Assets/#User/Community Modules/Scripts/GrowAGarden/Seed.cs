@@ -54,10 +54,10 @@ namespace Vulps.GrowAGarden
         public uint NetworkId => networkBridge?.Object == null ? _spawnedId : networkBridge.Object.Id.Raw;
 
         /// <summary>From the Developer Market or bought with practice Thatch, as the database's dev seed rows say.</summary>
-        public bool IsDev => Persistence.PersistenceBridge.IsDevSeed(NetworkId);
+        public bool IsDev => Persistence.PersistenceBridge.IsDevItem(NetworkId);
 
-        /// <summary>What kind of seed this is ("seed.tomato"), from its prefab's ItemIdentity; empty if it has none.</summary>
-        public string ItemId => _itemId ??= ItemIdentity.Of(this);
+        /// <summary>What kind of seed this is ("seed.tomato"), from its prefab's ItemEntity; empty if it has none.</summary>
+        public string ItemId => _itemId ??= ItemEntity.Of(this);
         private string _itemId;
 
         /// <summary>

@@ -37,7 +37,7 @@ namespace Vulps.GrowAGarden.Warehouse
             SceneNetworking net = SceneNetworking.Instance;
             if (string.IsNullOrEmpty(itemId) || net == null) return null;
             foreach (NetworkObject prefab in net.NetworkPrefabs.Keys)
-                if (prefab != null && ItemIdentity.Of(prefab) == itemId) return prefab;
+                if (prefab != null && ItemEntity.Of(prefab) == itemId) return prefab;
             return null;
         }
 

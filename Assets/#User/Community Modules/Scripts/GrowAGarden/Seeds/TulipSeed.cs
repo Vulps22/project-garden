@@ -8,7 +8,7 @@ namespace Vulps.GrowAGarden.Seeds
     {
         protected override void Init()
         {
-            seedId = "spotlight_tulip";
+            seedId = "tulip";
         }
     }
 }
