@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.Warehouse
@@ -31,7 +30,9 @@ namespace Vulps.GrowAGarden.Warehouse
 
         public void Receive(GameObject item)
         {
-            if (item != null && item.TryGetComponent(out Seed seed)) Store(seed);
+            if (item == null || !item.TryGetComponent(out Seed seed)) return;
+            if (seed.IsDev) { vNotifier.Push("Dev items can't be stored"); return; }
+            Store(seed);
         }
 
         public Vector3 ReceivePoint => transform.position;
@@ -58,7 +59,7 @@ namespace Vulps.GrowAGarden.Warehouse
                     _storing.Remove(id);
                     if (this != null) Filled = false;
                     Logger.Warn($"Store() 'ShelfBox' — '{itemId}' not stored in box {socket}: {why}");
-                    Notifier.Push(why == "box taken" ? "That box is taken" : "Couldn't store that. Try again");
+                    vNotifier.Push(why == "box taken" ? "That box is taken" : "Couldn't store that. Try again");
                     return;
                 }
                 if (seed != null) seed.StartCoroutine(Remove(seed, id));

@@ -529,7 +529,7 @@ namespace Vulps.GrowAGarden.Crops
             if (!MayBeHarvestedBy(PlayerManager.LocalPlayerId))
             {
                 // Not theirs to take: the hand lets go, and the produce stays where it grew.
-                Notifications.Notifier.Push("That's not your Plot");
+                vNotifier.Push("That's not your Plot");
                 StartCoroutine(LetGoNextFrame(args.interactorObject));
                 return;
             }

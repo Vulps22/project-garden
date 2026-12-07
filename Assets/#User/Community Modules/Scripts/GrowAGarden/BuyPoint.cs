@@ -166,7 +166,7 @@ namespace Vulps.GrowAGarden
             if (leaving == null || !leaving.TryGetComponent(out Seed seed)) return;
             // By buy point, not by _currentSeed: a peer's buy point can lag a restock, and a seed it has not adopted yet must still sell.
             if (!seed.HasBuyPoint || !_hasId || !seed.BuyPointId.Equals(_id) || seed.IsBought || !seed.InShop) return;
-            if (seed.IsHeld) TrySale(seed, (bought, why) => { if (!bought) Notifications.Notifier.Push(why); });
+            if (seed.IsHeld) TrySale(seed, (bought, why) => { if (!bought) vNotifier.Push(why); });
         }
 
         /// <summary>

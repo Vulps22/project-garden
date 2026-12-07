@@ -71,7 +71,7 @@ namespace Vulps.GrowAGarden.EditorTools
             var helpers = new GameObject("Helpers");
             helpers.transform.SetParent(root.transform, false);
             InstructionPanel panel = helpers.AddComponent<InstructionPanel>();
-            var notifier = Object.FindFirstObjectByType<Notifications.Notifier>();
+            var notifier = Object.FindFirstObjectByType<vNotifier>();
             if (notifier != null) Set(panel, "_font", new SerializedObject(notifier).FindProperty("_font").objectReferenceValue);
             TutorialGlow glow = helpers.AddComponent<TutorialGlow>();
             AudioSource voice = helpers.AddComponent<AudioSource>();
@@ -372,7 +372,7 @@ namespace Vulps.GrowAGarden.EditorTools
             label.alignment = TextAlignmentOptions.Center;
             label.textWrappingMode = TextWrappingModes.NoWrap;
             ((RectTransform)go.transform).sizeDelta = new Vector2(3f, 1f);
-            var notifier = Object.FindFirstObjectByType<Notifications.Notifier>();
+            var notifier = Object.FindFirstObjectByType<vNotifier>();
             if (notifier != null && new SerializedObject(notifier).FindProperty("_font").objectReferenceValue is TMP_FontAsset font) label.font = font;
             return label;
         }

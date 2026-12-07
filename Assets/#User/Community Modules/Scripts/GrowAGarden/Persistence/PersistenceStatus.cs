@@ -1,5 +1,4 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Notifications;
 
 namespace Vulps.GrowAGarden.Persistence
 {
@@ -44,7 +43,7 @@ namespace Vulps.GrowAGarden.Persistence
             _nextNotice = Time.unscaledTime + _repeatSeconds;
             _warned = true;
             Logger.Warn($"Update() '{gameObject.name}' — database unreachable; telling the player");
-            Notifier.Push(UNREACHABLE, _noticeSeconds);
+            vNotifier.Push(UNREACHABLE, _noticeSeconds);
         }
 
         private void OnPersistenceLost() => _nextNotice = Time.unscaledTime;
@@ -53,8 +52,8 @@ namespace Vulps.GrowAGarden.Persistence
         {
             if (!_warned) return;
             _warned = false;
-            Notifier.Withdraw(UNREACHABLE);
-            Notifier.Push(CONNECTED);
+            vNotifier.Withdraw(UNREACHABLE);
+            vNotifier.Push(CONNECTED);
         }
     }
 }

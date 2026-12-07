@@ -204,7 +204,7 @@ namespace Vulps.GrowAGarden.Islands
                 if (Reported(row) && (long)row[4] == 0)
                 {
                     _toldVulps = true;
-                    Notifications.Notifier.Push("There are reported islands in need of your review");
+                    vNotifier.Push("There are reported islands in need of your review");
                     return;
                 }
         }

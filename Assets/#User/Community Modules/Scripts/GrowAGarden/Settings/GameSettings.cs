@@ -46,7 +46,7 @@ namespace Vulps.GrowAGarden.Settings
         /// <summary>Whether eating or smoking weed may get this player stoned. On unless they turn it off (World Settings).</summary>
         public bool AllowStonedEffects { get; private set; } = true;
 
-        /// <summary>Whether the Notifier shows toasts to this player. On unless they turn it off (World Settings).</summary>
+        /// <summary>Whether vNotifier shows toasts to this player. On unless they turn it off (World Settings).</summary>
         public bool ShowNotifications { get; private set; } = true;
 
         /// <summary>How far this player sees Gardens and islands, in metres (World Settings). See docs/detail.md.</summary>

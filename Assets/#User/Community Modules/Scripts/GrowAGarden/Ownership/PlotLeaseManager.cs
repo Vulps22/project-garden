@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using Vulps.GrowAGarden.Interaction;
 using Vulps.GrowAGarden.Islands;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.Ownership
@@ -149,7 +148,7 @@ namespace Vulps.GrowAGarden.Ownership
             {
                 if (claimed) return;
                 Logger.Warn($"OnDeedTakeRequested() '{gameObject.name}' — {PlotId} not claimed: {why}");
-                Notifier.Push(why == "already claimed" ? "Someone has already claimed this Plot" : "Couldn't claim this Plot. Try again");
+                vNotifier.Push(why == "already claimed" ? "Someone has already claimed this Plot" : "Couldn't claim this Plot. Try again");
             }, PlotId);
         }
 
@@ -170,7 +169,7 @@ namespace Vulps.GrowAGarden.Ownership
             {
                 if (added) return;
                 Logger.Warn($"AddTeammate() '{gameObject.name}' — '{playerId}' not added to {PlotId}: {why}");
-                if (why == "already four teammates") Notifier.Push("This Plot already has four teammates");
+                if (why == "already four teammates") vNotifier.Push("This Plot already has four teammates");
             }, PlotId, playerId);
         }
 

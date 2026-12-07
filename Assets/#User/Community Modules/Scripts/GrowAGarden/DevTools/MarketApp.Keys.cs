@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.DevTools
@@ -149,7 +148,7 @@ namespace Vulps.GrowAGarden.DevTools
             {
                 if (done) return;
                 Logger.Warn($"Ask() 'MarketApp' — {reducer} refused: {why}");
-                Notifier.Push($"Couldn't change that: {why}");
+                vNotifier.Push($"Couldn't change that: {why}");
             }, args);
         }
     }

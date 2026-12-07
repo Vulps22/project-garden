@@ -8,7 +8,7 @@ namespace Vulps.GrowAGarden.Tutorial
     /// <summary>The tutorial's text, fixed below the middle of the player's view until the step changes: what this is, what to do, and a passing aside.</summary>
     public class InstructionPanel : MonoBehaviour
     {
-        [Tooltip("The panel's font (the Notifier's).")]
+        [Tooltip("The panel's font (vNotifier's).")]
         [SerializeField] private TMP_FontAsset _font;
         [Tooltip("How far in front of the eyes the panel sits, in metres.")]
         [SerializeField] private float _distance = 0.7f;

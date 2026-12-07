@@ -4,7 +4,6 @@ using TMPro;
 using UnityEngine;
 using Vulps.GrowAGarden.Flight;
 using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Ownership;
 
 namespace Vulps.GrowAGarden.Tutorial
@@ -415,7 +414,7 @@ namespace Vulps.GrowAGarden.Tutorial
 
                 case Step.Harvest:
                     _produce.SetGrabbable(true);
-                    Notifier.Push("Something is ready to harvest");
+                    vNotifier.Push("Something is ready to harvest");
                     if (Flat) Say(string.Empty, "Look at the carrot and press F to harvest it.", 10);
                     else Say(string.Empty, "Grab the carrot out of the ground.", 10);
                     Glow(_produce.gameObject);

@@ -46,7 +46,7 @@ as a [[notifier]] toast, the sender included; a player with Show Notifications o
 
 - **`DevTools/DeveloperBroadcast`** (on SceneManager, message ids 12–13 on its messenger): the sender asks with their
   id and the text (12, to all); the master checks `Developer.Has(sender)` and sends the text to all (13), and every
-  client, the sender's included, shows it with `Notifier.Push`.
+  client, the sender's included, shows it with `vNotifier.Push`.
 ## Native flight
 
 A developer switch in World Settings that gives Somnium's own fly mode back: [[world-settings#The switches|world-settings → The switches]].

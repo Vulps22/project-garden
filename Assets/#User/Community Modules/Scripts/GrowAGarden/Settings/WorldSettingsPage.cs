@@ -389,7 +389,7 @@ namespace Vulps.GrowAGarden.Settings
             {
                 _reportArmed = true;
                 if (_reportButton != null) _reportButton.text = "Continue";
-                Notifications.Notifier.Push("Stand on the island you want to report and press Continue");
+                vNotifier.Push("Stand on the island you want to report and press Continue");
                 return;
             }
             _reportArmed = false;
@@ -398,10 +398,10 @@ namespace Vulps.GrowAGarden.Settings
             Transform head = PlayerManager.LocalPlayerHead;
             Vector3 feet = PlayerManager.TryGetLocalBody(out Vector3 centre, out _, out float height) ? centre - Vector3.up * (height * 0.5f) : head != null ? head.position : Vector3.zero;
             Islands.SpawnableIsland island = Islands.IslandField.IslandUnder(feet);
-            if (island == null || island.IslandId == 0) { Notifications.Notifier.Push("You're not standing on an island"); return; }
+            if (island == null || island.IslandId == 0) { vNotifier.Push("You're not standing on an island"); return; }
             Logger.Info($"ReportIsland() '{gameObject.name}' — reporting island {island.IslandId} '{island.name}'");
             Persistence.PersistenceBridge.Call("report_island", (reported, why) =>
-                Notifications.Notifier.Push(reported ? "Island reported. Thank you" : "Couldn't report that island. Try again"), island.IslandId);
+                vNotifier.Push(reported ? "Island reported. Thank you" : "Couldn't report that island. Try again"), island.IslandId);
         }
 
         private void ShowTutorialButton()

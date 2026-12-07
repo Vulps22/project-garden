@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.Ownership
@@ -155,12 +154,12 @@ namespace Vulps.GrowAGarden.Ownership
             if (_asking.Contains(seedNetId)) return;
             if (!PersistenceBridge.IsConnected || !PersistenceBridge.InRoom)
             {
-                Notifier.Push("Waiting for the database. Try again in a moment");
+                vNotifier.Push("Waiting for the database. Try again in a moment");
                 return;
             }
             if (!CanBeUsedBy(PlayerManager.LocalPlayerId))
             {
-                Notifier.Push("That's not your Plot");
+                vNotifier.Push("That's not your Plot");
                 return;
             }
 
@@ -172,7 +171,7 @@ namespace Vulps.GrowAGarden.Ownership
                 if (planted) return;
                 Logger.Warn($"RequestPlant() '{gameObject.name}' — seed {seedNetId} not planted in {plotId} slot {slotIndex}: {why}");
                 if (why == "slot taken" || why == "already planted") return;
-                Notifier.Push(why == "not your Plot" || why == "not claimed" ? "That's not your Plot" : "Couldn't plant that. Try again");
+                vNotifier.Push(why == "not your Plot" || why == "not claimed" ? "That's not your Plot" : "Couldn't plant that. Try again");
             }, plotId, (uint)slotIndex, plantable.CropId ?? string.Empty, seedNetId);
         }
 

@@ -1,5 +1,4 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Ownership;
 
 namespace Vulps.GrowAGarden.DevTools
@@ -7,7 +6,7 @@ namespace Vulps.GrowAGarden.DevTools
     /// <summary>
     /// A notification to everyone in the world, the sender included, from anyone with developer access (World Settings →
     /// Developer → Notify Everyone). The sender asks; the master checks their access and sends the text to all, and each client
-    /// shows it through the <see cref="Notifier"/>. See docs/dev-tools.md.
+    /// shows it through the <see cref="vNotifier"/>. See docs/dev-tools.md.
     /// </summary>
     public class DeveloperBroadcast : MonoBehaviour
     {
@@ -56,7 +55,7 @@ namespace Vulps.GrowAGarden.DevTools
         private void OnMessageToAll(byte id, byte[] data)
         {
             if (id == ASK_ID) OnAsked(data);
-            else if (id == SHOW_ID) Notifier.Push(new BytesReader(data).NextAutoString());
+            else if (id == SHOW_ID) vNotifier.Push(new BytesReader(data).NextAutoString());
         }
 
         /// <summary>Master only: an ask from someone without developer access is refused.</summary>

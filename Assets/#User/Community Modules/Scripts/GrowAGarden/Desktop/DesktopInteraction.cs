@@ -7,7 +7,6 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using Vulps.GrowAGarden.Crops;
 using Vulps.GrowAGarden.Interaction;
 using Vulps.GrowAGarden.Modules;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Ownership;
 using Vulps.GrowAGarden.Settings;
 using Vulps.GrowAGarden.Tutorial;
@@ -267,11 +266,11 @@ namespace Vulps.GrowAGarden.Desktop
         /// <summary>Buys a buy point's seed first, and takes it into a hand only once it is ours.</summary>
         private void Buy(Seed seed, XRGrabInteractable grab, Transform head)
         {
-            if (HeldIn(0) != null && HeldIn(1) != null) { Notifier.Push("Your hands are full"); return; }
+            if (HeldIn(0) != null && HeldIn(1) != null) { vNotifier.Push("Your hands are full"); return; }
             Logger.Info($"Buy() '{gameObject.name}' — buying '{grab.name}'");
             BuyPoint.TrySale(seed, (bought, why) =>
             {
-                if (!bought) { Notifier.Push(why); return; }
+                if (!bought) { vNotifier.Push(why); return; }
                 if (grab != null && head != null) Take(grab, head);
             });
         }
@@ -280,7 +279,7 @@ namespace Vulps.GrowAGarden.Desktop
         private void Take(XRGrabInteractable grab, Transform head)
         {
             int hand = HeldIn(_selected) == null ? _selected : HeldIn(1 - _selected) == null ? 1 - _selected : -1;
-            if (hand < 0) { Notifier.Push("Your hands are full"); return; }
+            if (hand < 0) { vNotifier.Push("Your hands are full"); return; }
 
             XRInteractionManager manager = grab.interactionManager;
             HandSocket socket = _hands[hand];

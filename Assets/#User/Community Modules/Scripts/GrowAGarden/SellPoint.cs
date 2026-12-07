@@ -122,7 +122,7 @@ namespace Vulps.GrowAGarden
             if (!sellable.IsHeld) return;
             if (!Persistence.CropCatalog.IsLoaded)
             {
-                Notifications.Notifier.Push("Crops are still loading. Try again in a moment");
+                vNotifier.Push("Crops are still loading. Try again in a moment");
                 return;
             }
 

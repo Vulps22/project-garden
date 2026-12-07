@@ -3,7 +3,6 @@ using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Notifications;
 using Vulps.GrowAGarden.Ownership;
 using Vulps.GrowAGarden.Persistence;
 
@@ -74,7 +73,7 @@ namespace Vulps.GrowAGarden.Warehouse
                 if (!taken)
                 {
                     Logger.Warn($"OnGrabbed() 'StoredItem' — '{ItemId}' not taken out of box {Socket}: {why}");
-                    Notifier.Push("Couldn't take that out. Try again");
+                    vNotifier.Push("Couldn't take that out. Try again");
                     PutBack();
                     return;
                 }
@@ -96,7 +95,7 @@ namespace Vulps.GrowAGarden.Warehouse
         private void GiveUp()
         {
             Logger.Warn($"GiveUp() '{gameObject.name}' — '{ItemId}' could not be made; putting it back in box {Socket}");
-            Notifier.Push("Couldn't take that out. Try again");
+            vNotifier.Push("Couldn't take that out. Try again");
             PersistenceBridge.Call("store", (stored, why) =>
             {
                 if (!stored) Logger.Error($"GiveUp() 'StoredItem' — '{ItemId}' could not go back in box {Socket}: {why}; it is lost");
