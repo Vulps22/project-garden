@@ -1,0 +1,53 @@
+{
+ "name": "Radish_Plant",
+ "guid": "d38e145129edbef241cd5317575bda15",
+ "materials": [
+  {
+   "name": "Radish_Red",
+   "colour": [
+    0.8,
+    0.06,
+    0.12
+   ],
+   "roughness": 0.35
+  },
+  {
+   "name": "Radish_White",
+   "colour": [
+    0.95,
+    0.93,
+    0.9
+   ],
+   "roughness": 0.45
+  },
+  {
+   "name": "Radish_Stem",
+   "colour": [
+    0.55,
+    0.7,
+    0.4
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Radish_Leaf",
+   "colour": [
+    0.22,
+    0.48,
+    0.18
+   ],
+   "roughness": 0.75
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0017546601593494415,
+  -1.0330229997634888e-05,
+  0.0036683157086372375
+ ],
+ "extent": [
+  0.10091586783528328,
+  0.07281805947422981,
+  0.09885462373495102
+ ]
+}

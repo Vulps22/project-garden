@@ -1,0 +1,35 @@
+{
+ "name": "Potato_Seed",
+ "guid": "6eb23514ff00e8c76c8d04ff4b801c2c",
+ "materials": [
+  {
+   "name": "Potato_SeedSkin",
+   "colour": [
+    0.7,
+    0.56,
+    0.32
+   ],
+   "roughness": 0.8
+  },
+  {
+   "name": "Potato_Sprout",
+   "colour": [
+    0.72,
+    0.55,
+    0.78
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.4078975319862366,
+  0.5,
+  0.3738919198513031
+ ]
+}

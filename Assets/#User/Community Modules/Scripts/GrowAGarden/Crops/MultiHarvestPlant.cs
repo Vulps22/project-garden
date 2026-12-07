@@ -6,13 +6,23 @@ namespace Vulps.GrowAGarden.Crops
     /// <summary>
     /// Bears again after each harvest, for a season: a tomato, an eggplant. Each socket fruits its
     /// plant's HarvestCount times, then the plant withers and frees its slot, which is the ending
-    /// #43 was missing.
+    /// #43 was missing. A potato is one with no pause and its fruit born ripe: twenty dug one after
+    /// another. A berry bush is one that bears forever.
     /// </summary>
     public class MultiHarvestPlant : BearingPlant
     {
         [Tooltip("Seconds before an emptied socket bears again. Zero makes the plant a vending " +
-                 "machine, which reads badly; a pause is usually what you want.")]
+                 "machine, which reads badly for most crops; a potato wants exactly that.")]
         [SerializeField] private float _regrowDelay = 30f;
+
+        [Tooltip("What it bears is ripe at once: the next potato is there to pull the moment the last one is.")]
+        [SerializeField] private bool _bearsRipe;
+
+        [Tooltip("Never spent and never withers: a berry bush holds its slot until its Garden is cleared.")]
+        [SerializeField] private bool _forever;
+
+        protected override bool BearsRipe => _bearsRipe;
+        protected override bool BearsForever => _forever;
 
         private float _bearAgainAt = -1f;
 

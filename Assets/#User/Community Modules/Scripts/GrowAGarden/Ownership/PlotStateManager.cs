@@ -112,6 +112,9 @@ namespace Vulps.GrowAGarden.Ownership
             if (table == SLOTS) ApplyRows();
         }
 
+        /// <summary>How many slots this Plot has.</summary>
+        public int SlotCount => _slots.Length;
+
         /// <summary>Which of this Plot's slots a PlantSlot is, or -1.</summary>
         public int IndexOf(PlantSlot slot) =>
             _slotIndices != null && slot != null && _slotIndices.TryGetValue(slot, out int index) ? index : -1;
@@ -205,6 +208,7 @@ namespace Vulps.GrowAGarden.Ownership
                 slot.PlantedAt = plantedAt;
                 slot.SeedNetId = (uint)(long)row[5];
                 slot.Times = new CropTimes((float)(double)row[8], (float)(double)row[9], (float)(double)row[10]);
+                slot.Dev = row.Count > 14 && (bool)row[14];
                 Grow(i, slot);
             }
         }
@@ -224,7 +228,7 @@ namespace Vulps.GrowAGarden.Ownership
             if (plant == null) return;
             _sown.Add(slot.SeedNetId);
             slot.Occupant = plant;
-            plant.Init(this, slotIndex, slot.PlantedAt);
+            plant.Init(this, slotIndex, slot.PlantedAt, slot.Dev || plantable.IsDev);
             Logger.Info($"Grow() '{gameObject.name}' — planted '{plant.name}' at slot {slotIndex}");
             StartCoroutine(TakeOwnershipAndDespawn(slot.SeedNetId));
         }

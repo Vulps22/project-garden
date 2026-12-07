@@ -1,0 +1,53 @@
+{
+ "name": "Beetroot_Plant",
+ "guid": "01b81897d1f564ae08ab2bec04ac6728",
+ "materials": [
+  {
+   "name": "Beetroot_Skin",
+   "colour": [
+    0.36,
+    0.04,
+    0.12
+   ],
+   "roughness": 0.65
+  },
+  {
+   "name": "Beetroot_Stem",
+   "colour": [
+    0.62,
+    0.08,
+    0.3
+   ],
+   "roughness": 0.5
+  },
+  {
+   "name": "Beetroot_Leaf",
+   "colour": [
+    0.12,
+    0.3,
+    0.12
+   ],
+   "roughness": 0.35
+  },
+  {
+   "name": "Beetroot_Vein",
+   "colour": [
+    0.55,
+    0.06,
+    0.18
+   ],
+   "roughness": 0.5
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.017977051436901093,
+  0.1377126332372427,
+  -0.0035670623183250427
+ ],
+ "extent": [
+  0.14989956468343735,
+  0.18771263398230076,
+  0.13379498571157455
+ ]
+}

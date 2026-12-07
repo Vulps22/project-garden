@@ -109,6 +109,7 @@ namespace Vulps.GrowAGarden.Almanac
             Seed seed = crop.seedPrefab == null ? null : crop.seedPrefab.GetComponent<Seed>();
             GameObject plant = seed == null || seed.PlantPrefab == null ? null : seed.PlantPrefab.gameObject;
             if (plant == null) return "Crop";
+            if (crop.buffMultiplier > 1f) return "Buff";
             if (plant.GetComponent<StandingPlant>() != null) return "Upgrade";
             if (plant.GetComponent<RootedPlant>() != null) return "Root crop";
             if (plant.GetComponent<MultiHarvestPlant>() != null) return $"Regrowing crop · fruits {crop.harvestCount} times";

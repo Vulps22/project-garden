@@ -1,0 +1,44 @@
+{
+ "name": "Strawberry",
+ "guid": "79fc742854b749aac3b21e0a3fc5b3e6",
+ "materials": [
+  {
+   "name": "Strawberry_Berry",
+   "colour": [
+    0.82,
+    0.06,
+    0.08
+   ],
+   "roughness": 0.2
+  },
+  {
+   "name": "Strawberry_Seeds",
+   "colour": [
+    0.95,
+    0.8,
+    0.25
+   ],
+   "roughness": 0.5
+  },
+  {
+   "name": "Strawberry_Leaf",
+   "colour": [
+    0.18,
+    0.44,
+    0.14
+   ],
+   "roughness": 0.55
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  -0.026000000536441803,
+  0.0
+ ],
+ "extent": [
+  0.019170071929693222,
+  0.026000000536441803,
+  0.019170071929693222
+ ]
+}

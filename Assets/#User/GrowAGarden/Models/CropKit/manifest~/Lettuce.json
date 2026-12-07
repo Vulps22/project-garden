@@ -1,0 +1,53 @@
+{
+ "name": "Lettuce",
+ "guid": "4ecfe5de63d3f94871db1777e6ddb76f",
+ "materials": [
+  {
+   "name": "Lettuce_Stalk",
+   "colour": [
+    0.92,
+    0.94,
+    0.82
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Lettuce_Heart",
+   "colour": [
+    0.74,
+    0.86,
+    0.42
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Lettuce_Leaf",
+   "colour": [
+    0.42,
+    0.68,
+    0.24
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Lettuce_Outer",
+   "colour": [
+    0.24,
+    0.5,
+    0.16
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  -0.001261487603187561,
+  0.07003666926175356,
+  0.002565290778875351
+ ],
+ "extent": [
+  0.1095690131187439,
+  0.07059949170798063,
+  0.10921686515212059
+ ]
+}

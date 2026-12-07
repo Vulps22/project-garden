@@ -36,6 +36,24 @@ in Settings, the master accepting their market requests). The owner's own row ca
   Developer panel in Settings follows within a frame.
 
 
+## Practice Thatch
+
+**Status (2026-12-04):** built, compiles clean, module tested on a local database; untested in-world. Asked for by
+Vulps 2026-12-04: what dev tools earn must be gone, from the balance and the log, by the next session.
+
+- **Dev items:** a seed from the Developer Market (the master calls `mark_dev_seed`), a seed bought with practice
+  Thatch (the `buy` reducer marks it), anything grown from either (`plant_slot.dev`), a plant or fruit the Grow Wand
+  touched, and a fruit from the Market. The mark rides in each Plant's and Produce's state, and a plant hands it to
+  what it bears.
+- **Selling one** calls `sell_dev`: the same price check, paid into `dev_thatch` for that player in that instance.
+  Never `player.thatch`, never `thatch_log`, never the Almanac.
+- **Showing it:** `my_player` and `room_players` add practice Thatch to the balance, so the tablet and scoreboard show
+  it while it lasts. **Buying** spends practice Thatch first, and a seed paid even partly with it is a dev item.
+- **It ends with the instance:** closing it deletes its `dev_thatch` and `dev_seed` rows. Dev items cannot be stored
+  in a warehouse, and a dev upgrade seed is not saved to one when its session ends.
+- The mark is not authenticated, like the rest of these tools: a modified client could mark someone else's seed as a
+  dev item, which only costs that player.
+
 ## Notify everyone
 
 **Status (2026-11-03):** built, compiles clean, untested in-world. Asked for by Vulps 2026-11-03.

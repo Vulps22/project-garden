@@ -1,0 +1,35 @@
+{
+ "name": "Watermelon_Seed",
+ "guid": "083b9955af59975ca222f247cc66e316",
+ "materials": [
+  {
+   "name": "Watermelon_Seed",
+   "colour": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "roughness": 0.15
+  },
+  {
+   "name": "Watermelon_SeedRim",
+   "colour": [
+    0.62,
+    0.52,
+    0.36
+   ],
+   "roughness": 0.5
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  -2.9802322387695312e-08,
+  0.0
+ ],
+ "extent": [
+  0.28952112793922424,
+  0.5000000298023224,
+  0.0938262939453125
+ ]
+}

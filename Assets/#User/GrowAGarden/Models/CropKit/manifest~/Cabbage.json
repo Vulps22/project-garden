@@ -1,0 +1,53 @@
+{
+ "name": "Cabbage",
+ "guid": "4c2662be99469bb538cdcda05ed810ed",
+ "materials": [
+  {
+   "name": "Cabbage_Heart",
+   "colour": [
+    0.8,
+    0.88,
+    0.58
+   ],
+   "roughness": 0.45
+  },
+  {
+   "name": "Cabbage_Wrap",
+   "colour": [
+    0.62,
+    0.8,
+    0.46
+   ],
+   "roughness": 0.4
+  },
+  {
+   "name": "Cabbage_Stump",
+   "colour": [
+    0.85,
+    0.88,
+    0.7
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Cabbage_Outer",
+   "colour": [
+    0.3,
+    0.5,
+    0.42
+   ],
+   "roughness": 0.35
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0005810819566249847,
+  0.07927612215280533,
+  6.287172436714172e-05
+ ],
+ "extent": [
+  0.08953571692109108,
+  0.07927612215280533,
+  0.08949574455618858
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "name": "Cabbage_Plant",
+ "guid": "7c236fb4a07ca9ccb7b8b1a28c5a8e0b",
+ "materials": [
+  {
+   "name": "Cabbage_Heart",
+   "colour": [
+    0.8,
+    0.88,
+    0.58
+   ],
+   "roughness": 0.45
+  },
+  {
+   "name": "Cabbage_Wrap",
+   "colour": [
+    0.62,
+    0.8,
+    0.46
+   ],
+   "roughness": 0.4
+  },
+  {
+   "name": "Cabbage_Outer",
+   "colour": [
+    0.3,
+    0.5,
+    0.42
+   ],
+   "roughness": 0.35
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.011822208762168884,
+  0.06899549067020416,
+  0.023866884410381317
+ ],
+ "extent": [
+  0.2674529403448105,
+  0.07571066915988922,
+  0.2683008685708046
+ ]
+}

@@ -20,6 +20,7 @@ namespace Vulps.GrowAGarden
         public uint SeedNetId;
         public Crops.CropTimes Times;
         public long ClearAsked;   // the planting the owner has already asked to clear
+        public bool Dev;          // grown from a dev seed
 
         public PlantSlotState(Transform anchor) => Anchor = anchor;
     }

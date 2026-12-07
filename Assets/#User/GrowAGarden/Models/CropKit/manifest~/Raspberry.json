@@ -1,0 +1,44 @@
+{
+ "name": "Raspberry",
+ "guid": "893ecf4cad45c4fa3855579d530197b5",
+ "materials": [
+  {
+   "name": "Raspberry_Inside",
+   "colour": [
+    0.62,
+    0.1,
+    0.18
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Raspberry_Berry",
+   "colour": [
+    0.78,
+    0.08,
+    0.2
+   ],
+   "roughness": 0.3
+  },
+  {
+   "name": "Raspberry_Stem",
+   "colour": [
+    0.3,
+    0.48,
+    0.2
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  -5.3058844059705734e-05,
+  -0.013895219191908836,
+  -6.779655814170837e-05
+ ],
+ "extent": [
+  0.013925368431955576,
+  0.013895219191908836,
+  0.013981923460960388
+ ]
+}

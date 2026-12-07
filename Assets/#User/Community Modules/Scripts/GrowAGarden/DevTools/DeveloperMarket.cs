@@ -4,6 +4,7 @@ using Fusion;
 using UnityEngine;
 using Vulps.GrowAGarden.Crops;
 using Vulps.GrowAGarden.Ownership;
+using Vulps.GrowAGarden.Persistence;
 
 namespace Vulps.GrowAGarden.DevTools
 {
@@ -127,8 +128,8 @@ namespace Vulps.GrowAGarden.DevTools
             if (plotId != 0) target = WorldManager.Find<PlotStateManager>(plotId)?.OccupantOf(slotIndex);
             if (target == null && targetId != 0) target = (object)WorldManager.Find<Plant>(targetId) ?? WorldManager.Find<Produce>(targetId);
 
-            if (target is Plant plant) { plant.GrowNow(); Logger.Info($"OnGrowRequested() '{gameObject.name}' — grew '{plant.name}' for '{requester}'"); }
-            else if (target is Produce produce) { produce.RipenNow(); Logger.Info($"OnGrowRequested() '{gameObject.name}' — ripened '{produce.name}' for '{requester}'"); }
+            if (target is Plant plant) { plant.MarkDev(); plant.GrowNow(); Logger.Info($"OnGrowRequested() '{gameObject.name}' — grew '{plant.name}' for '{requester}'"); }
+            else if (target is Produce produce) { produce.MarkDev(); produce.RipenNow(); Logger.Info($"OnGrowRequested() '{gameObject.name}' — ripened '{produce.name}' for '{requester}'"); }
         }
 
         /// <summary>Master only. Anyone else's ask, or an ask for nothing, is refused out loud.</summary>
@@ -151,10 +152,16 @@ namespace Vulps.GrowAGarden.DevTools
             if (spawned == null) return;
 
             // Free, and ready to use: a seed already the developer's, a fruit already ripe. A collectible needs nothing.
-            if (spawned.TryGetComponent(out Seed seed)) seed.Purchase(requester);
+            if (spawned.TryGetComponent(out Seed seed))
+            {
+                seed.Purchase(requester);
+                if (PersistenceBridge.IsConnected && PersistenceBridge.InRoom) PersistenceBridge.Call("mark_dev_seed", seed.NetworkId);
+                else Logger.Warn($"OnRequested() '{gameObject.name}' — no database; '{_names[index]}' is not marked as a dev seed and will pay real Thatch");
+            }
             if (spawned.TryGetComponent(out Produce produce))
             {
                 float ripen = produce.seedDefinition == null ? 0f : produce.seedDefinition.ripenDuration;
+                produce.InheritDev();
                 produce.Init(null, -1, DateTimeOffset.UtcNow.ToUnixTimeSeconds() - (long)Mathf.Ceil(ripen) - 1);
             }
 

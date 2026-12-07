@@ -154,6 +154,7 @@ namespace Vulps.GrowAGarden
         {
             RebuildPoolAndClock();
             if (Application.isPlaying) ShowManager.Kick += OnKick;
+            if (Application.isPlaying) _current = this;
         }
 
         private void OnDisable()
@@ -355,6 +356,21 @@ namespace Vulps.GrowAGarden
         }
 
         private static float Smoothstep01(float t) => t * t * (3f - 2f * t);
+
+        private static CloudGenerator _current;
+
+        /// <summary>The sky's own settings, for a cloud built the same way somewhere else (a rain cloud over a Plot).</summary>
+        public static Material Material => _current != null ? _current._cloudMaterial : null;
+        public static Vector2 HeightRange => _current != null ? _current._spawnHeightRange : new Vector2(10f, 30f);
+        public static Vector2 BlobScaleRange => _current != null ? _current._blobScaleRange : new Vector2(0.35f, 0.6f);
+        public static float FadeInSeconds => _current != null ? _current._fadeInSeconds : 2f;
+        public static float BreakUpSeconds => _current != null ? _current._breakUpSeconds : 10f;
+        public static float BreakUpSpread => _current != null ? _current._breakUpSpread : 1.5f;
+
+        private static Mesh _sharedBlob;
+
+        /// <summary>The sky's blob, for anything else built of the same clouds (a rain cloud over a Plot). Built once.</summary>
+        public static Mesh BlobMesh => _sharedBlob != null ? _sharedBlob : _sharedBlob = BuildIcosahedron();
 
         // A named container, not a bare list of children. An Editor domain reload (any recompile
         // while this component sits enabled in the scene) resets every plain field back to its

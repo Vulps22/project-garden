@@ -1,0 +1,62 @@
+{
+ "name": "SugarCane_Segment",
+ "guid": "b2b5ebae651126b7f10e8bb6cded0619",
+ "materials": [
+  {
+   "name": "SugarCane_Rind",
+   "colour": [
+    0.7,
+    0.72,
+    0.3
+   ],
+   "roughness": 0.4
+  },
+  {
+   "name": "SugarCane_Streak",
+   "colour": [
+    0.52,
+    0.58,
+    0.22
+   ],
+   "roughness": 0.45
+  },
+  {
+   "name": "SugarCane_Node",
+   "colour": [
+    0.58,
+    0.48,
+    0.22
+   ],
+   "roughness": 0.5
+  },
+  {
+   "name": "SugarCane_Bud",
+   "colour": [
+    0.5,
+    0.42,
+    0.2
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "SugarCane_Sheath",
+   "colour": [
+    0.66,
+    0.58,
+    0.36
+   ],
+   "roughness": 0.8
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  -9.6810981631279e-06,
+  0.2500000079162419,
+  0.0
+ ],
+ "extent": [
+  0.0268896808847785,
+  0.2580000082962215,
+  0.02687999978661537
+ ]
+}

@@ -126,7 +126,7 @@ namespace Vulps.GrowAGarden.Crops
         {
             foreach (ProduceSlot slot in _produceSlots)
             {
-                if (!slot.IsEmpty || slot.socket == null || slot.harvestedCount >= HarvestCount) continue;
+                if (!slot.IsEmpty || slot.socket == null || (!BearsForever && slot.harvestedCount >= HarvestCount)) continue;
 
                 Produce produce = SpawnProduce(_producePrefab, slot.socket.position, slot.socket.rotation);
                 if (produce == null) continue;
@@ -147,6 +147,12 @@ namespace Vulps.GrowAGarden.Crops
                 Produce produce = WorldManager.Find<Produce>(slot.produceId);
                 if (produce != null) produce.RipenNow();
             }
+        }
+
+        protected override void OnMarkedDev()
+        {
+            foreach (ProduceSlot slot in _produceSlots)
+                if (!slot.IsEmpty) WorldManager.Find<Produce>(slot.produceId)?.MarkDev();
         }
 
         protected override void OnFullyGrown()
@@ -195,9 +201,13 @@ namespace Vulps.GrowAGarden.Crops
             return WorldManager.Find<Produce>(rawId);
         }
 
-        /// <summary>True once every socket has been harvested its plant's HarvestCount times.</summary>
+        /// <summary>Its sockets are never spent: a berry bush, which keeps its slot until its Garden goes.</summary>
+        protected virtual bool BearsForever => false;
+
+        /// <summary>True once every socket has been harvested its plant's HarvestCount times. Never, for one that bears forever.</summary>
         protected bool AllSlotsSpent()
         {
+            if (BearsForever) return false;
             foreach (ProduceSlot slot in _produceSlots)
                 if (slot.harvestedCount < HarvestCount) return false;
             return true;

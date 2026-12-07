@@ -41,7 +41,7 @@ namespace Vulps.GrowAGarden.Warehouse
         public bool Holds(Vector3 point) => TryGetComponent(out Collider box) && box.bounds.Contains(point);
 
         private bool Storable(Seed seed) =>
-            !Filled && seed.IsBought && !seed.IsPlanted && !seed.IsDiscarded && !string.IsNullOrEmpty(seed.ItemId);
+            !Filled && seed.IsBought && !seed.IsDev && !seed.IsPlanted && !seed.IsDiscarded && !string.IsNullOrEmpty(seed.ItemId);
 
         /// <summary>Asks the database to put the seed here; once it has, the seed leaves the world.</summary>
         public void Store(Seed seed)

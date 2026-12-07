@@ -1,0 +1,44 @@
+{
+ "name": "Radish",
+ "guid": "10ce71ff3cf148cd480d74a1e0b31627",
+ "materials": [
+  {
+   "name": "Radish_Red",
+   "colour": [
+    0.8,
+    0.06,
+    0.12
+   ],
+   "roughness": 0.35
+  },
+  {
+   "name": "Radish_White",
+   "colour": [
+    0.95,
+    0.93,
+    0.9
+   ],
+   "roughness": 0.45
+  },
+  {
+   "name": "Radish_Stem",
+   "colour": [
+    0.55,
+    0.7,
+    0.4
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  -0.013977129012346268,
+  0.0
+ ],
+ "extent": [
+  0.016938185319304466,
+  0.05745131894946098,
+  0.016938185319304466
+ ]
+}

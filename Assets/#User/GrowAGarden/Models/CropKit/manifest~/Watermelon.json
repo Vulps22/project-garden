@@ -1,0 +1,53 @@
+{
+ "name": "Watermelon",
+ "guid": "3ec4ea3e58c4c567724e5e8c2379566c",
+ "materials": [
+  {
+   "name": "Watermelon_Rind",
+   "colour": [
+    0.08,
+    0.26,
+    0.1
+   ],
+   "roughness": 0.35
+  },
+  {
+   "name": "Watermelon_Stripe",
+   "colour": [
+    0.4,
+    0.62,
+    0.3
+   ],
+   "roughness": 0.35
+  },
+  {
+   "name": "Watermelon_Spot",
+   "colour": [
+    0.86,
+    0.8,
+    0.42
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Watermelon_Vine",
+   "colour": [
+    0.28,
+    0.46,
+    0.18
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.01958150416612625,
+  0.1206246092915535,
+  0.000339411199092865
+ ],
+ "extent": [
+  0.1895815059542656,
+  0.11948729306459427,
+  0.11985459923744202
+ ]
+}

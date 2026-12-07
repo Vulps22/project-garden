@@ -1,0 +1,35 @@
+{
+ "name": "Strawberry_Seed",
+ "guid": "134f5bc28db428cbe208bcd206b514db",
+ "materials": [
+  {
+   "name": "Strawberry_Seed",
+   "colour": [
+    0.9,
+    0.74,
+    0.26
+   ],
+   "roughness": 0.55
+  },
+  {
+   "name": "Strawberry_Speck",
+   "colour": [
+    0.55,
+    0.38,
+    0.12
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.3141697943210602,
+  0.5,
+  0.3333539366722107
+ ]
+}

@@ -241,7 +241,7 @@ namespace Vulps.GrowAGarden
             Announce(SellMessageType.SalePending, sellable);
             sellable.SetPending(true);
 
-            StartCoroutine(TakeOwnershipAndComplete(sellable, sellerId, sellable.SellValue));
+            StartCoroutine(TakeOwnershipAndComplete(sellable, sellerId, sellable.SellValue, sellable.TryGetComponent(out Crops.Produce produce) && produce.IsDev));
         }
 
         /// <summary>
@@ -255,7 +255,7 @@ namespace Vulps.GrowAGarden
         /// Latency is free here — the plant is already out of the seller's hands and invisible, so
         /// nothing anybody is looking at is waiting on this.
         /// </summary>
-        private IEnumerator TakeOwnershipAndComplete(SellableEntity sellable, string sellerId, int value)
+        private IEnumerator TakeOwnershipAndComplete(SellableEntity sellable, string sellerId, int value, bool dev)
         {
             NetworkObject obj = ObjectOf(sellable);
             if (obj == null)
@@ -283,12 +283,13 @@ namespace Vulps.GrowAGarden
             // The database decides the money: the seller's client collects, then tells the shop.
             uint itemId = NetworkIdOf(sellable);
             _awaitingPayment[itemId] = (sellable, sellerId, value);
-            var writer = new BytesWriter(BytesWriter.IntSize * 2 + sizeof(short) * 2
+            var writer = new BytesWriter(BytesWriter.IntSize * 2 + BytesWriter.ByteSize + sizeof(short) * 2
                 + System.Text.Encoding.UTF8.GetByteCount(sellerId) + System.Text.Encoding.UTF8.GetByteCount(crop));
             writer.AddInt((int)itemId);
             writer.AddAutoString(sellerId);
             writer.AddAutoString(crop);
             writer.AddInt(value);
+            writer.AddByte(dev ? (byte)1 : (byte)0);
             _networkBridge.SendToAll((byte)SellMessageType.PayRequest, writer.Data);
             Logger.Info($"TakeOwnershipAndComplete() '{gameObject.name}' — asked '{sellerId}' to collect {value} for '{sellable.name}'");
 
@@ -312,9 +313,10 @@ namespace Vulps.GrowAGarden
             string sellerId = reader.NextAutoString();
             string crop = reader.NextAutoString();
             int value = reader.NextInt();
+            bool dev = reader.NextByte() == 1;
             if (sellerId != PlayerManager.LocalPlayerId) return;
 
-            Persistence.PersistenceBridge.Sell(crop, value, (paid, why) =>
+            Persistence.PersistenceBridge.Sell(crop, value, dev, (paid, why) =>
             {
                 if (_networkBridge == null || !_networkBridge.CanSend) return;
                 if (paid)
@@ -465,7 +467,7 @@ namespace Vulps.GrowAGarden
             SalePending = 1,    // shop -> all: item NetworkId
             SaleRejected = 2,   // shop -> all: item NetworkId
             SaleAccepted = 3,   // shop -> all: item NetworkId
-            PayRequest = 4,     // shop -> seller: item NetworkId, seller id, crop id, value
+            PayRequest = 4,     // shop -> seller: item NetworkId, seller id, crop id, value, dev item
             Paid = 5,           // seller -> shop: item NetworkId
             Unpaid = 6          // seller -> shop: item NetworkId, the database's reason
         }

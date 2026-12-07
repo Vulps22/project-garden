@@ -1,0 +1,26 @@
+{
+ "name": "Cabbage_Seed",
+ "guid": "d9f3b7af25c912de9c675006d21650bc",
+ "materials": [
+  {
+   "name": "Cabbage_Seed",
+   "colour": [
+    0.16,
+    0.09,
+    0.06
+   ],
+   "roughness": 0.2
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.5,
+  0.5,
+  0.4924038350582123
+ ]
+}

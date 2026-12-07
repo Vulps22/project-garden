@@ -1,0 +1,59 @@
+{
+ "name": "Potato_Plant",
+ "guid": "ffeb18b8f56387fcd58d66b2e049a759",
+ "materials": [
+  {
+   "name": "Potato_Stem",
+   "colour": [
+    0.22,
+    0.42,
+    0.16
+   ],
+   "roughness": 0.7
+  },
+  {
+   "name": "Potato_Leaf",
+   "colour": [
+    0.16,
+    0.36,
+    0.12
+   ],
+   "roughness": 0.7
+  },
+  {
+   "name": "Potato_Flower",
+   "colour": [
+    0.96,
+    0.95,
+    0.92
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Potato_FlowerCentre",
+   "colour": [
+    0.95,
+    0.8,
+    0.15
+   ],
+   "roughness": 0.5
+  }
+ ],
+ "sockets": [
+  [
+   0.09000000357627869,
+   0.0,
+   0.0
+  ]
+ ],
+ "centre": [
+  -0.005368247628211975,
+  0.258188143488951,
+  -0.005386635661125183
+ ],
+ "extent": [
+  0.36048392951488495,
+  0.26080332684796304,
+  0.34492938220500946
+ ]
+}

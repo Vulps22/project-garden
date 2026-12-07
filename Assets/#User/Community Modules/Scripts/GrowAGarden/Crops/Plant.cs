@@ -55,6 +55,9 @@ namespace Vulps.GrowAGarden.Crops
         private bool _hasBorne;
         private bool _ripeAtOnce;   // the grow wand touched it: whatever it bears comes out ripe
 
+        /// <summary>Grown from a dev seed or touched by the grow wand: what it bears pays practice Thatch (docs/dev-tools.md).</summary>
+        public bool IsDev { get; private set; }
+
         public bool HasLocalAuthority =>
             networkBridge != null && networkBridge.Object != null && networkBridge.Object.HasStateAuthority;
 
@@ -141,8 +144,9 @@ namespace Vulps.GrowAGarden.Crops
         /// Called by the master immediately after spawning, before anyone else has this object.
         /// Sets the facts that define the plant so the state broadcast has something true to say.
         /// </summary>
-        public void Init(PlotStateManager plot, int slotIndex, long plantedTimestamp)
+        public void Init(PlotStateManager plot, int slotIndex, long plantedTimestamp, bool dev = false)
         {
+            IsDev = dev;
             _plot = plot;
             _slotIndex = slotIndex;
             _plantedTimestamp = plantedTimestamp;
@@ -192,6 +196,18 @@ namespace Vulps.GrowAGarden.Crops
         /// The Developer Market's grow wand touched it. Master only: moves the planted time back so it is grown now, and
         /// what it bears comes out ripe; already grown, it ripens what hangs on it. The clock does the rest everywhere.
         /// </summary>
+        /// <summary>Master only: the grow wand touched it, so it and everything it bears is a dev item from now on.</summary>
+        public void MarkDev()
+        {
+            if (!PlayerManager.IsMaster || !HasLocalAuthority || IsDev) return;
+            IsDev = true;
+            OnMarkedDev();
+            broadcastState();
+        }
+
+        /// <summary>It became a dev item: a bearing plant marks what already hangs on it.</summary>
+        protected virtual void OnMarkedDev() { }
+
         public void GrowNow()
         {
             if (!PlayerManager.IsMaster || !HasLocalAuthority || !TryGetTimes(out CropTimes times)) return;
@@ -203,14 +219,17 @@ namespace Vulps.GrowAGarden.Crops
             broadcastState();
         }
 
+        /// <summary>What it bears is ripe the moment it appears: a potato dug from under a grown plant.</summary>
+        protected virtual bool BearsRipe => false;
+
         /// <summary>The wand touched a plant that has already grown. Bearing plants ripen what they hold.</summary>
         protected virtual void OnGrownTouched() { }
 
-        /// <summary>When the produce this plant gives starts ripening: now, or already done if the wand touched it.</summary>
+        /// <summary>When the produce this plant gives starts ripening: now, or already done if the wand touched it or the plant bears ripe.</summary>
         protected long RipenStart()
         {
             long now = System.DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            if (!_ripeAtOnce || !TryGetTimes(out CropTimes times)) return now;
+            if (!(_ripeAtOnce || BearsRipe) || !TryGetTimes(out CropTimes times)) return now;
             return now - (long)Mathf.Ceil(Mathf.Max(0.01f, times.Ripen)) - 1;
         }
 
@@ -258,13 +277,14 @@ namespace Vulps.GrowAGarden.Crops
             // One int for the plot's NetworkId, one byte for which of its slots this stands in —
             // an added field on top of the raw slot id this used to write. Forgetting to grow the
             // pre-sized BytesWriter to match is exactly the trap plot-ownership.md warns about.
-            BytesWriter writer = new BytesWriter(BytesWriter.IntSize * 5 + BytesWriter.ByteSize + GetExtraBroadcastStateSize());
+            BytesWriter writer = new BytesWriter(BytesWriter.IntSize * 5 + BytesWriter.ByteSize * 2 + GetExtraBroadcastStateSize());
             writer.AddInt((int)(_plot == null ? 0u : _plot.NetworkId));
             writer.AddByte((byte)_slotIndex);
             writer.AddInt((int)(_plantedTimestamp >> 32));
             writer.AddInt((int)(_plantedTimestamp & 0xFFFFFFFFL));
             writer.AddInt((int)(_witherTimestamp >> 32));
             writer.AddInt((int)(_witherTimestamp & 0xFFFFFFFFL));
+            writer.AddByte(IsDev ? (byte)1 : (byte)0);
             OnWriteBroadcastState(writer);
             networkBridge.SendToProxies((byte)PlantMessageType.stateSync, writer.Data);
         }
@@ -281,6 +301,7 @@ namespace Vulps.GrowAGarden.Crops
             high = reader.NextInt();
             low = (uint)reader.NextInt();
             _witherTimestamp = (high << 32) | low;
+            IsDev = reader.NextByte() == 1;
 
             OnReadBroadcastState(reader);
             ApplyBodyScale();
@@ -332,7 +353,8 @@ namespace Vulps.GrowAGarden.Crops
 
             Produce produce = spawned.GetComponent<Produce>();
             if (produce == null) Logger.Error($"SpawnProduce() '{gameObject.name}' — spawned '{spawned.name}' has no Produce component");
-            else Logger.Info($"SpawnProduce() '{gameObject.name}' — bore '{spawned.name}' at {spawned.transform.position} (asked {position})");
+            else if (IsDev) produce.InheritDev();
+            if (produce != null) Logger.Info($"SpawnProduce() '{gameObject.name}' — bore '{spawned.name}' at {spawned.transform.position} (asked {position})");
             return produce;
         }
 

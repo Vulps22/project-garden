@@ -1,8 +1,9 @@
 """Builds the potato: seed potato, plant and tuber, and exports them for Unity.
 
 Seed: a small yellow-brown seed potato with three pale purple sprouts from its eyes (1 unit, centred).
-Plant: a knee-high mound of compound dark green leaves with a few white flowers on top, about 0.5 m.
-Produce: a fist-sized lumpy tan tuber with shallow eyes and soil clinging, top showing above the soil line.
+Plant: a knee-high mound of compound dark green leaves with a few white flowers on top, about 0.5 m, and
+ProduceSocket_0 on the soil beside the stems, where each potato is dug (a MultiHarvestPlant that bears ripe, at once).
+Produce: a fist-sized lumpy tan tuber with shallow eyes and soil clinging, pivot on the soil line.
 Run: blender --background --factory-startup --python Potato.blender.py -- <out_dir> <preview_dir>
 """
 import math
@@ -88,6 +89,7 @@ for i in range(4):
     k.place(centre, c)
     parts.append(centre)
 plant = k.join("Potato_Plant", parts)
+sock = k.socket(0, (0.09, 0.0, 0.0))
 
 # ── Produce: a tuber in the ground, top showing ─────────────────────────────────
 t_body, _ = tuber("Potato", 0.105, 0.040, skin, 9, 11)
@@ -103,6 +105,6 @@ k.pivot_to(produce, (0, 0, 0.018))
 
 k.report("Potato", {"seed": seed, "plant": plant, "produce": produce})
 k.export([seed], f"{out_dir}/Potato_Seed.fbx")
-k.export([plant], f"{out_dir}/Potato_Plant.fbx")
+k.export([plant, sock], f"{out_dir}/Potato_Plant.fbx")
 k.export([produce], f"{out_dir}/Potato.fbx")
-k.preview("Potato", preview_dir, seed, [plant], produce)
+k.preview("Potato", preview_dir, seed, [plant], produce, sockets=[sock])

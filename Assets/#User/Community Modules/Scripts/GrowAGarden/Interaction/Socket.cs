@@ -164,12 +164,17 @@ namespace Vulps.GrowAGarden.Interaction
             Leaving?.Invoke(leaving);
         }
 
-        /// <summary>Whether the object is genuinely outside the volume, rather than a stale trigger event.</summary>
+        /// <summary>
+        /// Whether the object is genuinely outside the volume, rather than a stale trigger event.
+        /// Tested against the collider itself, not its world AABB: a socket turned off the world axes (every island buy
+        /// point) has an AABB far wider than its box, so a seed pulled clean out still read as inside and never sold.
+        /// </summary>
         public bool HasLeft(GameObject candidate)
         {
             if (_bounds == null) _bounds = GetComponent<Collider>();
             if (_bounds == null) return true;   // no volume to test against; trust the event
-            return !_bounds.bounds.Contains(candidate.transform.position);
+            Vector3 at = candidate.transform.position;
+            return (_bounds.ClosestPoint(at) - at).sqrMagnitude > 1e-6f;
         }
 
         // ── The prop this socket sits in ──────────────────────────────────────────

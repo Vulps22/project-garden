@@ -1,0 +1,44 @@
+{
+ "name": "Blueberry",
+ "guid": "a62095706593e0abfd0358fc5e814b49",
+ "materials": [
+  {
+   "name": "Blueberry_Berry",
+   "colour": [
+    0.32,
+    0.42,
+    0.66
+   ],
+   "roughness": 0.75
+  },
+  {
+   "name": "Blueberry_Crown",
+   "colour": [
+    0.18,
+    0.18,
+    0.32
+   ],
+   "roughness": 0.7
+  },
+  {
+   "name": "Blueberry_Stem",
+   "colour": [
+    0.4,
+    0.48,
+    0.22
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  -0.008830820210278034,
+  0.0
+ ],
+ "extent": [
+  0.007000000216066837,
+  0.008830820210278034,
+  0.007000000216066837
+ ]
+}

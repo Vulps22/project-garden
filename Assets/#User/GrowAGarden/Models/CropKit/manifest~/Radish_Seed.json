@@ -1,0 +1,26 @@
+{
+ "name": "Radish_Seed",
+ "guid": "08504303b43805ca2e79f7eb26be13d9",
+ "materials": [
+  {
+   "name": "Radish_Seed",
+   "colour": [
+    0.45,
+    0.2,
+    0.12
+   ],
+   "roughness": 0.5
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.5,
+  0.4726705253124237,
+  0.4705738127231598
+ ]
+}

@@ -27,6 +27,9 @@ namespace Vulps.GrowAGarden
         /// <summary>The crop this grows: its seed id in the database's crop table.</summary>
         string CropId { get; }
 
+        /// <summary>A dev item: what grows from it pays practice Thatch, which ends with the instance.</summary>
+        bool IsDev { get; }
+
         /// <summary>Already planted, as this client has heard: it is on its way out of the world.</summary>
         bool IsPlanted { get; }
 

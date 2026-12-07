@@ -336,7 +336,7 @@ interactor, which keeps a far-grabbed object at the end of the laser. A new grab
 
 ## Balance
 
-**Status (2026-11-04):** rebalanced, compiles clean, untested in-world. Sell values of bearing crops are per fruit.
+**Status (2026-12-06):** island crops repriced in the database (Vulps); untested in-world. Sell values of bearing crops are per fruit.
 
 Players carry two things at a time (an early-game limit: [[roadmap#Future — the portal seed|roadmap → portal seed]]),
 so income is limited by trips, not slots or money: a crop is judged by its profit per thing carried (the seed in,
@@ -350,13 +350,69 @@ profit of everything its Plot grows ([[economy#Upgrade bonus|economy → Upgrade
 | Carrot | 10 / 15 | 5 | 2.5 | grows 10 s | 1.0 | 1 in 5 |
 | Turnip | 18 / 26 | 8 | 4 | grows 15 s | 0.6 | 1 in 6 |
 | Pumpkin | 60 / 75 | 15 | 7.5 | vine 60 s, fruit ripens 60 s, withers 30 s | 0.25 | 1 in 6 |
-| Tomato | 20 / 22 a fruit, 4 sockets × 3 harvests | 244 | 19 | grows 20 s, ripens 15 s, regrows 30 s, withers 20 s | 0.5 | 1 in 5 |
-| Corn | 30 / 55 a cob, 3 cobs | 135 | 34 | grows 20 s, ripens 15 s, withers 20 s | 0.2 | 1 in 7 |
-| Eggplant | 90 / 50 a fruit, 3 sockets × 3 harvests | 360 | 36 | grows 40 s, ripens 25 s, regrows 30 s, withers 20 s | 0.08 | 1 in 12 |
-| Weed | 200 / 140 a bloom, 9 blooms | 1,060 | 106 | grows 90 s, ripens 60 s, withers 30 s ([[weed]]) | 0.02 | 1 in 41 |
+| Tomato | 20 / 35 a fruit, 4 sockets × 3 harvests | 400 | 31 | grows 20 s, ripens 15 s, regrows 30 s, withers 20 s | 0.5 | 1 in 5 |
+| Corn | 30 / 95 a cob, 3 cobs | 255 | 64 | grows 20 s, ripens 15 s, withers 20 s | 0.2 | 1 in 7 |
+| Eggplant | 90 / 100 a fruit, 3 sockets × 3 harvests | 810 | 81 | grows 40 s, ripens 25 s, regrows 30 s, withers 20 s | 0.08 | 1 in 12 |
+| Weed | 200 / 260 a bloom, 9 blooms | 2,140 | 214 | grows 90 s, ripens 60 s, withers 30 s ([[weed]]) | 0.02 | 1 in 41 |
 | Tulip | 250 / nothing to sell | +7% on its Plot | – | grows 40 s, then stands for the session ([[tulip]]) | 0.04 | 1 in 22 |
 | Moonflower | 600 / nothing to sell | +30% on its Plot | – | grows 60 s, then stands for the session ([[moonflower]]) | 0.008 | 1 in 99 |
 | Popcorn | 400 / nothing to sell | +5% on its Plot | – | grows 60 s, then stands for the session ([[popcorn]]) | 0.045 | 1 in 20 |
+
+The seed expansion's thirteen common crops (2026-11-30, Vulps), in the database through the one-use
+`add_seed_expansion` reducer (published, called and removed 2026-12-03), repriced 2026-12-06:
+
+| Crop | Buy / sell (Thatch) | Timing | `spawnWeight` |
+|---|---|---|---|
+| Radish | 6 / 26 | grows 6 s | 1.0 |
+| Onion | 12 / 40 | grows 12 s | 0.8 |
+| Beetroot | 15 / 48 | grows 14 s | 0.7 |
+| Lettuce | 14 / 42 | grows 12 s | 0.8 |
+| Cabbage | 25 / 75 | grows 20 s | 0.5 |
+| Potato | 30 / 14 a potato, 20 dug | grows 20 s, then 20 pulls back to back | 0.5 |
+| Watermelon | 70 / 200 | vine 70 s, ripens 60 s, withers 30 s | 0.2 |
+| Strawberry | 15 / 16 a berry, 5 sockets × 3 harvests | grows 20 s, ripens 15 s, regrows 30 s, withers 20 s | 0.5 |
+| Pea | 18 / 14 a pod, 6 sockets × 3 harvests | grows 25 s, ripens 15 s, regrows 30 s, withers 20 s | 0.5 |
+| Bell Pepper | 35 / 38 a pepper, 4 sockets × 3 harvests | grows 30 s, ripens 20 s, regrows 30 s, withers 20 s | 0.3 |
+| Raspberry | 20 / 10 a berry, 10 sockets, forever | grows 30 s, regrows 60 s, ripens 10 s | 0.6 |
+| Blueberry | 20 / 10 a berry, 10 sockets, forever | grows 30 s, regrows 60 s, ripens 10 s | 0.6 |
+| Sugar Cane | 40 / 18 a cane | first segment 15 s, each after a third longer | 0.4 |
+
+**The 2026-12-06 repricing** (Vulps): exploring must pay more than before the expansion. Every island crop earns at
+least 9 a thing carried (commons 9–25, uncommon 30–65, rare 81 and 214) against the turnip's 4 at home; modelled,
+exploring makes about 4,400 Thatch an hour on a 240 s trip with three finds, against 3,560 before the expansion. The
+model assumed carrot, turnip and pumpkin no longer roll on islands, which is not built yet ([[todolist]]). Play data
+was wiped with it: every player back to 10 Thatch, Almanac and Thatch log emptied, islands kept.
+
+## The seed expansion
+
+**Status (2026-11-30):** code compiles clean; models, prefabs and scene wiring written; untested in Unity and
+in-world. Held back from upload until the batch works (Vulps).
+
+- **Models**: one Blender script per crop, `Models/<Crop>/<Crop>.blender.py`, on the shared `Models/CropKit/cropkit.py`.
+  Each writes Unity mesh assets, not FBX (as `Models/Popcorn/Kernel` is): `<Crop>_Seed`, `<Crop>_Plant` and `<Crop>`
+  (sugar cane: `_Segment` and `_Top` for the plant), a record of each in `Models/CropKit/manifest~/` (GUID, materials in
+  submesh order, sockets, bounds; `~` keeps Unity out), and the market pictures `Textures/Market/<Crop>Seed.png` and
+  `<Crop>.png`. Seeds are 1 unit and centred; plants and produce are real size in metres. Run:
+  `blender --background --factory-startup --python <script> -- <out_dir> <preview_dir>`.
+- **The prefabs** are written as Unity files by `Models/CropKit/unity_prefabs.py` (plain Python, no Unity): each
+  material as a `.mat` and a trip twin, copied from the tulip's; the three prefabs per crop copied from one of the
+  same shape (carrot for root crops, tomato for regrowing ones, pumpkin for the watermelon, Moonflower's seed for every
+  seed) with the model children replaced; and in `GrowAGardenScene.unity` a `Buyable_<Crop>` under SceneManager in
+  `WorldManager._buyables`, the prefabs on `SceneNetworking` (prefab and GUID lists appended together), the seed and
+  produce on the Developer Market, and the materials on `TripManager`. Rerunnable: GUIDs are read back from the
+  `.meta` files and nothing is listed twice. Run from the project root:
+  `python3 "Assets/#User/GrowAGarden/Models/CropKit/unity_prefabs.py"`.
+- **Potato**: a `MultiHarvestPlant` with one socket on the soil, `_regrowDelay` 0 and `_bearsRipe`, and
+  `harvestCount` 20: grown, a potato is there to pull, and another the moment it is pulled, twenty in all, then the
+  plant withers. The twenty is not told to anyone (Vulps).
+- **Raspberry and blueberry**: a `MultiHarvestPlant` with `_forever`: never spent, never withers, so the bush keeps its
+  slot until its Garden is cleared. There is no dig-up.
+- **Sugar cane** (`SugarCanePlant`, `CaneSegment`): one stalk of 0.5 m segments, no limit; segment k takes
+  `growthDuration × 1.33^(k−1)`. Grabbing a segment (F in 2D) breaks it and everything above it falls as canes, like
+  Minecraft's; what stands below keeps growing on the same clock, because a segment's time counts every segment ever
+  grown. Breaking the bottom harvests the plant and frees the slot. Every second segment has a one-in-three chance of
+  dropping two canes, rolled by whoever breaks it and sent to everyone; the master spawns the canes, since only the
+  master spawns. The one fact sent beyond the planted time is how many grown segments have been broken off.
 
 **Corn is a single-harvest bearing crop**: a 1.15 m stalk with three cobs, which withers once they are
 picked. The pack's stalk has its three cobs built into the mesh, so they were cut out in the Editor (`Models/Corn/Corn_Plant_Bare.asset`, 456 of 1557 triangles

@@ -36,6 +36,20 @@ namespace Vulps.GrowAGarden.Crops
         /// <summary>True once a player has taken this. Loose in the world from here on.</summary>
         public bool IsHarvested { get; private set; }
 
+        /// <summary>A dev item: from the Developer Market, a dev plant or ripened by the grow wand. Sells for practice Thatch.</summary>
+        public bool IsDev { get; private set; }
+
+        /// <summary>Master only, between spawning and Init: borne by a dev plant. Init's broadcast carries it.</summary>
+        public void InheritDev() => IsDev = true;
+
+        /// <summary>Master only: made a dev item after it was spawned (the grow wand, the Developer Market).</summary>
+        public void MarkDev()
+        {
+            if (!HasLocalAuthority || IsDev) return;
+            IsDev = true;
+            broadcastState();
+        }
+
         /// <summary>
         /// Its price, plus the share of its profit that its Plot's upgrades add at the moment of sale, the profit and
         /// that share then multiplied by its crop scale, floored (docs/economy.md → Crop scale).
@@ -130,8 +144,11 @@ namespace Vulps.GrowAGarden.Crops
         /// Anchored until it is picked. A produce hanging on a vine or sitting in the earth must
         /// not fall, drift or be pushed; once it is in a hand it is an ordinary physical object.
         /// </summary>
-        public bool ShouldBeKinematic => !IsHarvested;
-        public bool ShouldUseGravity => IsHarvested;
+        public virtual bool ShouldBeKinematic => !IsHarvested;
+        public virtual bool ShouldUseGravity => IsHarvested;
+
+        /// <summary>Whether a hand may take it once it is ripe. A rain cloud raining over a Plot may not be.</summary>
+        protected virtual bool MayBeGrabbed => true;
 
         /// <summary>The master keeps unharvested produce with its plant; once picked it follows a hand, then its sector.</summary>
         public AuthorityRule Authority =>
@@ -278,7 +295,7 @@ namespace Vulps.GrowAGarden.Crops
             broadcastState();
         }
 
-        private void Update()
+        protected virtual void Update()
         {
             ApplyRipeness();
             StampCropScale();
@@ -321,7 +338,8 @@ namespace Vulps.GrowAGarden.Crops
             // Ripened here, having been seen unripe: one that arrives ripe (a late joiner, the Developer Market) is not news.
             if (!ripe && _ripenTimestamp != 0) _seenUnripe = true;   // 0 is "state not here yet", not unripe
             else if (_seenUnripe && !_announcedRipe) { _announcedRipe = true; AnyRipened?.Invoke(this); }
-            if (_grabInteractable != null && _grabInteractable.enabled != ripe) SetGrabbable(ripe);
+            bool grabbable = ripe && MayBeGrabbed;
+            if (_grabInteractable != null && _grabInteractable.enabled != grabbable) SetGrabbable(grabbable);
             if (_sellable != null && _sellable.enabled != ripe) _sellable.enabled = ripe;
         }
 
@@ -409,6 +427,17 @@ namespace Vulps.GrowAGarden.Crops
         }
 
         /// <summary>
+        /// Spawned already picked, loose and falling: canes knocked off a sugar cane stalk. The master spawned it, so it
+        /// holds the state and says so.
+        /// </summary>
+        public void Loosen()
+        {
+            if (!HasLocalAuthority) return;
+            ApplyHarvested();
+            broadcastState();
+        }
+
+        /// <summary>
         /// Cleared away with the garden it grew in, because its owner's lease expired. Only ever
         /// reaches unharvested produce — once a player has taken it, it is theirs and is no longer
         /// standing in anybody's PlantSlot.
@@ -430,7 +459,7 @@ namespace Vulps.GrowAGarden.Crops
             if (networkBridge == null || networkBridge.Object == null) return;
             if (!networkBridge.Object.HasStateAuthority || !_stateKnown) return;
 
-            BytesWriter writer = new BytesWriter(BytesWriter.IntSize * 5 + BytesWriter.ByteSize * 2 + BytesWriter.FloatSize * 2);
+            BytesWriter writer = new BytesWriter(BytesWriter.IntSize * 5 + BytesWriter.ByteSize * 3 + BytesWriter.FloatSize * 2);
             writer.AddInt((int)(_ripenTimestamp >> 32));
             writer.AddInt((int)(_ripenTimestamp & 0xFFFFFFFFL));
             writer.AddByte(IsHarvested ? (byte)1 : (byte)0);
@@ -440,6 +469,7 @@ namespace Vulps.GrowAGarden.Crops
             writer.AddInt((int)(_growthStart & 0xFFFFFFFFL));
             writer.AddFloat(_cropScale);
             writer.AddFloat(_ripenSeconds);
+            writer.AddByte(IsDev ? (byte)1 : (byte)0);
             networkBridge.SendToProxies((byte)ProduceMessageType.stateSync, writer.Data);
         }
 
@@ -464,7 +494,7 @@ namespace Vulps.GrowAGarden.Crops
                     ApplyHarvested();
                     break;
                 default:
-                    Logger.Warn($"OnMessageToAll() '{gameObject.name}' — unknown message id={id}");
+                    if (!OnOtherMessage(id, data)) Logger.Warn($"OnMessageToAll() '{gameObject.name}' — unknown message id={id}");
                     break;
             }
         }
@@ -488,6 +518,7 @@ namespace Vulps.GrowAGarden.Crops
             _growthStart = (high << 32) | low;
             _cropScale = reader.NextFloat();
             _ripenSeconds = reader.NextFloat();
+            IsDev = reader.NextByte() == 1;
             if (!harvested && !IsHarvested && slotIndex != 255 && _plot == null && GrownIn != null)
             {
                 _plot = GrownIn;
@@ -501,6 +532,9 @@ namespace Vulps.GrowAGarden.Crops
         }
 
         public PlayerIdentity GetGrabber() => _grabber;
+
+        /// <summary>A message to everyone this class does not know: a subclass's own (ids from 16). True if it was handled.</summary>
+        protected virtual bool OnOtherMessage(byte id, byte[] data) => false;
 
         /// <summary>
         /// Taking it is the harvest. The request goes out from the machine whose hand closed on it;
@@ -543,7 +577,7 @@ namespace Vulps.GrowAGarden.Crops
                 _grabInteractable.interactionManager.SelectExit(hand, _grabInteractable);
         }
 
-        public void OnGrabDeselected(SelectExitEventArgs args)
+        public virtual void OnGrabDeselected(SelectExitEventArgs args)
         {
             // A teardown deselect is not a player letting go, and there is nothing to announce:
             // the despawn already tells every peer this produce is gone. See CanSendRpc.

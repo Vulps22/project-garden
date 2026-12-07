@@ -1,0 +1,26 @@
+{
+ "name": "Lettuce_Seed",
+ "guid": "3e69d6cb9b065c6db244050ec8b5f6cb",
+ "materials": [
+  {
+   "name": "Lettuce_Seed",
+   "colour": [
+    0.78,
+    0.74,
+    0.62
+   ],
+   "roughness": 0.8
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.15090329945087433,
+  0.5,
+  0.11317747086286545
+ ]
+}

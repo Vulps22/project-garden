@@ -5,9 +5,11 @@ Each crop script puts this folder on sys.path and imports it. Conventions every 
   Plant: real size in metres, pivot on the soil, Y up in Unity. ProduceSocket_N empties mark where fruit hangs.
   Produce: real size in metres. Rooted produce has its pivot on the soil line; hanging fruit has it at the stem.
 """
+import json
 import math
 import os
 import random
+import struct
 
 import bpy
 import bmesh
@@ -283,15 +285,218 @@ def tris(obj):
     return sum(len(p.vertices) - 2 for p in obj.data.polygons) if obj.type == "MESH" else 0
 
 
+MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest~")
+
+
+def unity(v):
+    """Blender (right-handed, Z up, front -Y) to Unity (left-handed, Y up, front -Z): swap Y and Z. The swap is a
+    mirror, so export() reverses each triangle as well: Unity's front face is the one whose cross(b - a, c - a) points
+    along its normal, as Kernel.asset and every imported mesh here have it."""
+    return (v[0], v[2], v[1])
+
+
+def guid_for(path):
+    """The asset's GUID from its .meta, so a rebuild keeps every reference to it; a new one the first time."""
+    meta = path + ".meta"
+    if os.path.exists(meta):
+        for line in open(meta):
+            if line.startswith("guid:"):
+                return line.split()[1]
+    return "%032x" % random.SystemRandom().getrandbits(128)
+
+
 def export(objs, path):
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, apply_scale_options="FBX_SCALE_ALL",
-                             axis_forward="-Z", axis_up="Y", apply_unit_scale=True, bake_space_transform=True,
-                             mesh_smooth_type="FACE", use_mesh_modifiers=True, add_leaf_bones=False, bake_anim=False,
-                             object_types={"MESH", "EMPTY"})
+    """Writes the mesh as a Unity mesh asset (<name>.asset beside where the FBX would be, as Models/Popcorn/Kernel is)
+    and its record in manifest~/<name>.json: the asset's GUID, its materials in submesh order, its sockets in Unity
+    coordinates, and its bounds. Unity reads the asset as it is; nothing is imported."""
+    mesh_obj = next(o for o in objs if o.type == "MESH")
+    sockets = sorted((o for o in objs if o.type == "EMPTY" and o.name.startswith("ProduceSocket")), key=lambda o: o.name)
+    name = os.path.splitext(os.path.basename(path))[0]
+    asset = os.path.join(os.path.dirname(path), name + ".asset")
+    guid = guid_for(asset)
+
+    me = mesh_obj.data
+    world = mesh_obj.matrix_world
+    rot = world.to_3x3().inverted().transposed()
+    me.calc_loop_triangles()
+    normals = me.corner_normals
+    verts, index_of = [], {}
+    by_slot = {}
+    for tri in me.loop_triangles:
+        idx = []
+        for loop in tri.loops:
+            vi = me.loops[loop].vertex_index
+            p = unity(world @ me.vertices[vi].co)
+            n = (rot @ Vector(normals[loop].vector)).normalized()
+            n = unity(n)
+            key = (vi, round(n[0], 3), round(n[1], 3), round(n[2], 3))
+            if key not in index_of:
+                index_of[key] = len(verts)
+                verts.append((p, n))
+            idx.append(index_of[key])
+        by_slot.setdefault(tri.material_index, []).extend(idx[::-1])
+
+    slots = sorted(by_slot)
+    wide = len(verts) > 65535
+    fmt = "<I" if wide else "<H"
+    size = 4 if wide else 2
+    index_hex, submeshes, materials = [], [], []
+    first = 0
+    for s in slots:
+        tri_idx = by_slot[s]
+        index_hex.append(b"".join(struct.pack(fmt, i) for i in tri_idx).hex())
+        pts = [verts[i][0] for i in tri_idx]
+        submeshes.append((first * size, len(tri_idx), aabb(pts)))
+        first += len(tri_idx)
+        mat = me.materials[s] if s < len(me.materials) else None
+        materials.append(material_record(mat))
+    vertex_hex = b"".join(struct.pack("<6f", *p, *n) for p, n in verts).hex()
+    centre, extent = aabb([p for p, _ in verts])
+
+    with open(asset, "w", newline="\n") as f:
+        f.write(MESH_YAML.format(
+            name=name, submeshes="".join(SUBMESH_YAML.format(first=b, count=c, vcount=len(verts), c=vec(ac), e=vec(ae))
+                                         for b, c, (ac, ae) in submeshes),
+            index_format=1 if wide else 0, indices="".join(index_hex), vcount=len(verts),
+            size=len(verts) * 24, vertices=vertex_hex, c=vec(centre), e=vec(extent),
+            lods="".join(LOD_YAML for _ in submeshes)))
+    if not os.path.exists(asset + ".meta"):
+        with open(asset + ".meta", "w", newline="\n") as f:
+            f.write(MESH_META.format(guid=guid))
+
+    os.makedirs(MANIFEST, exist_ok=True)
+    with open(os.path.join(MANIFEST, name + ".json"), "w") as f:
+        json.dump({"name": name, "guid": guid, "materials": materials,
+                   "sockets": [list(unity(o.matrix_world.translation)) for o in sockets],
+                   "centre": list(centre), "extent": list(extent)}, f, indent=1)
+
+
+def material_record(mat):
+    colour, rough = (0.8, 0.8, 0.8), 0.6
+    if mat is not None and mat.node_tree and "Principled BSDF" in mat.node_tree.nodes:
+        bsdf = mat.node_tree.nodes["Principled BSDF"]
+        colour = tuple(bsdf.inputs["Base Color"].default_value)[:3]
+        rough = bsdf.inputs["Roughness"].default_value
+    return {"name": mat.name if mat else "Default", "colour": [round(c, 4) for c in colour], "roughness": round(rough, 3)}
+
+
+def aabb(points):
+    lo = [min(p[i] for p in points) for i in range(3)]
+    hi = [max(p[i] for p in points) for i in range(3)]
+    return [(a + b) / 2 for a, b in zip(lo, hi)], [(b - a) / 2 for a, b in zip(lo, hi)]
+
+
+def vec(v):
+    return "{x: %.6g, y: %.6g, z: %.6g}" % tuple(v)
+
+
+MESH_META = """fileFormatVersion: 2
+guid: {guid}
+NativeFormatImporter:
+  externalObjects: {{}}
+  mainObjectFileID: 4300000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+"""
+
+SUBMESH_YAML = """  - serializedVersion: 2
+    firstByte: {first}
+    indexCount: {count}
+    topology: 0
+    baseVertex: 0
+    firstVertex: 0
+    vertexCount: {vcount}
+    localAABB:
+      m_Center: {c}
+      m_Extent: {e}
+"""
+
+LOD_YAML = """    - serializedVersion: 2
+      m_Levels:
+      - serializedVersion: 1
+        m_IndexStart: 0
+        m_IndexCount: 0
+"""
+
+EMPTY_CHANNEL = """    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 0
+"""
+
+COMPRESSED = "".join("    m_%s:\n      m_NumItems: 0\n%s      m_Data: \n      m_BitSize: 0\n" % (n, "      m_Range: 0\n      m_Start: 0\n" if r else "")
+                     for n, r in (("Vertices", 1), ("UV", 1), ("Normals", 1), ("Tangents", 1), ("Weights", 0), ("NormalSigns", 0),
+                                  ("TangentSigns", 0), ("FloatColors", 1), ("BoneIndices", 0), ("Triangles", 0)))
+
+MESH_YAML = ("""%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!43 &4300000
+Mesh:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {{fileID: 0}}
+  m_PrefabInstance: {{fileID: 0}}
+  m_PrefabAsset: {{fileID: 0}}
+  m_Name: {name}
+  serializedVersion: 12
+  m_SubMeshes:
+{submeshes}  m_Shapes:
+    vertices: []
+    shapes: []
+    channels: []
+    fullWeights: []
+  m_BindPose: []
+  m_BoneNameHashes: 
+  m_RootBoneNameHash: 0
+  m_BonesAABB: []
+  m_VariableBoneCountWeights:
+    m_Data: 
+  m_MeshCompression: 0
+  m_IsReadable: 1
+  m_KeepVertices: 0
+  m_KeepIndices: 0
+  m_IndexFormat: {index_format}
+  m_IndexBuffer: {indices}
+  m_VertexData:
+    serializedVersion: 3
+    m_VertexCount: {vcount}
+    m_Channels:
+    - stream: 0
+      offset: 0
+      format: 0
+      dimension: 3
+    - stream: 0
+      offset: 12
+      format: 0
+      dimension: 3
+""" + EMPTY_CHANNEL.replace("{", "{{").replace("}", "}}") * 12 + """    m_DataSize: {size}
+    _typelessdata: {vertices}
+  m_CompressedMesh:
+""" + COMPRESSED + """    m_UVInfo: 0
+  m_LocalAABB:
+    m_Center: {c}
+    m_Extent: {e}
+  m_MeshUsageFlags: 0
+  m_CookingOptions: 30
+  m_BakedConvexCollisionMesh: 
+  m_BakedTriangleCollisionMesh: 
+  'm_MeshMetrics[0]': 1
+  'm_MeshMetrics[1]': 1
+  m_MeshOptimizationFlags: 1
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
+  m_MeshLodInfo:
+    serializedVersion: 2
+    m_LodSelectionCurve:
+      serializedVersion: 1
+      m_LodSlope: 0
+      m_LodBias: 0
+    m_NumLevels: 1
+    m_SubMeshes:
+{lods}""")
 
 
 def report(crop, parts):
@@ -300,8 +505,55 @@ def report(crop, parts):
     print(f"CROP {crop} tris={counts} dims={dims}")
 
 
+MARKET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Textures", "Market")
+
+
+def icon(obj, path, size=256):
+    """A market picture: the object alone on a transparent background, from a little above the front, 256 square."""
+    for o in list(scene.objects):
+        o.hide_render = True
+    dup = obj.copy()
+    dup.data = obj.data.copy()
+    dup.parent = None
+    dup.matrix_world = Matrix.Translation((100, 0, 0)) @ obj.matrix_world
+    dup.hide_render = False
+    scene.collection.objects.link(dup)
+    bpy.context.view_layer.update()
+    corners = [dup.matrix_world @ Vector(c) for c in dup.bound_box]
+    centre = sum(corners, Vector()) / 8
+    extent = max((c - centre).length for c in corners)
+    cam = bpy.data.objects.new("IconCam", bpy.data.cameras.new("IconCam"))
+    scene.collection.objects.link(cam)
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = extent * 2.6
+    look = Vector((0.35, -1.0, 0.6)).normalized()
+    cam.location = centre + look * extent * 10
+    cam.rotation_euler = (-look).to_track_quat("-Z", "Y").to_euler()
+    cam.data.clip_end = extent * 30
+    scene.camera = cam
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.show_cavity = False
+    scene.display.shading.show_shadows = False
+    scene.display.shading.show_specular_highlight = True
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.resolution_x = size
+    scene.render.resolution_y = size
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam)
+    bpy.data.objects.remove(dup)
+    scene.render.film_transparent = False
+
+
 def preview(crop, preview_dir, seed, plant_objs, produce, seed_size=0.12, sockets=()):
-    """One image per crop: seed (shown at seed_size m), the grown plant (fruit hung on its sockets), the produce."""
+    """One image per crop: seed (shown at seed_size m), the grown plant (fruit hung on its sockets), the produce.
+    First the crop's two market pictures, Textures/Market/<Crop>Seed.png and <Crop>.png."""
+    icon(seed, os.path.join(MARKET, f"{crop}Seed.png"))
+    icon(produce, os.path.join(MARKET, f"{crop}.png"))
     for o in list(scene.objects):
         o.hide_render = True
     shown = []

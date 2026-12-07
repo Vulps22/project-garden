@@ -1,0 +1,35 @@
+{
+ "name": "RainCloud_Seed",
+ "guid": "6c590c08bd9f466767865b5d68b9e163",
+ "materials": [
+  {
+   "name": "RainCloud_Drop",
+   "colour": [
+    0.62,
+    0.8,
+    0.95
+   ],
+   "roughness": 0.08
+  },
+  {
+   "name": "RainCloud_Wisp",
+   "colour": [
+    0.98,
+    0.98,
+    1.0
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.36828547716140747,
+  0.5,
+  0.3663845658302307
+ ]
+}

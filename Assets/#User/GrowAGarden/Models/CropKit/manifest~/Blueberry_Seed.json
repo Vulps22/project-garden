@@ -1,0 +1,26 @@
+{
+ "name": "Blueberry_Seed",
+ "guid": "08c0945a31a80b151ba215e3eea24bcd",
+ "materials": [
+  {
+   "name": "Blueberry_Seed",
+   "colour": [
+    0.36,
+    0.16,
+    0.1
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.3853170573711395,
+  0.4999999701976776,
+  0.21667695045471191
+ ]
+}

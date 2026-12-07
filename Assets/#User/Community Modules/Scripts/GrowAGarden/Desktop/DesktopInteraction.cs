@@ -55,6 +55,7 @@ namespace Vulps.GrowAGarden.Desktop
             public string Verb;
             public XRGrabInteractable Grab;
             public SettingsButton Button;
+            public CaneSegment Cane;
             public IItemReceiver Receiver;
             public PlantSlot Slot;
             public GameObject Shown;
@@ -240,6 +241,7 @@ namespace Vulps.GrowAGarden.Desktop
                 return;
             }
             if (target.Button != null) { target.Button.Press(); return; }
+            if (target.Cane != null) { target.Cane.Break(); return; }
             if (held == null) return;
 
             if (target.Receiver != null)
@@ -377,6 +379,13 @@ namespace Vulps.GrowAGarden.Desktop
             if (grab != null && CanTake(grab))
             {
                 target = new Target { Verb = VerbToTake(grab), Grab = grab, Shown = grab.gameObject };
+                return true;
+            }
+
+            CaneSegment cane = c.GetComponentInParent<CaneSegment>();
+            if (cane != null && cane.IsBreakable && cane.MayBeBrokenByLocalPlayer)
+            {
+                target = new Target { Verb = "Harvest", Cane = cane, Shown = cane.gameObject };
                 return true;
             }
 

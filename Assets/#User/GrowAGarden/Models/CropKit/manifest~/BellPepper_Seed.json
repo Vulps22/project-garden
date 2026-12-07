@@ -1,0 +1,26 @@
+{
+ "name": "BellPepper_Seed",
+ "guid": "d040527a662eda04ac45a0871502f47a",
+ "materials": [
+  {
+   "name": "BellPepper_Seed",
+   "colour": [
+    0.93,
+    0.86,
+    0.66
+   ],
+   "roughness": 0.6
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  0.0
+ ],
+ "extent": [
+  0.41249996423721313,
+  0.13999982178211212,
+  0.4999999701976776
+ ]
+}
