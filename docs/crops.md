@@ -125,8 +125,8 @@ Owns its own ripening, on its own timestamp, as a plant's growth does:
 - `_ripenTimestamp` + `ripenDuration` from `ProduceDefinition`; every client derives the scale
 - **not grabbable until fully ripe**
 - raises `Harvested` when a player takes it
-- carries a `SellableEntity` (§2a) and answers it with `ISellValueSource`; it does not know what a
-  sell point is
+- is an `ItemEntity` ([[items]]) and answers it with `ISaleSource` (ripe, and its value); it does not know
+  what a sell point is
 
 ### `RootedProduce`
 Appears in the ground where its plant stood, rather than hanging off a socket, and so it is the
@@ -134,7 +134,9 @@ thing that owns that PlantSlot until it is pulled. `ripenDuration` of 1 — it d
 
 ## 2a. `SellableEntity` — a trait, not an interface
 
-**Status (2026-11-04):** built and tested in-world.
+**Status (2026-11-04):** built and tested in-world. **Replaced (2026-12-07):** folded into `ItemEntity`, since any item
+may be sellable and the database's `sellable` table says which ([[items#The tables|items → The tables]]). Kept as the
+design it grew from.
 
 Selling is not a fact about being a crop. A produce is sellable; so, one day, might be a watering
 can, a bucket of milk, or Excalibur. So it is a **component you add**, in the same family as

@@ -15,7 +15,7 @@ namespace Vulps.GrowAGarden.Modules
     /// new behaviour rather than new content.
     ///
     /// The suffix is deliberate and names the layer. `-Entity` is generic infrastructure that
-    /// attaches to anything and knows nothing about crops (SellableEntity, ReturnableEntity);
+    /// attaches to anything and knows nothing about crops (ItemEntity, ReturnableEntity);
     /// `-Controller` owns a property (KinematicController, AuthorityController); `-Module` is
     /// per-crop and sits on top of both.
     ///
@@ -23,7 +23,7 @@ namespace Vulps.GrowAGarden.Modules
     ///
     /// **A module reads; it does not own.** It acts on the produce's condition and must not write
     /// anything that already has an owner — isKinematic belongs to KinematicController, HolderId
-    /// to the grabber RPC, whether it can be sold to SellableEntity. A module is the most likely
+    /// to the grabber RPC, whether it can be sold to ItemEntity. A module is the most likely
     /// place to break that, because it is the layer written in a hurry for one crop.
     ///
     /// **A decision inside a module is master-only.** Spawning, claiming, changing a balance and

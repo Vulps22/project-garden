@@ -80,15 +80,16 @@ rarity ([[yggdrasil]]).
 **Status (2026-09-13):** built and tested in-world.
 
 A sell must be **accepted** by the master, not observed by it ([[principles]]). `SellPoint` knows nothing about
-crops: it deals in `SellableEntity`, which owns the object's half of a sale (`SellValue`, `CanBeSold`,
-`SetPending`, `OnSold()`), designed in [[crops]] §2a.
+crops: it deals in `ItemEntity`, which owns the object's half of a sale (`SellValue`, `CanBeSold`, `SetPending`,
+`Sell`), asking an `ISaleSource` on the item what only it knows ([[items]]). `SellableEntity` (designed in [[crops]] §2a)
+was folded into it on 2026-12-07: any item may be sellable, and the database says which.
 
 **Several sales at once** (built, untested in-world). Each sale carries its own seller and price, any number can
 run at once, and a rejection touches only its own item. A repeat offer of an item already being sold is ignored.
 
 **Things a sale gives back** go on the ground in front of the sell point. The sell point is barrels and
 bags under a tent with no collider, so there is nowhere on it to put anything. `SellPoint._dropPoint` marks the spot;
-`SellPoint` passes it to the item it sells as `SellableEntity.GivenBackAt`, set just before `Sold`. The weed bloom's
+`SellPoint` passes it to the item it sells as `ItemEntity.GivenBackAt`, set just before `Sold`. The weed bloom's
 splif is the first user ([[weed]]).
 
 ## Item entities
@@ -103,4 +104,4 @@ splif is the first user ([[weed]]).
 - **It carries an id field**: the item's id in the database.
 - **A sell point accepts any `ItemEntity` the database marks sellable**, priced from the database. So seeds can be sold
   back, and a new sellable item is a database row, not a world update. The sell value of a bought seed must stay
-  under its buy price, as [[crops#2a. `SellableEntity` — a trait, not an interface|crops → SellableEntity]] warns.
+  under its buy price, as [[crops#2a. `SellableEntity` — a trait, not an interface|crops → SellableEntity]] warned.

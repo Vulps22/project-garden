@@ -25,7 +25,7 @@ carries none of them except `AuthorityController`, because a plant does belong t
 | `ReturnableEntity` | travelling back to a target position when recalled | `IHeldObject` |
 | `AlignableEntity` | turning back to a stored target rotation when realigned | `IHeldObject` |
 | `HoveringEntity` | falling, landing, rising to hover, bobbing, spinning, righting | told explicitly |
-| `SellableEntity` | value, whether it can be sold, and what a sale does to it | `ISellValueSource` |
+| `ItemEntity` | its scoped id, and its half of a sale: leaving the world while offered, ending when sold | `ISaleSource` |
 
 They re-evaluate on `ILifecycleNotifier.LifecycleChanged`, which `Seed` and `Produce` raise after every lifecycle
 transition and on every `grabber` message. The event deliberately carries **no payload**: subscribers read what
@@ -45,8 +45,8 @@ or `Holder`), `HolderId`, `IsHeld`. Each is *derived* rather than remembered.
 - **`HoveringEntity` rights its own up vector while spinning**, because the spin is what creates the conflict. It
   uses up-vector alignment rather than per-axis euler flags, since rotations don't decompose into independent axes
   past ~90°.
-- **`SellableEntity` is a trait you add**, not an interface the class has to admit. Its design is in
-  [[crops]] §2a.
+- **`ItemEntity` is a trait you add**, not an interface the class has to admit ([[items]]). Whether an item sells is the
+  database's; `SellableEntity` ([[crops]] §2a) was folded into it.
 
 ## Tuning
 

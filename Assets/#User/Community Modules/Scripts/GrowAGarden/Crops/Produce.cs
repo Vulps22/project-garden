@@ -19,12 +19,12 @@ namespace Vulps.GrowAGarden.Crops
     /// still, which is rule 2 applied at the right seam.
     /// </summary>
     public class Produce : MonoBehaviour, IHeldObject, IKinematicSource, IAuthoritySource,
-                           ILifecycleNotifier, ISellValueSource, IPlantSlotOccupant
+                           ILifecycleNotifier, ISaleSource, IPlantSlotOccupant
     {
         [SerializeField] public SeedDefinition seedDefinition;
         [SerializeField] public NetworkMessenger networkBridge;
         [SerializeField] protected XRGrabInteractable _grabInteractable;
-        [SerializeField] private SellableEntity _sellable;
+        [SerializeField] private ItemEntity _item;
 
         [Tooltip("The body that scales as the produce ripens. Usually the root.")]
         [SerializeField] protected Transform _bodyToScale;
@@ -81,6 +81,9 @@ namespace Vulps.GrowAGarden.Crops
                 return seedDefinition.sellValue + upgrade + Mathf.FloorToInt((scale - 1) * (profit + upgrade));
             }
         }
+
+        /// <summary>Only ripe produce is offered for sale.</summary>
+        public bool ReadyToSell => IsRipe;
 
         /// <summary>
         /// How many times bigger and more profitable the buffs it grew under made it, unfloored: stamped by the master when
@@ -224,7 +227,6 @@ namespace Vulps.GrowAGarden.Crops
             _grabInteractable.selectExited.AddListener(OnGrabDeselected);
 
             SetGrabbable(false);          // nothing is grabbable before it is ripe
-            if (_sellable != null) _sellable.enabled = false;
         }
 
         protected virtual void OnDestroy()
@@ -344,7 +346,7 @@ namespace Vulps.GrowAGarden.Crops
             // A sale in progress owns the grab and the renderers, and this runs every frame — so
             // without this the next frame would hand the grab straight back and the object would
             // reappear in the seller's hand halfway through being bought.
-            if (_sellable != null && _sellable.IsPending) return;
+            if (_item != null && _item.IsPending) return;
 
             bool ripe = IsRipe;
             // Ripened here, having been seen unripe: one that arrives ripe (a late joiner, the Developer Market) is not news.
@@ -352,7 +354,6 @@ namespace Vulps.GrowAGarden.Crops
             else if (_seenUnripe && !_announcedRipe) { _announcedRipe = true; AnyRipened?.Invoke(this); }
             bool grabbable = ripe && MayBeGrabbed;
             if (_grabInteractable != null && _grabInteractable.enabled != grabbable) SetGrabbable(grabbable);
-            if (_sellable != null && _sellable.enabled != ripe) _sellable.enabled = ripe;
         }
 
         /// <summary>
@@ -604,7 +605,7 @@ namespace Vulps.GrowAGarden.Crops
         {
             if (networkBridge == null) networkBridge = GetComponent<NetworkMessenger>();
             if (_grabInteractable == null) _grabInteractable = GetComponent<XRGrabInteractable>();
-            if (_sellable == null) _sellable = GetComponent<SellableEntity>();
+            if (_item == null) _item = GetComponent<ItemEntity>();
             if (_bodyToScale == null) _bodyToScale = transform;
         }
     }

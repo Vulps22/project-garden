@@ -8,18 +8,18 @@ namespace Vulps.GrowAGarden.Modules
     /// A weed bloom leaves a splif behind when it is sold, on the ground in front of the sell point.
     /// Selling itself is untouched: this only listens for the sale. See docs/weed.md.
     /// </summary>
-    [RequireComponent(typeof(SellableEntity))]
+    [RequireComponent(typeof(ItemEntity))]
     public class BloomModule : BehaviourModule
     {
         [Tooltip("What a sold bloom leaves behind. Must be on SceneNetworking's prefab list.")]
         [SerializeField] private NetworkObject _splifPrefab;
 
-        private SellableEntity _sellable;
+        private ItemEntity _sellable;
 
         protected override void Awake()
         {
             base.Awake();
-            _sellable = GetComponent<SellableEntity>();
+            _sellable = GetComponent<ItemEntity>();
             if (_sellable != null) _sellable.Sold += OnSold;
         }
 

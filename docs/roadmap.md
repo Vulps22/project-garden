@@ -89,7 +89,7 @@ the target, only for the condition.
   bloom that fogs — the per-crop layer was written for the rare crop that does something particular,
   reads the produce's condition and owns nothing. These are its first real users. Keep its rule: a
   module reads, it does not write what already has an owner.
-- Selling a seed is free: `SellableEntity` is a trait, so drop it on the seed prefab with a value.
+- Selling a seed is free: every seed is an `ItemEntity`, so give it a `sellable` row.
   The money-printer caveat does not apply to a seed nobody bought.
 - **A carried buff is a decision, so the master makes it.** A cloud thrown in the air or dropped on a
   plot has to resolve *which* plot, and that answer must be the same everywhere. Optimistic locally —
@@ -102,7 +102,7 @@ the target, only for the condition.
 - **A player-range effect is a derivation too.** Every client knows where the bloom is and where it
   is standing, so who is in range needs no message — and a screen effect is local by nature. Nothing
   about "everyone in range" has to travel.
-- "Bigger plants sell for more" is nearly free — `ISellValueSource` was written to answer *what is
+- "Bigger plants sell for more" is nearly free — `ISaleSource` was written to answer *what is
   this worth right now*. Note `SellPoint` captures the value at the moment of offer, deliberately,
   because announcing a sale clears the holder and there would be nobody left to pay.
 - **A plant that stands** is `StandingPlant`: it grows, then stands for the session, never harvested ([[crops]]).
@@ -143,7 +143,7 @@ journey is where it can go wrong. A carry container would soften exactly the ten
 worth doing, and should be resisted for as long as it stays bearable.
 
 The interesting version is the **ender chest on some islands** — put a thing in, it appears at home.
-That is nearly free: `SellableEntity` with a different `OnSold()`, crediting an inventory instead of
+That is nearly free: `ItemEntity`'s sale with a different ending, crediting an inventory instead of
 thatch, and `SellPoint` already proves the shape. Keeping it **rare** leaves the 0G carry as the
 default and makes the chest a relief you are pleased to find, which is a better feeling than a bigger
 backpack.

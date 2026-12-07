@@ -129,7 +129,7 @@ A owns a Plot; B wants to team up:
 3. Only A can pick it up (see the pickup rule below), so it sits there as a private message.
 4. **Accept** — A carries it into the shed. B joins A's Plot.
 5. **Reject** — A drops it anywhere that is not the shed. Destroying it in the SellPoint is designed, not built: the
-   scroll carries no `SellableEntity`.
+   scroll (`item.blank_scroll`) has no `sellable` row.
 
 **Why the applicant issues it, and not the owner.** The token names its *beneficiary*, and the
 beneficiary is fixed the moment it leaves the barrel. So stealing one gains a thief nothing: carry

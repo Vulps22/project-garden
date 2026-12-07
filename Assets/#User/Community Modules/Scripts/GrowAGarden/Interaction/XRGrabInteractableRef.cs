@@ -6,7 +6,7 @@ namespace Vulps.GrowAGarden.Interaction
     /// <summary>
     /// Lets a trait switch an object's grab off without depending on XRI being there.
     ///
-    /// SellableEntity has to suppress the grab while a sale is pending, but it is meant to work on
+    /// ItemEntity has to suppress the grab while a sale is pending, but it is meant to work on
     /// anything — including things that are not grabbable at all. Rather than making every such
     /// component null-check an XRGrabInteractable it may not have, the lookup lives here once.
     /// </summary>

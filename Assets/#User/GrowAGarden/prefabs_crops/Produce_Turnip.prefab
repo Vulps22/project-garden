@@ -22,7 +22,6 @@ GameObject:
   - component: {fileID: 4499182769355496814}
   - component: {fileID: 5569201575641928790}
   - component: {fileID: 4797936732583150168}
-  - component: {fileID: 3142100050312599064}
   - component: {fileID: 867802878126735032}
   - component: {fileID: 7577993053136551939}
   m_Layer: 7
@@ -426,23 +425,9 @@ MonoBehaviour:
   seedDefinition: {fileID: 2670507546657040219}
   networkBridge: {fileID: 2868111846924339580}
   _grabInteractable: {fileID: 81685896088334977}
-  _sellable: {fileID: 3142100050312599064}
+  _item: {fileID: 7577993053136551939}
   _bodyToScale: {fileID: 5163216900193089978}
   _maxScale: 0.5
---- !u!114 &3142100050312599064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1397812998276080854}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 796ded1bc770b60c98a46fc0676c63d0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: GrowAGarden::GrowAGarden.SellableEntity
-  _value: 0
-  _networkBridge: {fileID: 2868111846924339580}
 --- !u!114 &867802878126735032
 MonoBehaviour:
   m_ObjectHideFlags: 0

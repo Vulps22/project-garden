@@ -12,7 +12,7 @@ namespace Vulps.GrowAGarden
     /// something into the trigger and the shop handles the rest: it takes the
     /// thing out of their hands, pays them, takes ownership of it, and ends it.
     ///
-    /// It deals in SellableEntity, not in crops. Whether a thing is sellable, what it is worth and
+    /// It deals in ItemEntity, not in crops. Whether a thing is sellable, what it is worth and
     /// what being sold does to it are all the object's own business — so a produce, a bucket of
     /// milk or a sword all pass through here unchanged, and this file has no idea which it just
     /// bought.
@@ -38,7 +38,7 @@ namespace Vulps.GrowAGarden
         // Master-only: the sales in progress. Each sale's seller and price live in its own coroutine,
         // captured up front because announcing the sale clears the holder. One shared slot let a
         // rejected second item wipe the first sale's seller, which then paid nobody.
-        private readonly System.Collections.Generic.HashSet<SellableEntity> _selling = new System.Collections.Generic.HashSet<SellableEntity>();
+        private readonly System.Collections.Generic.HashSet<ItemEntity> _selling = new System.Collections.Generic.HashSet<ItemEntity>();
 
         // Every client: offers heard and not yet accepted or rejected (item id → seller), so a new master can decide what the old one left open.
         private readonly System.Collections.Generic.Dictionary<uint, string> _offered = new System.Collections.Generic.Dictionary<uint, string>();
@@ -106,23 +106,19 @@ namespace Vulps.GrowAGarden
         /// <summary>A 2D player's item, handed over with F: offered if it is an item; the database decides.</summary>
         public string VerbFor(GameObject item)
         {
-            SellableEntity sellable = item == null ? null : SellableOf(item.transform);
+            ItemEntity sellable = item == null ? null : SellableOf(item.transform);
             return sellable != null && sellable.CanBeSold && !sellable.IsPending ? "Sell" : null;
         }
 
         public void Receive(GameObject item) => Offer(item == null ? null : SellableOf(item.transform));
 
-        /// <summary>The sale half of the item a collider belongs to, or null when it is not an ItemEntity.</summary>
-        private static SellableEntity SellableOf(Component part)
-        {
-            ItemEntity item = part == null ? null : part.GetComponentInParent<ItemEntity>();
-            return item == null ? null : item.GetComponent<SellableEntity>();
-        }
+        /// <summary>The item a collider belongs to, or null.</summary>
+        private static ItemEntity SellableOf(Component part) => part == null ? null : part.GetComponentInParent<ItemEntity>();
 
         public Vector3 ReceivePoint => TryGetComponent(out Collider zone) ? zone.bounds.center : transform.position;
 
         /// <summary>The holder puts this into the shop, by hand or by F.</summary>
-        private void Offer(SellableEntity sellable)
+        private void Offer(ItemEntity sellable)
         {
             if (sellable == null) return;
             if (!sellable.CanBeSold || sellable.IsPending) return;
@@ -214,7 +210,7 @@ namespace Vulps.GrowAGarden
         {
             if (!PlayerManager.IsMaster) return;
 
-            SellableEntity sellable = FindSellable(itemId);
+            ItemEntity sellable = FindSellable(itemId);
             if (sellable == null)
             {
                 // Nothing to hand back to — the named object cannot be resolved on this client.
@@ -251,7 +247,7 @@ namespace Vulps.GrowAGarden
         /// Latency is free here — the plant is already out of the seller's hands and invisible, so
         /// nothing anybody is looking at is waiting on this.
         /// </summary>
-        private IEnumerator TakeOwnershipAndComplete(SellableEntity sellable, string sellerId, int value)
+        private IEnumerator TakeOwnershipAndComplete(ItemEntity sellable, string sellerId, int value)
         {
             NetworkObject obj = ObjectOf(sellable);
             if (obj == null)
@@ -269,7 +265,7 @@ namespace Vulps.GrowAGarden
                 yield break;
             }
 
-            string kind = ItemEntity.Of(sellable);
+            string kind = sellable.Id;
             if (kind.Length == 0)
             {
                 Reject(sellable, "has no ItemEntity id");
@@ -297,8 +293,8 @@ namespace Vulps.GrowAGarden
 
         private const float PAYMENT_TIMEOUT_SECONDS = 5f;
 
-        private readonly System.Collections.Generic.Dictionary<uint, (SellableEntity sellable, string sellerId, int value)> _awaitingPayment =
-            new System.Collections.Generic.Dictionary<uint, (SellableEntity, string, int)>();
+        private readonly System.Collections.Generic.Dictionary<uint, (ItemEntity sellable, string sellerId, int value)> _awaitingPayment =
+            new System.Collections.Generic.Dictionary<uint, (ItemEntity, string, int)>();
 
         /// <summary>Only the seller's client acts: it asks the database to pay it, and tells the shop how that went.</summary>
         private void OnPayRequested(byte[] data)
@@ -361,7 +357,7 @@ namespace Vulps.GrowAGarden
         }
 
         /// <summary>Hands it back: the shop is not taking it, so it must reappear. Touches only this item's sale.</summary>
-        private void Reject(SellableEntity sellable, string why)
+        private void Reject(ItemEntity sellable, string why)
         {
             Logger.Warn($"Reject() '{gameObject.name}' — '{sellable.name}' {why}; sale abandoned");
             Announce(SellMessageType.SaleRejected, sellable);
@@ -369,7 +365,7 @@ namespace Vulps.GrowAGarden
             _selling.Remove(sellable);
         }
 
-        private void Announce(SellMessageType type, SellableEntity sellable)
+        private void Announce(SellMessageType type, ItemEntity sellable)
         {
             var writer = new BytesWriter(BytesWriter.IntSize);
             writer.AddInt((int)NetworkIdOf(sellable));
@@ -384,7 +380,7 @@ namespace Vulps.GrowAGarden
         /// size calculation covering a field two of the three messages never send is how a payload
         /// silently overflows later.
         /// </summary>
-        private void AnnounceSale(SellableEntity sellable, string sellerId, int value)
+        private void AnnounceSale(ItemEntity sellable, string sellerId, int value)
         {
             sellerId ??= string.Empty;
             int size = BytesWriter.IntSize                                     // item id
@@ -409,7 +405,7 @@ namespace Vulps.GrowAGarden
             int value = reader.NextInt();
 
             // Every client ends the object its own way; only its owner can actually despawn it.
-            SellableEntity sold = FindSellable(itemId);
+            ItemEntity sold = FindSellable(itemId);
             string crop = sold != null && sold.TryGetComponent(out Crops.Produce produce) && produce.seedDefinition != null ? produce.seedDefinition.seedId : null;
             sold?.Sell(_dropPoint);
 
@@ -432,10 +428,10 @@ namespace Vulps.GrowAGarden
             return reader.IsValid ? (uint)reader.NextInt() : 0u;
         }
 
-        private static NetworkObject ObjectOf(SellableEntity sellable) =>
+        private static NetworkObject ObjectOf(ItemEntity sellable) =>
             sellable == null ? null : sellable.GetComponent<NetworkObject>();
 
-        private static uint NetworkIdOf(SellableEntity sellable)
+        private static uint NetworkIdOf(ItemEntity sellable)
         {
             NetworkObject obj = ObjectOf(sellable);
             return obj == null ? 0u : obj.Id.Raw;
@@ -445,9 +441,9 @@ namespace Vulps.GrowAGarden
         /// Resolves what the seller named. Fusion's own registry rather than a list this component
         /// would have to be given and keep in step with the scene.
         /// </summary>
-        private SellableEntity FindSellable(uint rawId)
+        private ItemEntity FindSellable(uint rawId)
         {
-            return WorldManager.Find<SellableEntity>(rawId);
+            return WorldManager.Find<ItemEntity>(rawId);
         }
 
         private void OnValidate()

@@ -346,7 +346,7 @@ def build_produce(crop, materials, pictures):
     root_t.set_list("m_Children", ["{fileID: %d}" % body_t.id])
     produce = next(d for d in docs if d.type == 114 and "_bodyToScale" in d.body)
     if shape == RAIN:
-        rain_cloud(docs, produce, root_go, comps["renderer"])
+        rain_cloud(docs, produce, comps["renderer"])
     produce.set("_bodyToScale", ref(body_t.id))
     scale = PRODUCE_SCALE.get(name, 1)
     produce.set("_maxScale", "%g" % scale)
@@ -415,18 +415,11 @@ def audio(path):
     return guid
 
 
-def rain_cloud(docs, produce, root_go, renderer):
-    """The produce becomes a RainCloud, and is not for sale: its SellableEntity goes."""
+def rain_cloud(docs, produce, renderer):
+    """The produce becomes a RainCloud."""
     guid = script_guid(SCRIPTS + "Crops/RainCloud.cs")
     produce.body = re.sub(r"m_Script: \{[^}]*\}", "m_Script: {fileID: 11500000, guid: %s, type: 3}" % guid, produce.body)
     produce.set("m_EditorClassIdentifier", "Vulps.GrowAGarden::Vulps.GrowAGarden.Crops.RainCloud")
-    sellable = next((d for d in docs if d.type == 114 and "SellableEntity" in d.body), None)
-    if sellable is not None:
-        docs.remove(sellable)
-        for d in docs:
-            d.body = d.body.replace("{fileID: %d}" % sellable.id, "{fileID: 0}")
-        root = next(d for d in docs if d.id == root_go)
-        root.body = re.sub(r"\n  - component: \{fileID: 0\}", "", root.body)
     produce.body = re.sub(r"\n  _(renderer|rainMaterial|rainSound|height|reach|boltMaterial|smokeMaterial|scorchMaterial|thunderSound):[^\n]*", "", produce.body)
     produce.body += (f"\n  _rainMaterial: {ref(2100000, effect_material('RainCloud_Rain', (0.75, 0.85, 1.0, 0.7)), 2)}"
                      f"\n  _blobs: 40\n  _reach: 20"

@@ -47,22 +47,22 @@ invisible by every means the Editor offers, only visible in-world.
 
 **Status (2026-11-01):** built (steps 2 and 3), tested in-world.
 
-**A splif is a `BehaviourModule` on the bloom, not a change to selling.** `SellableEntity` raises `Sold` on every
-client before `OnSold()` ends the object, and that is where reactions to a sale hang, so `SellPoint` never learns
+**A splif is a `BehaviourModule` on the bloom, not a change to selling.** `ItemEntity` raises `Sold` on every
+client before it ends the object, and that is where reactions to a sale hang, so `SellPoint` never learns
 what weed is.
 
 ```
 SellPoint accepts
-  └─ SellableEntity.Sell(dropPoint)
+  └─ ItemEntity.Sell(dropPoint)
        ├─ Sold            ← BloomModule spawns the splif at GivenBackAt, master only
-       └─ OnSold()        ← the bloom despawns as usual
+       └─ despawn         ← the bloom despawns as usual
 ```
 
 **It appears on the ground in front of the sell point** (Vulps, 2026-11-01). The sell point is a bundle of
 barrels and bags under a tent, with no collider and fences on two sides, so there is nothing to put things on
 and the bloom's own drop point is inside the barrels. `SellPoint._dropPoint` is a `DropPoint` child placed on
 the open side facing the Garden, at (7.15, 0.6, 2.8); `SellPoint` hands it to the item it is selling
-(`SellableEntity.GivenBackAt`, set just before `Sold`), and `BloomModule` spawns there. Moving the marker moves
+(`ItemEntity.GivenBackAt`, set just before `Sold`), and `BloomModule` spawns there. Moving the marker moves
 where anything a sale gives back appears.
 
 **Spawning is a fact, so it is master-only**, `SharedModeStateAuthMasterClient` like every other runtime spawn.
@@ -71,7 +71,7 @@ where anything a sale gives back appears.
 **`Splif_Weed`** (`prefab_items/`) is a copy of the blank deed scroll's prefab: a `CollectibleEntity`
 (`collectibleId` `splif`) that is grabbable and hovers, with the scroll's `PlotApplication` taken off. The mesh
 is a 9 cm tapered roll of paper built in code (`Models/Weed/Splif.asset`), with a slightly larger grab box so it
-is not fiddly in VR. **It is not sellable**: there is no `SellableEntity` on it at all. Like every grabbable, a far grab pulls it into the hand ([[crops]] → *To add a crop*).
+is not fiddly in VR. **It is not sellable**: `item.splif` has no `sellable` row. Like every grabbable, a far grab pulls it into the hand ([[crops]] → *To add a crop*).
 
 ## The models
 

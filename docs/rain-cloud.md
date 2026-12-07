@@ -25,7 +25,7 @@ buffs it.
   plant, crack, flash, gone, whatever its kind or value. An empty slot just gets the strike, scorch and smoke. The
   second cloud is gone; the first rains on. A formed Yggdrasil holds no slot, so it is never struck.
 - **Rarity**: `spawn_weight` 0.057, a little commoner than the Tulip (Vulps: tulip 10, rain cloud 7).
-- **Price**: 150 Thatch; a cloud sells for nothing (it has no `SellableEntity`).
+- **Price**: 150 Thatch; a cloud sells for nothing (`crop.rain_cloud` has no `sellable` row).
 
 ## How it works
 

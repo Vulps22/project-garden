@@ -48,11 +48,10 @@ out and it leaves persistence until it is returned.
 - **The open door is per viewer.** Every client knows from the account record whether its own player has the
   unlock, so the doors are a local rendering of one fact; nothing about them goes on the wire. The fold-and-vines
   moment is the one exception: other players watching the planting should see it.
-- **Storing is the sale transaction with a different ending.** `SellableEntity` already models
-  "leave the world when offered, come back if refused" (`SetPending`) and defaults `OnSold()` to
-  despawning ([[crops]] §2a). Putting something
+- **Storing is the sale transaction with a different ending.** `ItemEntity` already models
+  "leave the world when offered, come back if refused" (`SetPending`) and despawns when sold ([[crops]] §2a). Putting something
   on a shelf is the same movement — an object leaves the world, a fact is recorded — so the warehouse likely wants a
-  trait beside `SellableEntity` rather than a new subsystem, and the door works like `SellPoint`: it accepts, it does
+  trait beside `ItemEntity`'s sale rather than a new subsystem, and the door works like `SellPoint`: it accepts, it does
   not observe.
 - **Prefer despawning to hiding.** Hiding a stored item leaves a live `NetworkObject` nobody but the owner can see,
   which other players can still walk into, grab, and take state authority over. If storage despawns and retrieval

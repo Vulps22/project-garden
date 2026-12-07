@@ -7,17 +7,66 @@ namespace Vulps.GrowAGarden.Interaction
 {
     /// <summary>
     /// Anything that can be dropped in the world, named by a scoped id ("seed.tomato", "crop.tomato", "item.deed") that
-    /// has a row in the database's table of that scope. See docs/items.md.
+    /// has a row in the database's table of that scope. Any item may be offered at a sell point; the database decides.
+    /// This owns the item's half of a sale: leave the world when offered, come back if refused, end when sold.
+    /// See docs/items.md.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable))]
     [RequireComponent(typeof(HoveringEntity))]
-    [RequireComponent(typeof(SellableEntity))]
     public class ItemEntity : MonoBehaviour
     {
         [Tooltip("Stable scoped id: seed.<name>, crop.<name> or item.<name>. Never change one once players have stored it.")]
         [SerializeField] private string _id;
 
         private NetworkObject _networkObject;
+        private ISaleSource _source;
+        private Renderer[] _renderers;
+        private Collider[] _colliders;
+        private XRGrabInteractableRef _grab;
+
+        /// <summary>Raised on every client once the database has paid for it, before it ends.</summary>
+        public event System.Action Sold;
+
+        /// <summary>Where the sell point that bought this puts anything a sale gives back. Set just before <see cref="Sold"/>.</summary>
+        public Transform GivenBackAt { get; private set; }
+
+        /// <summary>What the world says it is worth (a crop's buffs and upgrades); 0 leaves the price to the database.</summary>
+        public int SellValue => _source != null ? _source.SellValue : 0;
+
+        /// <summary>Whether it is in a state to be offered (produce once ripe); whether it sells is the database's.</summary>
+        public bool CanBeSold => _source == null || _source.ReadyToSell;
+
+        /// <summary>True between being offered at a sell point and the answer.</summary>
+        public bool IsPending { get; private set; }
+
+        /// <summary>True only on the machine holding it.</summary>
+        public bool IsHeld => _grab.IsHeld;
+
+        private void Awake()
+        {
+            _source = GetComponent<ISaleSource>();
+            _grab = new XRGrabInteractableRef(gameObject);
+        }
+
+        /// <summary>Takes the item out of the world while a sale is decided, or puts it back. Runs on every client.</summary>
+        public void SetPending(bool pending)
+        {
+            if (IsPending == pending) return;
+            IsPending = pending;
+            _renderers ??= GetComponentsInChildren<Renderer>(true);
+            _colliders ??= GetComponentsInChildren<Collider>(true);
+            foreach (Renderer r in _renderers) if (r != null) r.enabled = !pending;
+            foreach (Collider c in _colliders) if (c != null) c.enabled = !pending;
+            _grab.SetEnabled(!pending);
+        }
+
+        /// <summary>The database paid: raises Sold, then its owner (the shop by now) despawns it. Runs on every client.</summary>
+        public void Sell(Transform givenBackAt = null)
+        {
+            GivenBackAt = givenBackAt;
+            Sold?.Invoke();
+            WorldManager.DespawnIfStateAuthority(_networkObject ??= GetComponent<NetworkObject>());
+        }
 
         public string Id => _id ?? string.Empty;
 
