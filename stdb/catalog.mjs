@@ -1,0 +1,48 @@
+// The item tables' first rows (docs/items.md → The tables), for the 2026-12 reset.
+//   node catalog.mjs export <db>  writes catalog.json from the old crop table
+//   node catalog.mjs load <db>    calls catalog_seed and catalog_item for every row of catalog.json
+// Run from stdb/. The database is always named, on maincloud, and spacetime.json is ignored.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const RENAMED = { spotlight_tulip: 'tulip' };
+const ITEMS = [
+  { name: 'deed', display_name: 'Deed', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
+  { name: 'blank_scroll', display_name: 'Blank scroll', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
+  { name: 'sps_receiver', display_name: 'SPS receiver', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
+  { name: 'splif', display_name: 'Splif', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
+];
+
+const [mode, db] = process.argv.slice(2);
+if (!db) { console.error('usage: node catalog.mjs export|load <db>'); process.exit(1); }
+const target = ['--no-config', '-s', 'maincloud', db];
+const spacetime = args => execFileSync('spacetime', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+const arg = value => JSON.stringify(value);
+
+if (mode === 'export') {
+  const [result] = JSON.parse(spacetime(['sql', '--format', 'json', ...target, 'SELECT * FROM crop']));
+  const columns = result.schema.elements.map(e => e.name.some);
+  const seeds = result.rows.map(row => Object.fromEntries(columns.map((c, i) => [c, row[i]])))
+    .map(c => ({
+      name: RENAMED[c.seed_id] ?? c.seed_id, display_name: c.display_name, tagline: c.tagline, description: c.description,
+      buy_price: c.buy_price, sell_value: c.sell_value, spawn_weight: c.spawn_weight, is_public: c.is_public, singleton: c.singleton,
+      growth: c.growth_duration, ripen: c.ripen_duration, wither: c.wither_duration, upgrade_bonus: c.upgrade_bonus, buff_multiplier: c.buff_multiplier,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  writeFileSync('catalog.json', JSON.stringify({ seeds, items: ITEMS }, null, 2) + '\n');
+  console.log(`catalog.json: ${seeds.length} seeds, ${ITEMS.length} items`);
+} else if (mode === 'load') {
+  const { seeds, items } = JSON.parse(readFileSync('catalog.json', 'utf8'));
+  for (const s of seeds) {
+    spacetime(['call', ...target, 'catalog_seed', ...[s.name, s.display_name, s.tagline, s.description, s.buy_price, s.sell_value,
+      s.spawn_weight, s.is_public, s.singleton, s.growth, s.ripen, s.wither, s.upgrade_bonus, s.buff_multiplier].map(arg)]);
+    console.log(`seed.${s.name}`);
+  }
+  for (const i of items) {
+    spacetime(['call', ...target, 'catalog_item', ...[i.name, i.display_name, i.key, i.stacks, i.storable, i.dev_market, i.sell_price].map(arg)]);
+    console.log(`item.${i.name}`);
+  }
+} else {
+  console.error('usage: node catalog.mjs export|load <db>');
+  process.exit(1);
+}
