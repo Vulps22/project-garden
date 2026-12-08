@@ -17,7 +17,7 @@ the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an
 **Status (2026-11-30):** refined with Vulps, not built.
 
 - **A socket rolls a buy point, an item, or nothing.** About one island in twenty holds an item; landmarks more often.
-  **Built (2026-12-08, not published, untested in-world):** the sockets the seed opens keep their old odds; of those, 12% hold an item instead of a buy point (30% on a landmark). The item is picked by `lootable` weight (plank 6, hammer 3, crowbar 2, backpack 1). The first client to load the socket registers it (`register_loot`); the master spawns the item once, hanging at the socket, when someone is within 30 m, and records it (`loot_spawned`), so it never comes back in that instance. Taking hold of it takes it off the socket. `Islands/LootKeeper`, `stdb/spacetimedb/Loot.cs`.
+  **Built and published (2026-12-08), untested in-world:** the sockets the seed opens keep their old odds; of those, 12% hold an item instead of a buy point (30% on a landmark). The item is picked by `lootable` weight (plank 6, hammer 3, crowbar 2, backpack 1). The first client to load the socket registers it (`register_loot`); the master spawns the item once, hanging at the socket, when someone is within 30 m, and records it (`loot_spawned`), so it never comes back in that instance. Taking hold of it takes it off the socket. `Islands/LootKeeper`, `stdb/spacetimedb/Loot.cs`.
 - **Free to take, sold for a little.** An item costs nothing and sells for a little Thatch at any sell point.
 - **Found once.** An item taken from its socket is not put back for the rest of the session in that instance.
 - **Installed at an item point, not planted** ([[#Item points]]): the backpack hangs on a coatrack in the hut.
@@ -50,7 +50,7 @@ A small warehouse worn on the back, for one session.
 
 ## Item points
 
-**Status (2026-12-08):** built, not published; tested in play mode against a throwaway database (the hologram and requirements, Add Thatch's floor through the database, a session install showing the real backpack and firing `Installed` once per point). A real backpack is not yet installed in-world: there is no loot.
+**Status (2026-12-08):** built and published 2026-12-08; tested in play mode against a throwaway database (the hologram and requirements, Add Thatch's floor through the database, a session install showing the real backpack and firing `Installed` once per point). A real backpack is not yet installed in-world: there is no loot.
 
 - **As built:** `Interaction/ItemPoint`, `Persistence/InstallSession`, `Shaders/ItemHologram`; `stdb/spacetimedb/Installs.cs`; the coat rack and `BackpackPoint` in `DeedHut`, on the left wall between the window and the door; `prefab_items/Backpack` (networked, on the dev market) and `Backpack_Model` (what the point shows). Rows come from `catalog.mjs extras`.
 
@@ -106,7 +106,7 @@ Ids and numbers there are examples, not decisions. Ids are scoped: `key.<name>`,
 
 ## The warehouse
 
-**Status (2026-12-08):** built, not published; tested in play mode against a local database with dev parts (planks off one by one, the crowbar wedge, the door opening, bays 1 and 2 at 5/100 and 10/500). Not yet in the loot pool.
+**Status (2026-12-08):** built and published 2026-12-08; tested in play mode against a local database with dev parts (planks off one by one, the crowbar wedge, the door opening, bays 1 and 2 at 5/100 and 10/500). Not yet in the loot pool.
 
 - **As built:** `WarehouseShed` (two door planks, `DoorPoint`, `BayPoint`), `ItemPoint` holograms per requirement with `Progressed`, `InstallCost` (the bay formula, also in `Installs.cs`), items `Hammer`, `Plank`, `Crowbar` on the dev market. The interior is one cell larger than the bays: the next bay's cell, where the column stands. Bays count tiles, as before, so every other bay is an aisle rather than a shelf ([[warehouse-interior]]).
 
