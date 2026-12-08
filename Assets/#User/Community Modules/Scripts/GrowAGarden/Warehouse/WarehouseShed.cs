@@ -44,6 +44,11 @@ namespace Vulps.GrowAGarden.Warehouse
         private const float DOOR_SECONDS = 1.2f;
         private const float BOARDS_REST = 2.5f;
         private const float BOARDS_FADE = 1.5f;
+        private const float WEDGE_DEGREES = -12f;
+        private const float WEDGE_SECONDS = 0.6f;
+        private const string HAMMER = "item.hammer";
+        private const string CROWBAR = "item.crowbar";
+        private const string PLANK = "item.plank";
         private static readonly int StencilComp = Shader.PropertyToID("_StencilComp");
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -61,14 +66,18 @@ namespace Vulps.GrowAGarden.Warehouse
         [SerializeField] private Material _interiorFrame;
         [Tooltip("GrowAGarden/WarehouseDoorMask: the doorway, marking where the interior may show.")]
         [SerializeField] private Material _doorMask;
-        [Tooltip("The boards' material, transparent, for fading them away once they have fallen.")]
+        [Tooltip("A plank's material, transparent, for fading it away once it has fallen.")]
         [SerializeField] private Material _boardsFade;
 
         [Header("The shed")]
         [Tooltip("The door leaf, pivoting on its hinge: opened for a player who holds the warehouse key.")]
         [SerializeField] private Transform _door;
-        [Tooltip("The boards across the doorway: what everyone else sees.")]
-        [SerializeField] private GameObject _boards;
+        [Tooltip("The planks nailed across the doorway, top first: a hammer put into the door takes each off.")]
+        [SerializeField] private GameObject[] _planks = System.Array.Empty<GameObject>();
+        [Tooltip("The item point in front of the door: key.warehouse, holograms of the hammers and the crowbar.")]
+        [SerializeField] private ItemPoint _doorPoint;
+        [Tooltip("The item point for the next bay (warehouse.bay): placed in the interior's next cell, a column of plank holograms.")]
+        [SerializeField] private ItemPoint _bayPoint;
         [Tooltip("The shed's walls and roof: hidden while its owner is inside, where the interior takes their place.")]
         [SerializeField] private Renderer _body;
         [Tooltip("The shed's side, back and roof colliders: off where this shed holds the interior, so its owner can walk in.")]
@@ -105,10 +114,12 @@ namespace Vulps.GrowAGarden.Warehouse
         private bool _bodyInside;
         private bool _drawnInside;
         private Collider[] _interiorColliders = System.Array.Empty<Collider>();
-        private Vector3 _boardsAt;
-        private Quaternion _boardsTurn;
-        private Material[] _boardsMaterials;
+        private Vector3[] _plankAt;
+        private Quaternion[] _plankTurn;
+        private Material[][][] _plankMaterials;
+        private Coroutine[] _falling;
         private Coroutine _unlocking;
+        private Coroutine _wedging;
         private GameObject _backdrop;
         private readonly Dictionary<uint, ShelfBox> _boxes = new Dictionary<uint, ShelfBox>();
         private readonly Dictionary<uint, (string item, GameObject shown)> _shown = new Dictionary<uint, (string, GameObject)>();
@@ -125,6 +136,8 @@ namespace Vulps.GrowAGarden.Warehouse
             PlayerTracker.Watch("WarehouseShed body", p => Key(p), OnBodyMoved);
             PlayerTracker.WatchCamera("WarehouseShed view", p => Key(p), OnViewMoved);
             Seed.LocalReleased += OnSeedReleased;
+            InstallSession.Changed += Refresh;
+            if (_doorPoint != null) _doorPoint.Progressed += OnDoorProgressed;
         }
 
         private void OnDisable()
@@ -138,6 +151,8 @@ namespace Vulps.GrowAGarden.Warehouse
             PlayerTracker.Unwatch(OnBodyMoved);
             PlayerTracker.Unwatch(OnViewMoved);
             Seed.LocalReleased -= OnSeedReleased;
+            InstallSession.Changed -= Refresh;
+            if (_doorPoint != null) _doorPoint.Progressed -= OnDoorProgressed;
         }
 
         /// <summary>A seed this player let go of inside one of their shelf boxes is stored there. Nothing is stored while still held.</summary>
@@ -157,12 +172,21 @@ namespace Vulps.GrowAGarden.Warehouse
         private void Awake()
         {
             PersistenceBridge.Subscribe($"SELECT * FROM {STORED}");
-            if (_boards != null)
+            int n = _planks.Length;
+            _plankAt = new Vector3[n];
+            _plankTurn = new Quaternion[n];
+            _plankMaterials = new Material[n][][];
+            _falling = new Coroutine[n];
+            for (int i = 0; i < n; i++)
             {
-                _boardsAt = _boards.transform.localPosition;
-                _boardsTurn = _boards.transform.localRotation;
-                _boardsMaterials = _boards.GetComponent<Renderer>().sharedMaterials;
+                if (_planks[i] == null) continue;
+                _plankAt[i] = _planks[i].transform.localPosition;
+                _plankTurn[i] = _planks[i].transform.localRotation;
+                Renderer[] renderers = _planks[i].GetComponentsInChildren<Renderer>();
+                _plankMaterials[i] = new Material[renderers.Length][];
+                for (int k = 0; k < renderers.Length; k++) _plankMaterials[i][k] = renderers[k].sharedMaterials;
             }
+            if (_bayPoint != null) _bayPoint.gameObject.SetActive(false);
         }
 
         private void Start()
@@ -183,8 +207,9 @@ namespace Vulps.GrowAGarden.Warehouse
         /// </summary>
         private void Refresh()
         {
-            if (!PersistenceBridge.InRoom) return;
-            bool has = PersistenceBridge.HasKey(KEY);
+            bool joined = PersistenceBridge.IsConnected && PersistenceBridge.LocalPlayer.Exists;
+            if (!joined && !InstallSession.IsInstalled(KEY)) return;   // keys are read only once joined; a session install needs no join
+            bool has = PersistenceBridge.HasKey(KEY) || InstallSession.IsInstalled(KEY);
             if (!_known)
             {
                 _known = true;
@@ -195,16 +220,18 @@ namespace Vulps.GrowAGarden.Warehouse
                 if (has) Unlock();
                 else Snap(false);
             }
+            else if (!_open) Settle();
             CheckNearest();
         }
 
         private void CheckNearest()
         {
             PersistedPlayer player = PersistenceBridge.LocalPlayer;
-            int bays = _open && player.Exists && IsNearest() ? Mathf.Clamp(player.Bays, 0, MAX_WIDTH * MAX_ROWS) : -1;
+            int bays = _open && player.Exists && IsNearest() ? Mathf.Clamp(InstallCost.Bays, 0, MAX_WIDTH * MAX_ROWS) : -1;
             if (bays != _builtBays)
             {
                 Build(bays);
+                PlaceBayPoint(bays);
                 PlayerTracker.Recheck(OnBodyMoved);   // the interior moved under where the player already is
                 PlayerTracker.Recheck(OnViewMoved);
             }
@@ -292,6 +319,7 @@ namespace Vulps.GrowAGarden.Warehouse
             bool inside = _entered && (band == DOORWAY || band == INTERIOR);
             if (inside == _drawnInside) return;
             _drawnInside = inside;
+            if (_bayPoint != null) _bayPoint.gameObject.SetActive(inside && _builtBays >= 0 && _builtBays < MAX_WIDTH * MAX_ROWS);
             SetIn(this, inside, true);
             if (_body != null) _body.enabled = !inside;
             if (_stored != null) _stored.gameObject.SetActive(inside);
@@ -313,19 +341,22 @@ namespace Vulps.GrowAGarden.Warehouse
 
         // ── The door ──────────────────────────────────────────────────────────────
 
-        /// <summary>Open or shut at once, with no show: how the shed is found, and a key taken away.</summary>
+        /// <summary>Open or shut at once, with no show: how the shed is found, and a key taken away. Shut, it shows the progress.</summary>
         private void Snap(bool open)
         {
             if (_unlocking != null) StopCoroutine(_unlocking);
             _unlocking = null;
             _open = open;
-            if (_door != null) _door.localRotation = open ? Quaternion.Euler(0f, DOOR_OPEN_DEGREES, 0f) : Quaternion.identity;
             Backdrop(open && _interior == null);
-            ResetBoards();
-            if (_boards != null) _boards.SetActive(!open);
+            for (int i = 0; i < _planks.Length; i++)
+            {
+                ResetPlank(i);
+                if (_planks[i] != null) _planks[i].SetActive(!open && i >= HammersIn);
+            }
+            if (_door != null) _door.localRotation = Quaternion.Euler(0f, open ? DOOR_OPEN_DEGREES : Wedge, 0f);
         }
 
-        /// <summary>The key has just been given: the boards drop and fade, and the door swings open. Only this player sees it.</summary>
+        /// <summary>The key has just been given: any plank still nailed on drops and fades, and the door swings open. Only this player sees it.</summary>
         private void Unlock()
         {
             _open = true;
@@ -337,33 +368,79 @@ namespace Vulps.GrowAGarden.Warehouse
 
         private IEnumerator Unlocking()
         {
-            ResetBoards();
-            Rigidbody body = null;
-            if (_boards != null)
-            {
-                _boards.SetActive(true);
-                _boards.AddComponent<BoxCollider>();
-                body = _boards.AddComponent<Rigidbody>();
-                body.linearVelocity = transform.forward * 1.1f + Vector3.up * 0.4f;
-                body.angularVelocity = transform.right * Random.Range(-1.5f, 1.5f) + transform.forward * Random.Range(-1f, 1f);
-            }
-
+            for (int i = 0; i < _planks.Length; i++)
+                if (_planks[i] != null && _planks[i].activeSelf && _falling[i] == null) _falling[i] = StartCoroutine(Drop(i));
             yield return new WaitForSeconds(DOOR_DELAY);
+            float from = _door != null ? Mathf.DeltaAngle(0f, _door.localEulerAngles.y) : 0f;
             for (float t = 0f; t < DOOR_SECONDS; t += Time.deltaTime)
             {
-                if (_door != null) _door.localRotation = Quaternion.Euler(0f, DOOR_OPEN_DEGREES * Mathf.SmoothStep(0f, 1f, t / DOOR_SECONDS), 0f);
+                if (_door != null) _door.localRotation = Quaternion.Euler(0f, Mathf.Lerp(from, DOOR_OPEN_DEGREES, Mathf.SmoothStep(0f, 1f, t / DOOR_SECONDS)), 0f);
                 yield return null;
             }
             if (_door != null) _door.localRotation = Quaternion.Euler(0f, DOOR_OPEN_DEGREES, 0f);
+            _unlocking = null;
+        }
 
-            yield return new WaitForSeconds(Mathf.Max(0f, BOARDS_REST - DOOR_DELAY - DOOR_SECONDS));
-            if (_boards != null && _boardsFade != null)
+        /// <summary>How many hammers this player has put into the door: each takes a plank off, the top one first.</summary>
+        private int HammersIn => _doorPoint == null ? 0 : (int)Mathf.Min(_planks.Length, _doorPoint.Has(HAMMER));
+
+        /// <summary>Where the shut door rests: wedged a fraction open once the crowbar is in and both planks are off.</summary>
+        private float Wedge => HammersIn >= _planks.Length && _doorPoint != null && _doorPoint.Has(CROWBAR) > 0 ? WEDGE_DEGREES : 0f;
+
+        /// <summary>The shut door as its progress stands, for progress that arrived without a part going in (a join, a reconnect).</summary>
+        private void Settle()
+        {
+            for (int i = 0; i < _planks.Length; i++)
+                if (_planks[i] != null && _falling[i] == null) _planks[i].SetActive(i >= HammersIn);
+            if (_wedging == null && _door != null) _door.localRotation = Quaternion.Euler(0f, Wedge, 0f);
+        }
+
+        /// <summary>A part has gone into the door: a hammer takes the next plank off, the crowbar wedges the door once they are off.</summary>
+        private void OnDoorProgressed(ItemPoint point, string requiresId, long have)
+        {
+            if (_open) return;
+            if (requiresId == HAMMER)
+                for (int i = 0; i < HammersIn; i++)
+                    if (_planks[i] != null && _planks[i].activeSelf && _falling[i] == null) _falling[i] = StartCoroutine(Drop(i));
+            if (Wedge != 0f && _door != null && Mathf.Abs(Mathf.DeltaAngle(_door.localEulerAngles.y, Wedge)) > 0.5f)
             {
-                Renderer renderer = _boards.GetComponent<Renderer>();
+                if (_wedging != null) StopCoroutine(_wedging);
+                _wedging = StartCoroutine(Wedging());
+            }
+        }
+
+        private IEnumerator Wedging()
+        {
+            yield return new WaitForSeconds(DOOR_DELAY);
+            for (float t = 0f; t < WEDGE_SECONDS; t += Time.deltaTime)
+            {
+                if (_door != null && !_open) _door.localRotation = Quaternion.Euler(0f, Wedge * Mathf.SmoothStep(0f, 1f, t / WEDGE_SECONDS), 0f);
+                yield return null;
+            }
+            if (_door != null && !_open) _door.localRotation = Quaternion.Euler(0f, Wedge, 0f);
+            _wedging = null;
+        }
+
+        /// <summary>A plank comes away from the door, falls, rests, fades and is gone.</summary>
+        private IEnumerator Drop(int i)
+        {
+            GameObject plank = _planks[i];
+            ResetPlank(i);
+            plank.SetActive(true);
+            plank.AddComponent<BoxCollider>();
+            Rigidbody body = plank.AddComponent<Rigidbody>();
+            body.linearVelocity = transform.forward * 1.1f + Vector3.up * 0.4f;
+            body.angularVelocity = transform.right * Random.Range(-1.5f, 1.5f) + transform.forward * Random.Range(-1f, 1f);
+            yield return new WaitForSeconds(BOARDS_REST);
+            if (_boardsFade != null)
+            {
                 var fade = new Material(_boardsFade);
-                var faded = new Material[renderer.sharedMaterials.Length];
-                for (int i = 0; i < faded.Length; i++) faded[i] = fade;
-                renderer.sharedMaterials = faded;
+                foreach (Renderer renderer in plank.GetComponentsInChildren<Renderer>())
+                {
+                    var faded = new Material[renderer.sharedMaterials.Length];
+                    for (int k = 0; k < faded.Length; k++) faded[k] = fade;
+                    renderer.sharedMaterials = faded;
+                }
                 Color colour = fade.GetColor(BaseColor);
                 for (float t = 0f; t < BOARDS_FADE; t += Time.deltaTime)
                 {
@@ -373,24 +450,38 @@ namespace Vulps.GrowAGarden.Warehouse
                 }
                 Destroy(fade);
             }
-            if (_boards != null) _boards.SetActive(false);
-            ResetBoards();
-            _unlocking = null;
+            plank.SetActive(false);
+            ResetPlank(i);
+            _falling[i] = null;
         }
 
-        /// <summary>The boards as modelled: back across the doorway, no physics, their own materials.</summary>
-        private void ResetBoards()
+        /// <summary>A plank as placed: back across the doorway, no physics, its own materials.</summary>
+        private void ResetPlank(int i)
         {
-            if (_boards == null) return;
-            if (_boards.TryGetComponent(out Rigidbody body)) Destroy(body);
-            if (_boards.TryGetComponent(out BoxCollider collider)) Destroy(collider);
-            _boards.transform.SetLocalPositionAndRotation(_boardsAt, _boardsTurn);
-            Renderer renderer = _boards.GetComponent<Renderer>();
-            if (_boardsMaterials != null && renderer.sharedMaterials != _boardsMaterials)
-            {
-                foreach (Material m in renderer.sharedMaterials) if (m != null && System.Array.IndexOf(_boardsMaterials, m) < 0) Destroy(m);
-                renderer.sharedMaterials = _boardsMaterials;
-            }
+            GameObject plank = _planks[i];
+            if (plank == null) return;
+            if (_falling[i] != null && !plank.activeSelf) { StopCoroutine(_falling[i]); _falling[i] = null; }
+            if (plank.TryGetComponent(out Rigidbody body)) Destroy(body);
+            if (plank.TryGetComponent(out BoxCollider collider)) Destroy(collider);
+            plank.transform.SetLocalPositionAndRotation(_plankAt[i], _plankTurn[i]);
+            Renderer[] renderers = plank.GetComponentsInChildren<Renderer>();
+            for (int k = 0; k < renderers.Length; k++) renderers[k].sharedMaterials = _plankMaterials[i][k];
+        }
+
+        // ── The next bay ──────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The bay point stands in the room's next cell, left as floor, with a hologram plank for each plank the bay needs. It
+        /// shows only from inside: it is not behind the doorway's mask, so from outside it would float through the walls.
+        /// </summary>
+        private void PlaceBayPoint(int bays)
+        {
+            if (_bayPoint == null) return;
+            if (_interior == null || bays >= MAX_WIDTH * MAX_ROWS) { _bayPoint.gameObject.SetActive(false); return; }
+            int width = Mathf.Clamp(bays + 1, 2, MAX_WIDTH);
+            _bayPoint.transform.SetPositionAndRotation(_interior.TransformPoint(Cell(bays % width, bays / width + 1)), _interior.rotation * Quaternion.Euler(0f, 180f, 0f));
+            _bayPoint.SetStack(PLANK, (int)Mathf.Min(int.MaxValue, InstallSession.Needs(InstallCost.WAREHOUSE_BAY, PLANK)));
+            _bayPoint.gameObject.SetActive(_drawnInside);
         }
 
         // ── The interior ──────────────────────────────────────────────────────────
@@ -422,8 +513,9 @@ namespace Vulps.GrowAGarden.Warehouse
             _wood.SetFloat(StencilComp, outside);
             _frame.SetFloat(StencilComp, outside);
 
-            _width = Mathf.Clamp(bays, 2, MAX_WIDTH);
-            _rows = Mathf.CeilToInt(bays / (float)_width);
+            int room = Mathf.Min(bays + 1, MAX_WIDTH * MAX_ROWS);   // one cell more than the bays: the next bay's, left as floor
+            _width = Mathf.Clamp(room, 2, MAX_WIDTH);
+            _rows = Mathf.CeilToInt(room / (float)_width);
             _interior = new GameObject("Interior").transform;
             _interior.SetParent(transform, false);
 
