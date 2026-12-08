@@ -1,0 +1,288 @@
+using Fusion;
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using Vulps.GrowAGarden.Ownership;
+using Vulps.GrowAGarden.Persistence;
+using Vulps.GrowAGarden.Settings;
+
+namespace Vulps.GrowAGarden.Interaction
+{
+    /// <summary>
+    /// Where something is installed (docs/items.md → Item points). Each viewer sees their own state: the item's model as a
+    /// blue hologram with what it still needs, until it is installed and shows as itself. Items go in by being let go of
+    /// inside it; each currency has an "Add" button. The database keeps real progress; dev parts last the session.
+    /// </summary>
+    public class ItemPoint : MonoBehaviour, IItemReceiver
+    {
+        [Tooltip("What this installs, by the installable table's install_id (\"key.backpack\").")]
+        [SerializeField] private string _installId;
+
+        [Tooltip("The item's model, textures included, placed where it sits once installed.")]
+        [SerializeField] private GameObject _model;
+
+        [Tooltip("GrowAGarden/ItemHologram: the not-installed look.")]
+        [SerializeField] private Shader _hologramShader;
+
+        [Tooltip("Letting go of an item inside this puts it in.")]
+        [SerializeField] private BoxCollider _zone;
+
+        [Tooltip("The requirements and the progress on each.")]
+        [SerializeField] private TMP_Text _label;
+
+        [Tooltip("A disabled button copied once for each currency requirement; its text is set to \"Add <Currency>\".")]
+        [SerializeField] private SettingsButton _addButton;
+
+        private static readonly Color TINT = new Color(0.45f, 0.75f, 1f, 0.4f);
+
+        private readonly List<(Renderer renderer, Material[] own, Material[] hologram)> _looks = new List<(Renderer, Material[], Material[])>();
+        private readonly Dictionary<string, SettingsButton> _buttons = new Dictionary<string, SettingsButton>();
+        private readonly HashSet<uint> _offering = new HashSet<uint>();
+        private bool _known;
+        private bool _installed;
+
+        /// <summary>This point's install has just been completed by the local player.</summary>
+        public event Action<ItemPoint> Installed;
+
+        /// <summary>Any item point's install has just been completed by the local player.</summary>
+        public static event Action<ItemPoint> AnyInstalled;
+
+        public string InstallId => _installId;
+
+        /// <summary>Whether the local player has this installed, for good or for this session.</summary>
+        public bool IsInstalled => InstallSession.IsInstalled(_installId);
+
+        public Vector3 ReceivePoint => _zone != null ? _zone.bounds.center : transform.position;
+
+        private void OnValidate()
+        {
+            if (_zone == null) _zone = GetComponent<BoxCollider>();
+        }
+
+        private void Awake()
+        {
+            BuildModel();
+            if (_addButton != null) _addButton.gameObject.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            ItemEntity.LocalReleased += OnReleased;
+            InstallSession.Changed += Refresh;
+            ItemCatalog.CatalogChanged += Refresh;
+            PersistenceBridge.PersistenceConnected += Refresh;
+            Refresh();
+        }
+
+        private void OnDisable()
+        {
+            ItemEntity.LocalReleased -= OnReleased;
+            InstallSession.Changed -= Refresh;
+            ItemCatalog.CatalogChanged -= Refresh;
+            PersistenceBridge.PersistenceConnected -= Refresh;
+        }
+
+        private void OnDestroy()
+        {
+            foreach ((Renderer _, Material[] _, Material[] hologram) in _looks)
+                foreach (Material material in hologram) if (material != null) Destroy(material);
+        }
+
+        /// <summary>Places the model, without its colliders, and makes a hologram copy of each of its materials.</summary>
+        private void BuildModel()
+        {
+            if (_model == null) return;
+            GameObject model = Instantiate(_model, transform);
+            model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
+            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] own = r.sharedMaterials;
+                var hologram = new Material[own.Length];
+                for (int i = 0; i < own.Length; i++) hologram[i] = Hologram(own[i]);
+                _looks.Add((r, own, hologram));
+            }
+        }
+
+        private Material Hologram(Material own)
+        {
+            if (_hologramShader == null) return own;
+            var material = new Material(_hologramShader) { name = (own == null ? "Item" : own.name) + " (hologram)" };
+            if (own != null)
+            {
+                material.mainTexture = own.mainTexture;
+                if (own.HasProperty("_BaseColor")) material.SetColor("_BaseColor", own.GetColor("_BaseColor"));
+                else if (own.HasProperty("_Color")) material.SetColor("_BaseColor", own.GetColor("_Color"));
+            }
+            material.SetColor("_Tint", TINT);
+            return material;
+        }
+
+        /// <summary>Shows the local player's state, and announces an install that has just completed.</summary>
+        private void Refresh()
+        {
+            if (this == null) return;
+            bool ready = ItemCatalog.IsLoaded && PersistenceBridge.IsConnected;
+            bool installed = ready && IsInstalled;
+            foreach ((Renderer r, Material[] own, Material[] hologram) in _looks)
+                if (r != null) r.sharedMaterials = installed ? own : hologram;
+
+            IReadOnlyList<(string requiresId, long qty)> needs = ItemCatalog.RequirementsOf(_installId);
+            if (_label != null)
+            {
+                _label.gameObject.SetActive(ready && !installed && needs.Count > 0);
+                _label.text = Requirements(needs);
+            }
+            ShowButtons(ready && !installed, needs);
+
+            bool completed = _known && !_installed && installed;
+            if (ready) { _known = true; _installed = installed; }
+            if (!completed) return;
+            Logger.Info($"Refresh() '{gameObject.name}' — {_installId} installed");
+            Installed?.Invoke(this);
+            AnyInstalled?.Invoke(this);
+        }
+
+        private string Requirements(IReadOnlyList<(string requiresId, long qty)> needs)
+        {
+            var text = new StringBuilder("Requirements:");
+            foreach ((string requiresId, long qty) in needs)
+            {
+                text.Append("\n");
+                if (ItemIds.ScopeOf(requiresId) == "plant") text.Append($"Plant a {ItemCatalog.DisplayNameOf(requiresId)}");
+                else text.Append($"{ItemCatalog.DisplayNameOf(requiresId)} {Math.Min(InstallSession.Has(_installId, requiresId), qty)}/{qty}");
+            }
+            return text.ToString();
+        }
+
+        /// <summary>One "Add <Currency>" button per currency this install still needs.</summary>
+        private void ShowButtons(bool open, IReadOnlyList<(string requiresId, long qty)> needs)
+        {
+            if (_addButton == null) return;
+            foreach ((string requiresId, long qty) in needs)
+            {
+                if (!ItemCatalog.IsCurrency(requiresId)) continue;
+                if (!_buttons.TryGetValue(requiresId, out SettingsButton button))
+                {
+                    button = Instantiate(_addButton, _addButton.transform.parent);
+                    button.name = $"Add {ItemCatalog.Words(requiresId)}";
+                    TMP_Text caption = button.GetComponentInChildren<TMP_Text>(true);
+                    if (caption != null) caption.text = $"Add {ItemCatalog.Words(requiresId)}";
+                    string currency = requiresId;
+                    button.Pressed += () => AddCurrency(currency);
+                    button.transform.localPosition = _addButton.transform.localPosition + Vector3.down * 0.12f * _buttons.Count;
+                    _buttons[requiresId] = button;
+                }
+                button.gameObject.SetActive(open && InstallSession.Has(_installId, requiresId) < qty);
+            }
+        }
+
+        /// <summary>Puts this player's currency towards the install: practice Thatch first, for the session, then real.</summary>
+        private void AddCurrency(string currencyId)
+        {
+            long qty = ItemCatalog.RequirementsOf(_installId).FirstOrDefault(n => n.requiresId == currencyId).qty;
+            long need = qty - InstallSession.Has(_installId, currencyId);
+            if (need <= 0) return;
+            long practice = Math.Min(need, Practice());
+            if (practice > 0)
+            {
+                PersistenceBridge.Call("spend_practice_thatch", (spent, why) =>
+                {
+                    if (spent) InstallSession.AddDev(_installId, currencyId, practice);
+                    else Logger.Warn($"AddCurrency() '{gameObject.name}' — practice {currencyId} not spent: {why}");
+                    if (need > practice) AddReal(currencyId);
+                }, practice);
+                return;
+            }
+            AddReal(currencyId);
+        }
+
+        private void AddReal(string currencyId)
+        {
+            PersistenceBridge.Call("install_currency", (added, why) =>
+            {
+                if (added) return;
+                Logger.Warn($"AddReal() '{gameObject.name}' — {currencyId} not added to {_installId}: {why}");
+                vNotifier.Push(why == "nothing to add" ? $"Not enough {ItemCatalog.Words(currencyId)} to add" : "Couldn't add that. Try again");
+            }, _installId, currencyId, PersistenceBridge.Room);
+        }
+
+        /// <summary>The local player's practice Thatch in this room: what the room shows them, less their own.</summary>
+        private static long Practice()
+        {
+            string me = PlayerManager.LocalPlayerId;
+            foreach ((string somniumId, string _, long thatch) in PersistenceBridge.RoomPlayers)
+                if (somniumId == me) return Math.Max(0, thatch - PersistenceBridge.LocalPlayer.Thatch);
+            return 0;
+        }
+
+        private void OnReleased(ItemEntity item)
+        {
+            if (item == null || _zone == null) return;
+            Vector3 at = item.transform.position;
+            if ((_zone.ClosestPoint(at) - at).sqrMagnitude > 1e-6f) return;
+            Offer(item);
+        }
+
+        public string VerbFor(GameObject item)
+        {
+            ItemEntity entity = item == null ? null : item.GetComponentInParent<ItemEntity>();
+            return entity != null && Wanted(entity) ? "Add" : null;
+        }
+
+        public void Receive(GameObject item) => Offer(item == null ? null : item.GetComponentInParent<ItemEntity>());
+
+        /// <summary>Whether this install still needs this item.</summary>
+        private bool Wanted(ItemEntity item)
+        {
+            if (IsInstalled) return false;
+            foreach ((string requiresId, long qty) in ItemCatalog.RequirementsOf(_installId))
+                if (requiresId == item.Id) return InstallSession.Has(_installId, requiresId) < qty;
+            return false;
+        }
+
+        /// <summary>Puts an item in: a dev item for the session, a real one through the database. One not needed stays where it fell.</summary>
+        private void Offer(ItemEntity item)
+        {
+            if (item == null || !ItemCatalog.RequirementsOf(_installId).Any(n => n.requiresId == item.Id)) return;
+            string name = ItemCatalog.DisplayNameOf(item.Id);
+            if (!Wanted(item)) { vNotifier.Push($"{name} isn't needed here"); return; }
+            uint id = item.NetworkId;
+            if (id == 0 || !_offering.Add(id)) return;
+            if (item.IsDev)
+            {
+                InstallSession.AddDev(_installId, item.Id, 1);
+                StartCoroutine(Remove(item, id));
+                return;
+            }
+            PersistenceBridge.Call("install_item", (added, why) =>
+            {
+                if (added) { if (item != null) StartCoroutine(Remove(item, id)); else _offering.Remove(id); return; }
+                _offering.Remove(id);
+                Logger.Warn($"Offer() '{gameObject.name}' — '{item?.Id}' not added to {_installId}: {why}");
+                vNotifier.Push(why == "full" || why == "installed" ? $"{name} isn't needed here" : "Couldn't add that. Try again");
+            }, _installId, item.Id, id);
+        }
+
+        /// <summary>The item leaves every hand and the world. Its authority is taken first: despawning needs it.</summary>
+        private IEnumerator Remove(ItemEntity item, uint id)
+        {
+            if (item.TryGetComponent(out XRGrabInteractable grab) && grab.isSelected && grab.interactionManager != null)
+                grab.interactionManager.CancelInteractableSelection((UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)grab);
+            foreach (Renderer r in item.GetComponentsInChildren<Renderer>(true)) if (r != null) r.enabled = false;
+            foreach (Collider c in item.GetComponentsInChildren<Collider>(true)) if (c != null) c.enabled = false;
+
+            NetworkObject obj = item.GetComponent<NetworkObject>();
+            bool granted = false;
+            yield return WorldBridge.TakeAuthority(obj, r => granted = r);
+            if (granted) WorldBridge.Despawn(obj, $"Remove() '{gameObject.name}' installed item {id}");
+            else Logger.Warn($"Remove() '{gameObject.name}' — no authority over installed item {id}; it stays hidden here only");
+            _offering.Remove(id);
+        }
+    }
+}
