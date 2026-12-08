@@ -448,28 +448,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
   _installId: key.warehouse
-  _holograms:
-  - model: {fileID: 135548753495542285, guid: ff19299422b94746ef79b6aa0c550c32, type: 3}
-    requiresId: item.hammer
-    position: {x: -0.55, y: 2.0017483, z: -0.1}
-    rotation: {x: 0, y: 0, z: 35}
-    stack: {x: 0, y: 0, z: 0}
-    wrap: {x: 0, y: 0, z: 0}
-    whenFilled: 0
-  - model: {fileID: 135548753495542285, guid: ff19299422b94746ef79b6aa0c550c32, type: 3}
-    requiresId: item.hammer
-    position: {x: -0.55, y: 1.2017484, z: -0.1}
-    rotation: {x: 0, y: 0, z: 35}
-    stack: {x: 0, y: 0, z: 0}
-    wrap: {x: 0, y: 0, z: 0}
-    whenFilled: 0
-  - model: {fileID: 432529374654044225, guid: 0010ac637e259712142ff22077354993, type: 3}
-    requiresId: item.crowbar
-    position: {x: -0.9, y: 1.3017484, z: -0.05}
-    rotation: {x: 0, y: 0, z: -15}
-    stack: {x: 0, y: 0, z: 0}
-    wrap: {x: 0, y: 0, z: 0}
-    whenFilled: 0
+  _models:
+  - {fileID: 135548753495542285, guid: ff19299422b94746ef79b6aa0c550c32, type: 3}
+  - {fileID: 135548753495542285, guid: ff19299422b94746ef79b6aa0c550c32, type: 3}
+  - {fileID: 432529374654044225, guid: 0010ac637e259712142ff22077354993, type: 3}
+  _requires:
+  - item.hammer
+  - item.hammer
+  - item.crowbar
+  _positions:
+  - {x: -0.55, y: 2.0017483, z: -0.1}
+  - {x: -0.55, y: 1.2017484, z: -0.1}
+  - {x: -0.9, y: 1.3017484, z: -0.05}
+  _rotations:
+  - {x: 0, y: 0, z: 35}
+  - {x: 0, y: 0, z: 35}
+  - {x: 0, y: 0, z: -15}
+  _stacks:
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  _wraps:
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  _whenFilled: 000000000000000000000000
   _hologramShader: {fileID: 4800000, guid: 4e6baae6d4e937e5f962c730f6eb30be, type: 3}
   _zone: {fileID: 510422417954813419}
   _label: {fileID: 5543109427232790143}
@@ -1581,14 +1584,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
   _installId: warehouse.bay
-  _holograms:
-  - model: {fileID: 6246110868217691376, guid: ffb558b0f413f2d8b05aac5ee717a8e0, type: 3}
-    requiresId: item.plank
-    position: {x: 0, y: 0.2, z: -0.2}
-    rotation: {x: 0, y: 0, z: 0}
-    stack: {x: 0, y: 0.05, z: 0}
-    wrap: {x: 0, y: 0, z: 0.14}
-    whenFilled: 1
+  _models:
+  - {fileID: 6246110868217691376, guid: ffb558b0f413f2d8b05aac5ee717a8e0, type: 3}
+  _requires:
+  - item.plank
+  _positions:
+  - {x: 0, y: 0.2, z: -0.2}
+  _rotations:
+  - {x: 0, y: 0, z: 0}
+  _stacks:
+  - {x: 0, y: 0.05, z: 0}
+  _wraps:
+  - {x: 0, y: 0, z: 0.14}
+  _whenFilled: 01000000
   _hologramShader: {fileID: 4800000, guid: 4e6baae6d4e937e5f962c730f6eb30be, type: 3}
   _zone: {fileID: 1220674111014798720}
   _label: {fileID: 2857417924352063393}

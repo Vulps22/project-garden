@@ -5471,14 +5471,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
   _installId: key.backpack
-  _holograms:
-  - model: {fileID: 4907707883283090027, guid: ee56606ab5996e25403785b651c4e152, type: 3}
-    requiresId: item.backpack
-    position: {x: 0, y: 0, z: 0}
-    rotation: {x: 0, y: 0, z: 0}
-    stack: {x: 0, y: 0, z: 0}
-    wrap: {x: 0, y: 0, z: 0}
-    whenFilled: 2
+  _models:
+  - {fileID: 4907707883283090027, guid: ee56606ab5996e25403785b651c4e152, type: 3}
+  _requires:
+  - item.backpack
+  _positions:
+  - {x: 0, y: 0, z: 0}
+  _rotations:
+  - {x: 0, y: 0, z: 0}
+  _stacks:
+  - {x: 0, y: 0, z: 0}
+  _wraps:
+  - {x: 0, y: 0, z: 0}
+  _whenFilled: 02000000
   _hologramShader: {fileID: 4800000, guid: 4e6baae6d4e937e5f962c730f6eb30be, type: 3}
   _zone: {fileID: 4936404176216568110}
   _label: {fileID: 396304382439701691}

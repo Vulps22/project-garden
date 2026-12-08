@@ -98,7 +98,8 @@ namespace Vulps.GrowAGarden.Interaction
         public static string Of(Component thing)
         {
             if (thing == null) return string.Empty;
-            ItemEntity item = thing.GetComponentInParent<ItemEntity>();
+            ItemEntity item = thing.GetComponent<ItemEntity>();
+            if (item == null) item = thing.GetComponentInParent<ItemEntity>(true);   // a prefab asset is inactive, which the plain lookup skips
             return item == null ? string.Empty : item.Id;
         }
     }
