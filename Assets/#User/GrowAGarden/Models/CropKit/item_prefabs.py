@@ -1,9 +1,9 @@
-"""Writes the backpack's prefabs and the coat rack's from their models' manifests (docs/items.md → Item points).
+"""Writes the items' prefabs and the coat rack's from their models' manifests (docs/items.md → Item points).
 
-prefab_items/Backpack.prefab: the networked item, built from Splif_Weed's root (grab, hover, authority, collectible,
-ItemEntity) without the splif's smoke, holding the backpack model. prefab_items/Backpack_Model.prefab: the model alone,
-for an ItemPoint to show. Prefabs_world/Coatrack.prefab: the wall coat rack.
-Run from the project root after the models' Blender scripts: python3 "Assets/#User/GrowAGarden/Models/CropKit/item_prefabs.py"
+prefab_items/<Name>.prefab: the networked item, built from Splif_Weed's root (grab, hover, authority, collectible,
+ItemEntity) without the splif's smoke, holding its model. prefab_items/<Name>_Model.prefab: the model alone, for an
+ItemPoint to show. Prefabs_world/Coatrack.prefab: the wall coat rack.
+Run from the project root after the models' Blender scripts: python3 "Assets/#User/GrowAGarden/Models/CropKit/item_prefabs.py" [names]
 """
 import os
 import sys
@@ -35,24 +35,31 @@ def model_prefab(path, name, layer=0):
     return guid
 
 
-def backpack():
-    head, docs, root_go, root_t, layer = u.strip_to_root(TEMPLATE, "Backpack")
+def item(name, item_id):
+    """The networked item: Splif_Weed's root without the smoke, holding the model, its grab box fitted to it."""
+    head, docs, root_go, root_t, layer = u.strip_to_root(TEMPLATE, name)
     smoke = u.component(docs, "SmokeableEntity")
     docs.remove(smoke)
     root = next(d for d in docs if d.id == root_go)
     root.body = root.body.replace("\n  - component: {fileID: %d}" % smoke.id, "")
     u.network_object(docs)
-    u.component(docs, u.ITEM_ENTITY_GUID).set("_id", "item.backpack")
-    mesh, mats = materials_of("Backpack")
+    u.component(docs, u.ITEM_ENTITY_GUID).set("_id", item_id)
+    mesh, mats = materials_of(name)
     _, body_t, _ = u.model(docs, "Body", root_t.id, layer, mesh, mats)
     root_t.set_list("m_Children", ["{fileID: %d}" % body_t.id])
     box = next(d for d in docs if d.type == 65)
     box.set("m_Size", u.vec([e * 2 for e in mesh["extent"]]))
     box.set("m_Center", u.vec(mesh["centre"]))
-    return u.save_prefab(ITEMS + "Backpack.prefab", TEMPLATE, head, docs)
+    return u.save_prefab(ITEMS + name + ".prefab", TEMPLATE, head, docs)
 
+
+ITEM_MODELS = {"Backpack": "item.backpack", "Hammer": "item.hammer", "Plank": "item.plank", "Crowbar": "item.crowbar"}
 
 if __name__ == "__main__":
-    print("Backpack", backpack())
-    print("Backpack_Model", model_prefab(ITEMS + "Backpack_Model.prefab", "Backpack"))
-    print("Coatrack", model_prefab(u.ART + "Prefabs_world/Coatrack.prefab", "Coatrack"))
+    for name, item_id in ITEM_MODELS.items():
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
+        print(name, item(name, item_id))
+        print(name + "_Model", model_prefab(ITEMS + name + "_Model.prefab", name))
+    if len(sys.argv) == 1 or "Coatrack" in sys.argv[1:]:
+        print("Coatrack", model_prefab(u.ART + "Prefabs_world/Coatrack.prefab", "Coatrack"))

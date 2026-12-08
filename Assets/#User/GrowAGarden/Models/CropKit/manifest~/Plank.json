@@ -1,0 +1,44 @@
+{
+ "name": "Plank",
+ "guid": "97e060853d54efe260ec1507a8c692ad",
+ "materials": [
+  {
+   "name": "Plank_Wood",
+   "colour": [
+    0.62,
+    0.43,
+    0.24
+   ],
+   "roughness": 0.7
+  },
+  {
+   "name": "Plank_End",
+   "colour": [
+    0.48,
+    0.32,
+    0.17
+   ],
+   "roughness": 0.75
+  },
+  {
+   "name": "Plank_Hole",
+   "colour": [
+    0.16,
+    0.1,
+    0.05
+   ],
+   "roughness": 0.8
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0005000000819563866,
+  0.0
+ ],
+ "extent": [
+  0.44999998807907104,
+  0.013000000268220901,
+  0.05999999865889549
+ ]
+}
