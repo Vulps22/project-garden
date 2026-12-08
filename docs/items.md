@@ -103,6 +103,36 @@ key.warehouse | currency.thatch | 20000
 
 Ids and numbers there are examples, not decisions. Ids are scoped: `key.<name>`, `currency.<name>`.
 
+## The warehouse
+
+**Status (2026-12-08):** designed with Vulps, not built.
+
+The warehouse goes into the loot pool first: its mechanics are nearly built. Its materials are items found on islands.
+
+- **New items:** `item.hammer`, `item.plank` (wooden plank) and `item.crowbar`, each with a model.
+- **Opening it is an install,** `key.warehouse`: 2 hammers, 1 crowbar, 15000 Thatch. Its item point stands in front of
+  the shed door and shows a hologram where each item acts: a hammer on each of the two planks nailed across the door,
+  the crowbar at the door's edge.
+- **Each part shows as it goes in.** A hammer takes off the top plank, then the second hammer the other; its hologram
+  goes with it. The crowbar can go in at any time and counts, but only wedges the door open a fraction once both
+  planks are off. When everything is in, the key is granted and the door opens fully.
+- **The key gives no bays.** Each bay is the install `warehouse.bay`, which is not a key: completing it adds 1 to the
+  player's bays and starts the next bay from nothing.
+- **Each bay costs more:** planks double and Thatch alternates ×5 and ×2.
+
+  | Bay | 1 | 2 | 3 | 4 | 5 | 6 | 7 | … |
+  |---|---|---|---|---|---|---|---|---|
+  | Planks | 5 | 10 | 20 | 40 | 80 | 160 | 320 | doubling |
+  | Thatch | 100 | 500 | 1000 | 5000 | 10000 | 50000 | 100000 | ×5, ×2 |
+
+  Up to 110 bays. The reducer works the next bay's cost out from the player's bays and the base row in `installable`
+  (5 planks, 100 Thatch); a formula in code for now, to be made scalable later (Vulps).
+- **The bay point** floats inside the shed where the next bay goes: a column of horizontal planks, one per plank
+  needed, as holograms. Each plank put in turns solid, filling the column from the bottom; when the bay completes,
+  the shelf replaces the column.
+- **`ItemPoint` holds a list of holograms,** each a model and the requirement it stands for, and raises an event for
+  each part put in as well as `Installed`, so the shed can take a plank off when a hammer goes in.
+
 ## The tables
 
 **Status (2026-12-07):** built and published; the reset ran on maincloud 2026-12-07 23:29 UTC (753 rows deleted, 24 players back to 10 Thatch and no bays, 27 islands kept); untested in-world.
