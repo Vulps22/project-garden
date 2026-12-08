@@ -9,7 +9,7 @@ public static partial class Module
     private const string RESTOCK_SECONDS = "restock_seconds";
     private const string PLOT_GRACE_SECONDS = "plot_grace_seconds";
     private const int MAX_TEAMMATES = 4;
-    private const string WAREHOUSE_KEY = "warehouse";
+    private const string WAREHOUSE_KEY = "key.warehouse";
     private const long ISLAND_PURGE_MICROS = 48L * 60 * 60 * 1_000_000;
     private const uint WAREHOUSE_WIDTH = 11;
     private const uint BOXES_PER_BAY = 8;
@@ -42,7 +42,7 @@ public static partial class Module
         public bool CanCreate;
     }
 
-    /// <summary>Something a player has unlocked for good ("warehouse"): having the row is having the key.</summary>
+    /// <summary>Something a player has unlocked for good ("key.warehouse"): having the row is having the key.</summary>
     [Table(Accessor = "Keys")]
     public partial struct Keys
     {

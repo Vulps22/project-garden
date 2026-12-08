@@ -462,6 +462,30 @@
       "storable": true,
       "dev_market": true,
       "sell_price": 0
+    },
+    {
+      "name": "backpack",
+      "display_name": "Backpack",
+      "key": "",
+      "stacks": false,
+      "storable": true,
+      "dev_market": true,
+      "sell_price": 0
     }
-  ]
+  ],
+  "installables": [
+    {
+      "install_id": "key.backpack",
+      "requires_id": "item.backpack",
+      "qty": 1
+    },
+    {
+      "install_id": "key.backpack",
+      "requires_id": "currency.thatch",
+      "qty": 5000
+    }
+  ],
+  "config": {
+    "installing_never_takes": "10"
+  }
 }

@@ -1,6 +1,7 @@
 // The item tables' first rows (docs/items.md → The tables), for the 2026-12 reset.
 //   node catalog.mjs export <db>  writes catalog.json from the old crop table
 //   node catalog.mjs load <db>    calls catalog_seed and catalog_item for every row of catalog.json
+//   node catalog.mjs extras <db>  adds the items a database lacks, sets every installable row and the install config
 // Run from stdb/. The database is always named, on maincloud, and spacetime.json is ignored.
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,10 +15,16 @@ const ITEMS = [
   { name: 'blank_scroll', display_name: 'Blank scroll', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
   { name: 'sps_receiver', display_name: 'SPS receiver', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
   { name: 'splif', display_name: 'Splif', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
+  { name: 'backpack', display_name: 'Backpack', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
 ];
+const INSTALLABLES = [
+  { install_id: 'key.backpack', requires_id: 'item.backpack', qty: 1 },
+  { install_id: 'key.backpack', requires_id: 'currency.thatch', qty: 5000 },
+];
+const CONFIG = { installing_never_takes: '10' };
 
 const [mode, db] = process.argv.slice(2);
-if (!db) { console.error('usage: node catalog.mjs export|load <db>'); process.exit(1); }
+if (!db) { console.error('usage: node catalog.mjs export|load|extras <db>'); process.exit(1); }
 const target = ['--no-config', '-s', 'maincloud', db];
 const spacetime = args => execFileSync('spacetime', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 const arg = value => JSON.stringify(value);
@@ -32,7 +39,7 @@ if (mode === 'export') {
       growth: c.growth_duration, ripen: c.ripen_duration, wither: c.wither_duration, upgrade_bonus: c.upgrade_bonus, buff_multiplier: c.buff_multiplier,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  writeFileSync('catalog.json', JSON.stringify({ seeds, items: ITEMS }, null, 2) + '\n');
+  writeFileSync('catalog.json', JSON.stringify({ seeds, items: ITEMS, installables: INSTALLABLES, config: CONFIG }, null, 2) + '\n');
   console.log(`catalog.json: ${seeds.length} seeds, ${ITEMS.length} items`);
 } else if (mode === 'load') {
   const { seeds, items } = JSON.parse(readFileSync('catalog.json', 'utf8'));
@@ -45,7 +52,23 @@ if (mode === 'export') {
     spacetime(['call', ...target, 'catalog_item', ...[i.name, i.display_name, i.key, i.stacks, i.storable, i.dev_market, i.sell_price].map(arg)]);
     console.log(`item.${i.name}`);
   }
+} else if (mode === 'extras') {
+  const { items, installables, config } = JSON.parse(readFileSync('catalog.json', 'utf8'));
+  const [have] = JSON.parse(spacetime(['sql', '--format', 'json', ...target, 'SELECT id FROM item']));
+  const present = new Set(have.rows.map(row => row[0]));
+  for (const i of items.filter(i => !present.has(`item.${i.name}`))) {
+    spacetime(['call', ...target, 'catalog_item', ...[i.name, i.display_name, i.key, i.stacks, i.storable, i.dev_market, i.sell_price].map(arg)]);
+    console.log(`item.${i.name}`);
+  }
+  for (const n of installables) {
+    spacetime(['call', ...target, 'admin_set_installable', ...[n.install_id, n.requires_id, n.qty].map(arg)]);
+    console.log(`${n.install_id} needs ${n.qty} ${n.requires_id}`);
+  }
+  for (const [key, value] of Object.entries(config)) {
+    spacetime(['call', ...target, 'admin_set_config', ...[key, value].map(arg)]);
+    console.log(`config ${key} = ${value}`);
+  }
 } else {
-  console.error('usage: node catalog.mjs export|load <db>');
+  console.error('usage: node catalog.mjs export|load|extras <db>');
   process.exit(1);
 }
