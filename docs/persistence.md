@@ -284,6 +284,10 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
   with `player` gone and the code on `player_next`; add `player` back with the new columns and a reducer moving the
   rows home; publish with `player_next` gone. No row is lost and `created_at` is kept. New rows are added by a
   one-use reducer, removed once it has run, or inserted by hand; `Init` seeds nothing.
+- **Tests and rehearsals run on a local database** (Vulps, 2026-12-08): `spacetime start`, then publish with
+  `--no-config -s local <db>`; for play mode, point `SpaceTimeDbClient`'s host and database at it without saving the
+  scene. Never a throwaway database on maincloud: creating and deleting them there costs money. Maincloud holds only
+  the live database.
 - **Every table carries `created_at` and `updated_at`,** for looking back at a player's history or dealing with a
   cheater. A new column goes at the very end of its table, with a default: the only change SpacetimeDB makes to a
   table with data in it without a migration. The world reads columns by position, so earlier ones never move.
