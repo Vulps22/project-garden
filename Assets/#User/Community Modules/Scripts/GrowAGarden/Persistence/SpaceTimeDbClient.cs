@@ -23,7 +23,7 @@ namespace Vulps.GrowAGarden.Persistence
         private const string PROTOCOL = "v1.json.spacetimedb";
         private const string TOKEN_KEY = "spacetimedb_token";
 
-        [Tooltip("The SpacetimeDB host, without a scheme.")]
+        [Tooltip("The SpacetimeDB host, without a scheme. 127.0.0.1:3000 for a local test database (docs/persistence.md).")]
         [SerializeField] private string _host = "maincloud.spacetimedb.com";
 
         [Tooltip("The database name, as published from stdb/.")]
@@ -168,11 +168,12 @@ namespace Vulps.GrowAGarden.Persistence
 
         private void Connect()
         {
-            string url = $"wss://{_host}/v1/database/{_database}/subscribe?compression=None";
+            string scheme = _host.StartsWith("127.0.0.1") || _host.StartsWith("localhost") ? "ws" : "wss";   // a local test database speaks plain websockets
+            string url = $"{scheme}://{_host}/v1/database/{_database}/subscribe?compression=None";
             if (!string.IsNullOrEmpty(_token)) url += "&token=" + Uri.EscapeDataString(_token);
 
             WebSocket socket = new WebSocket(url, PROTOCOL);
-            socket.SslConfiguration.EnabledSslProtocols = SslProtocols.Tls12;
+            if (scheme == "wss") socket.SslConfiguration.EnabledSslProtocols = SslProtocols.Tls12;
             socket.OnOpen += (_, __) => Enqueue(socket, InboundKind.Opened, null);
             socket.OnMessage += (_, e) => { if (e.IsText) Enqueue(socket, InboundKind.Message, e.Data); };
             socket.OnError += (_, e) => Enqueue(socket, InboundKind.Error, e.Message);

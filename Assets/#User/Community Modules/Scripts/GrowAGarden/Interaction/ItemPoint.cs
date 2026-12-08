@@ -13,18 +13,43 @@ using Vulps.GrowAGarden.Settings;
 
 namespace Vulps.GrowAGarden.Interaction
 {
+    /// <summary>What a hologram becomes once the unit it stands for has been put in.</summary>
+    public enum WhenFilled
+    {
+        Hide,
+        Solid,
+        SolidWhenInstalled,
+    }
+
+    /// <summary>One requirement's model, where it shows; repeated along stack for a requirement of many, wrapping every 20.</summary>
+    [Serializable]
+    public class Hologram
+    {
+        public GameObject model;
+        public string requiresId;
+        public Vector3 position;
+        public Vector3 rotation;
+        [Tooltip("Offset between repeats of this model for a requirement of many; zero for one.")]
+        public Vector3 stack;
+        [Tooltip("Offset between columns of 20 repeats.")]
+        public Vector3 wrap;
+        public WhenFilled whenFilled;
+    }
+
     /// <summary>
-    /// Where something is installed (docs/items.md → Item points). Each viewer sees their own state: the item's model as a
-    /// blue hologram with what it still needs, until it is installed and shows as itself. Items go in by being let go of
-    /// inside it; each currency has an "Add" button. The database keeps real progress; dev parts last the session.
+    /// Where something is installed (docs/items.md → Item points). Each viewer sees their own state: a hologram for each
+    /// unit still needed, at the place it acts, with what is still needed in front; items go in by being let go of inside
+    /// it, and each currency has an "Add" button. The database keeps real progress; dev parts last the session.
     /// </summary>
     public class ItemPoint : MonoBehaviour, IItemReceiver
     {
-        [Tooltip("What this installs, by the installable table's install_id (\"key.backpack\").")]
+        private const int COLUMN = 20;
+
+        [Tooltip("What this installs, by the installable table's install_id (\"key.backpack\", \"warehouse.bay\").")]
         [SerializeField] private string _installId;
 
-        [Tooltip("The item's model, textures included, placed where it sits once installed.")]
-        [SerializeField] private GameObject _model;
+        [Tooltip("The models shown for the requirements, textures included, each where it sits or acts.")]
+        [SerializeField] private Hologram[] _holograms = Array.Empty<Hologram>();
 
         [Tooltip("GrowAGarden/ItemHologram: the not-installed look.")]
         [SerializeField] private Shader _hologramShader;
@@ -40,11 +65,29 @@ namespace Vulps.GrowAGarden.Interaction
 
         private static readonly Color TINT = new Color(0.45f, 0.75f, 1f, 0.4f);
 
-        private readonly List<(Renderer renderer, Material[] own, Material[] hologram)> _looks = new List<(Renderer, Material[], Material[])>();
+        private readonly List<Unit> _units = new List<Unit>();
+        private readonly Dictionary<string, int> _stacks = new Dictionary<string, int>();
+        private readonly Dictionary<string, long> _had = new Dictionary<string, long>();
+        private Transform _shown;
+
+        private class Unit
+        {
+            public string requiresId;
+            public int index;
+            public WhenFilled whenFilled;
+            public GameObject root;
+            public List<(Renderer renderer, Material[] own, Material[] hologram)> looks = new List<(Renderer, Material[], Material[])>();
+        }
         private readonly Dictionary<string, SettingsButton> _buttons = new Dictionary<string, SettingsButton>();
         private readonly HashSet<uint> _offering = new HashSet<uint>();
         private bool _known;
         private bool _installed;
+
+        /// <summary>The local player has just put more of a requirement in: the point, the requirement, how much it now has.</summary>
+        public event Action<ItemPoint, string, long> Progressed;
+
+        /// <summary>Any item point has just had more of a requirement put in.</summary>
+        public static event Action<ItemPoint, string, long> AnyProgressed;
 
         /// <summary>This point's install has just been completed by the local player.</summary>
         public event Action<ItemPoint> Installed;
@@ -66,7 +109,7 @@ namespace Vulps.GrowAGarden.Interaction
 
         private void Awake()
         {
-            BuildModel();
+            BuildModels();
             if (_addButton != null) _addButton.gameObject.SetActive(false);
         }
 
@@ -74,6 +117,7 @@ namespace Vulps.GrowAGarden.Interaction
         {
             ItemEntity.LocalReleased += OnReleased;
             InstallSession.Changed += Refresh;
+            PersistenceBridge.LocalPlayerChanged += Refresh;
             ItemCatalog.CatalogChanged += Refresh;
             PersistenceBridge.PersistenceConnected += Refresh;
             Refresh();
@@ -83,30 +127,62 @@ namespace Vulps.GrowAGarden.Interaction
         {
             ItemEntity.LocalReleased -= OnReleased;
             InstallSession.Changed -= Refresh;
+            PersistenceBridge.LocalPlayerChanged -= Refresh;
             ItemCatalog.CatalogChanged -= Refresh;
             PersistenceBridge.PersistenceConnected -= Refresh;
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => ClearModels();
+
+        /// <summary>How many of a stacked hologram to show: the requirement's quantity, set by whoever knows it (the shed, for a bay).</summary>
+        public void SetStack(string requiresId, int count)
         {
-            foreach ((Renderer _, Material[] _, Material[] hologram) in _looks)
-                foreach (Material material in hologram) if (material != null) Destroy(material);
+            count = Math.Max(1, count);
+            if (_stacks.TryGetValue(requiresId, out int was) && was == count) return;
+            _stacks[requiresId] = count;
+            BuildModels();
+            Refresh();
         }
 
-        /// <summary>Places the model, without its colliders, and makes a hologram copy of each of its materials.</summary>
-        private void BuildModel()
+        /// <summary>Places every hologram's model, repeated for a stack, without colliders, and makes a hologram copy of each material.</summary>
+        private void BuildModels()
         {
-            if (_model == null) return;
-            GameObject model = Instantiate(_model, transform);
-            model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
-            foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+            ClearModels();
+            _shown = new GameObject("Holograms").transform;
+            _shown.SetParent(transform, false);
+            var next = new Dictionary<string, int>();
+            foreach (Hologram h in _holograms)
             {
-                Material[] own = r.sharedMaterials;
-                var hologram = new Material[own.Length];
-                for (int i = 0; i < own.Length; i++) hologram[i] = Hologram(own[i]);
-                _looks.Add((r, own, hologram));
+                if (h == null || h.model == null) continue;
+                int count = h.stack == Vector3.zero ? 1 : _stacks.TryGetValue(h.requiresId, out int n) ? n : 1;
+                for (int i = 0; i < count; i++)
+                {
+                    next.TryGetValue(h.requiresId, out int index);
+                    next[h.requiresId] = index + 1;
+                    GameObject model = Instantiate(h.model, _shown);
+                    model.transform.SetLocalPositionAndRotation(h.position + h.stack * (i % COLUMN) + h.wrap * (i / COLUMN), Quaternion.Euler(h.rotation));
+                    foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
+                    var unit = new Unit { requiresId = h.requiresId, index = index + 1, whenFilled = h.whenFilled, root = model };
+                    foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
+                    {
+                        Material[] own = r.sharedMaterials;
+                        var hologram = new Material[own.Length];
+                        for (int k = 0; k < own.Length; k++) hologram[k] = Hologram(own[k]);
+                        unit.looks.Add((r, own, hologram));
+                    }
+                    _units.Add(unit);
+                }
             }
+        }
+
+        private void ClearModels()
+        {
+            foreach (Unit unit in _units)
+                foreach ((Renderer _, Material[] _, Material[] hologram) in unit.looks)
+                    foreach (Material material in hologram) if (material != null) Destroy(material);
+            _units.Clear();
+            if (_shown != null) Destroy(_shown.gameObject);
+            _shown = null;
         }
 
         private Material Hologram(Material own)
@@ -129,8 +205,14 @@ namespace Vulps.GrowAGarden.Interaction
             if (this == null) return;
             bool ready = ItemCatalog.IsLoaded && PersistenceBridge.IsConnected;
             bool installed = ready && IsInstalled;
-            foreach ((Renderer r, Material[] own, Material[] hologram) in _looks)
-                if (r != null) r.sharedMaterials = installed ? own : hologram;
+            foreach (Unit unit in _units)
+            {
+                bool filled = installed || ready && InstallSession.Has(_installId, unit.requiresId) >= unit.index;
+                bool solid = unit.whenFilled == WhenFilled.Solid ? filled : unit.whenFilled == WhenFilled.SolidWhenInstalled && installed;
+                if (unit.root != null) unit.root.SetActive(!(filled && unit.whenFilled == WhenFilled.Hide));
+                foreach ((Renderer r, Material[] own, Material[] hologram) in unit.looks)
+                    if (r != null) r.sharedMaterials = solid ? own : hologram;
+            }
 
             IReadOnlyList<(string requiresId, long qty)> needs = ItemCatalog.RequirementsOf(_installId);
             if (_label != null)
@@ -140,6 +222,7 @@ namespace Vulps.GrowAGarden.Interaction
             }
             ShowButtons(ready && !installed, needs);
 
+            if (ready) Announce(needs);
             bool completed = _known && !_installed && installed;
             if (ready) { _known = true; _installed = installed; }
             if (!completed) return;
@@ -148,6 +231,23 @@ namespace Vulps.GrowAGarden.Interaction
             AnyInstalled?.Invoke(this);
         }
 
+        /// <summary>Raises Progressed for each requirement that has more in it than last seen; the first look only records.</summary>
+        private void Announce(IReadOnlyList<(string requiresId, long qty)> needs)
+        {
+            foreach ((string requiresId, long _) in needs)
+            {
+                long have = InstallSession.Has(_installId, requiresId);
+                bool seen = _had.TryGetValue(requiresId, out long had);
+                _had[requiresId] = have;
+                if (!seen || have <= had) continue;
+                Progressed?.Invoke(this, requiresId, have);
+                AnyProgressed?.Invoke(this, requiresId, have);
+            }
+        }
+
+        /// <summary>How much of a requirement the local player has this session.</summary>
+        public long Has(string requiresId) => InstallSession.Has(_installId, requiresId);
+
         private string Requirements(IReadOnlyList<(string requiresId, long qty)> needs)
         {
             var text = new StringBuilder("Requirements:");
@@ -155,7 +255,11 @@ namespace Vulps.GrowAGarden.Interaction
             {
                 text.Append("\n");
                 if (ItemIds.ScopeOf(requiresId) == "plant") text.Append($"Plant a {ItemCatalog.DisplayNameOf(requiresId)}");
-                else text.Append($"{ItemCatalog.DisplayNameOf(requiresId)} {Math.Min(InstallSession.Has(_installId, requiresId), qty)}/{qty}");
+                else
+                {
+                    long need = InstallCost.Qty(_installId, requiresId, qty);
+                    text.Append($"{ItemCatalog.DisplayNameOf(requiresId)} {Math.Min(InstallSession.Has(_installId, requiresId), need)}/{need}");
+                }
             }
             return text.ToString();
         }
@@ -178,15 +282,14 @@ namespace Vulps.GrowAGarden.Interaction
                     button.transform.localPosition = _addButton.transform.localPosition + Vector3.down * 0.12f * _buttons.Count;
                     _buttons[requiresId] = button;
                 }
-                button.gameObject.SetActive(open && InstallSession.Has(_installId, requiresId) < qty);
+                button.gameObject.SetActive(open && InstallSession.Has(_installId, requiresId) < InstallCost.Qty(_installId, requiresId, qty));
             }
         }
 
         /// <summary>Puts this player's currency towards the install: practice Thatch first, for the session, then real.</summary>
         private void AddCurrency(string currencyId)
         {
-            long qty = ItemCatalog.RequirementsOf(_installId).FirstOrDefault(n => n.requiresId == currencyId).qty;
-            long need = qty - InstallSession.Has(_installId, currencyId);
+            long need = InstallSession.Needs(_installId, currencyId) - InstallSession.Has(_installId, currencyId);
             if (need <= 0) return;
             long practice = Math.Min(need, Practice());
             if (practice > 0)
@@ -242,7 +345,7 @@ namespace Vulps.GrowAGarden.Interaction
         {
             if (IsInstalled) return false;
             foreach ((string requiresId, long qty) in ItemCatalog.RequirementsOf(_installId))
-                if (requiresId == item.Id) return InstallSession.Has(_installId, requiresId) < qty;
+                if (requiresId == item.Id) return InstallSession.Has(_installId, requiresId) < InstallCost.Qty(_installId, requiresId, qty);
             return false;
         }
 
