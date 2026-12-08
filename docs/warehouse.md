@@ -21,7 +21,7 @@ the world, opens it **for good**: the unlock is recorded on the player's account
 open for them in every session. A one-time purchase priced as a gut punch, on a scoreboard that ranks current Thatch
 ([[scoreboard]]).
 
-**Opening it** (2026-11-17, replacing the vines: there is no room for them). Unlocking is a key, `warehouse`
+**Opening it** (2026-12-08, through items: [[items#The warehouse|items → The warehouse]]; the seed is dropped). Before that (2026-11-17, replacing the vines: there is no room for them). Unlocking is a key, `warehouse`
 ([[persistence]]): when it is given, the boards across the shed door fall to the ground and fade away and the door
 swings open, seen only by the player unlocking it. [[warehouse-interior]].
 

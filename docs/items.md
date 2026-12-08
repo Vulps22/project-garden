@@ -105,7 +105,9 @@ Ids and numbers there are examples, not decisions. Ids are scoped: `key.<name>`,
 
 ## The warehouse
 
-**Status (2026-12-08):** designed with Vulps, not built.
+**Status (2026-12-08):** built, not published; tested in play mode against a local database with dev parts (planks off one by one, the crowbar wedge, the door opening, bays 1 and 2 at 5/100 and 10/500). Not yet in the loot pool.
+
+- **As built:** `WarehouseShed` (two door planks, `DoorPoint`, `BayPoint`), `ItemPoint` holograms per requirement with `Progressed`, `InstallCost` (the bay formula, also in `Installs.cs`), items `Hammer`, `Plank`, `Crowbar` on the dev market. The interior is one cell larger than the bays: the next bay's cell, where the column stands. Bays count tiles, as before, so every other bay is an aisle rather than a shelf ([[warehouse-interior]]).
 
 The warehouse goes into the loot pool first: its mechanics are nearly built. Its materials are items found on islands.
 
