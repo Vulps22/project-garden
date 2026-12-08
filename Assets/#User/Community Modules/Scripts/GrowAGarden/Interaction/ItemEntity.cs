@@ -1,5 +1,6 @@
 using Fusion;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using Vulps.GrowAGarden.Motion;
 
@@ -24,6 +25,9 @@ namespace Vulps.GrowAGarden.Interaction
         private Collider[] _colliders;
         private XRGrabInteractableRef _grab;
 
+        /// <summary>A hand on this client let go of an item: where it was dropped decides what happens to it (an item point).</summary>
+        public static event System.Action<ItemEntity> LocalReleased;
+
         /// <summary>Raised on every client once the database has paid for it, before it ends.</summary>
         public event System.Action Sold;
 
@@ -46,7 +50,15 @@ namespace Vulps.GrowAGarden.Interaction
         {
             _source = GetComponent<ISaleSource>();
             _grab = new XRGrabInteractableRef(gameObject);
+            if (TryGetComponent(out XRGrabInteractable grab)) grab.selectExited.AddListener(OnReleased);
         }
+
+        private void OnDestroy()
+        {
+            if (TryGetComponent(out XRGrabInteractable grab)) grab.selectExited.RemoveListener(OnReleased);
+        }
+
+        private void OnReleased(SelectExitEventArgs args) => LocalReleased?.Invoke(this);
 
         /// <summary>Takes the item out of the world while a sale is decided, or puts it back. Runs on every client.</summary>
         public void SetPending(bool pending)

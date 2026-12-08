@@ -18,8 +18,9 @@ namespace Vulps.GrowAGarden.Persistence
         private const string ROOM_PLAYERS = "room_players";
         private const string MY_KEYS = "my_keys";
         private const string MY_DEV_ITEMS = "my_dev_items";
+        private const string MY_INSTALLED = "my_installed";
 
-        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}", $"SELECT * FROM {MY_KEYS}", $"SELECT * FROM {MY_DEV_ITEMS}" };
+        private static readonly List<string> _queries = new List<string> { $"SELECT * FROM {MY_PLAYER}", $"SELECT * FROM {CONFIG}", $"SELECT * FROM {ROOM_PLAYERS}", $"SELECT * FROM {MY_KEYS}", $"SELECT * FROM {MY_DEV_ITEMS}", $"SELECT * FROM {MY_INSTALLED}" };
         private static readonly List<(string somniumId, string name, long thatch)> _roomPlayers = new List<(string, string, long)>();
 
         private static SpaceTimeDbClient _client;
@@ -28,7 +29,7 @@ namespace Vulps.GrowAGarden.Persistence
         /// <summary>This player's row: who they are, their Thatch and their warehouse bays. Not Exists until it has arrived.</summary>
         public static PersistedPlayer LocalPlayer { get; private set; }
 
-        /// <summary>Whether this player holds a key ("warehouse"): a row in the keys table.</summary>
+        /// <summary>Whether this player holds a key ("key.warehouse"): a row in the keys table.</summary>
         public static bool HasKey(string key) => Rows(MY_KEYS).Any(row => (string)row[1] == key);
 
         /// <summary>Whether an item in this room is a dev item (Developer Market, bought with practice Thatch, or grown from either).</summary>
@@ -36,6 +37,16 @@ namespace Vulps.GrowAGarden.Persistence
 
         /// <summary>This player was given a key or lost one.</summary>
         public static event Action KeysChanged;
+
+        /// <summary>How much of one requirement of an install this player has put in, saved between sessions.</summary>
+        public static long Installed(string installId, string requiresId)
+        {
+            JArray row = Rows(MY_INSTALLED).FirstOrDefault(r => (string)r[2] == installId && (string)r[3] == requiresId);
+            return row == null ? 0 : (long)row[4];
+        }
+
+        /// <summary>This player's saved install progress changed.</summary>
+        public static event Action InstalledChanged;
 
         /// <summary>This player's row arrived or changed.</summary>
         public static event Action LocalPlayerChanged;
@@ -199,6 +210,7 @@ namespace Vulps.GrowAGarden.Persistence
             if (table == MY_PLAYER) ReadLocalPlayer();
             else if (table == ROOM_PLAYERS) ReadRoomPlayers();
             else if (table == MY_KEYS) KeysChanged?.Invoke();
+            else if (table == MY_INSTALLED) InstalledChanged?.Invoke();
             TableChanged?.Invoke(table);
         }
 

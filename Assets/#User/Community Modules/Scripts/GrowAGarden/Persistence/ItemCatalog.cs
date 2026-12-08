@@ -51,12 +51,16 @@ namespace Vulps.GrowAGarden.Persistence
         private const string BUYABLE = "buyable";
         private const string SELLABLE = "sellable";
         private const string LOOTABLE = "lootable";
-        private static readonly string[] TABLES = { SEED, PLANT, CROP, ITEM, BUYABLE, SELLABLE, LOOTABLE };
+        private const string INSTALLABLE = "installable";
+        private static readonly string[] TABLES = { SEED, PLANT, CROP, ITEM, BUYABLE, SELLABLE, LOOTABLE, INSTALLABLE };
 
         private static readonly Dictionary<string, ItemValues> _seeds = new Dictionary<string, ItemValues>();
         private static readonly HashSet<string> _devMarket = new HashSet<string>();
         private static readonly HashSet<string> _sellable = new HashSet<string>();
         private static readonly List<(string id, float weight)> _loot = new List<(string, float)>();
+        private static readonly Dictionary<string, string> _names = new Dictionary<string, string>();
+        private static readonly Dictionary<string, List<(string requiresId, long qty)>> _requirements = new Dictionary<string, List<(string, long)>>();
+        private static readonly IReadOnlyList<(string requiresId, long qty)> NONE = new List<(string, long)>();
         private static readonly HashSet<SeedDefinition> _registered = new HashSet<SeedDefinition>();
         private static bool _subscribed;
 
@@ -74,6 +78,25 @@ namespace Vulps.GrowAGarden.Persistence
 
         /// <summary>What an island socket may hold instead of a buy point, each with its share of the socket roll, in id order.</summary>
         public static IReadOnlyList<(string id, float weight)> Loot => _loot;
+
+        /// <summary>What an install needs, things first and currencies last, each in id order; empty when it is unknown.</summary>
+        public static IReadOnlyList<(string requiresId, long qty)> RequirementsOf(string installId) =>
+            _requirements.TryGetValue(installId ?? string.Empty, out List<(string, long)> needs) ? needs : NONE;
+
+        /// <summary>
+        /// What to call an id: a seed, crop or item by its row, a plant by its seed's name, anything else (a currency) by its
+        /// name with each word capitalised ("currency.gold_coin" is "Gold Coin").
+        /// </summary>
+        public static string DisplayNameOf(string id) => _names.TryGetValue(id ?? string.Empty, out string name) ? name : Words(id);
+
+        /// <summary>An id's name with each word capitalised.</summary>
+        public static string Words(string id)
+        {
+            string[] words = Interaction.ItemIds.NameOf(id).Split('_');
+            for (int i = 0; i < words.Length; i++)
+                if (words[i].Length > 0) words[i] = char.ToUpperInvariant(words[i][0]) + words[i].Substring(1);
+            return string.Join(" ", words);
+        }
 
         /// <summary>A live definition: gets its values now if the tables are in, and on every change.</summary>
         public static void Register(SeedDefinition definition)
@@ -114,6 +137,8 @@ namespace Vulps.GrowAGarden.Persistence
             _loot.Clear();
             foreach (JArray row in PersistenceBridge.Rows(LOOTABLE)) _loot.Add(((string)row[0], (float)(double)row[1]));
             _loot.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            ReadNames();
+            ReadRequirements();
             foreach (JArray row in PersistenceBridge.Rows(SEED))
             {
                 try
@@ -141,9 +166,37 @@ namespace Vulps.GrowAGarden.Persistence
             _registered.RemoveWhere(definition => definition == null);
             foreach (SeedDefinition definition in _registered) ApplyTo(definition);
 
-            Logger.Info($"Rebuild() 'ItemCatalog' — {_seeds.Count} seeds, {_sellable.Count} sellable, {_loot.Count} loot, {_devMarket.Count} on the dev market");
+            Logger.Info($"Rebuild() 'ItemCatalog' — {_seeds.Count} seeds, {_sellable.Count} sellable, {_loot.Count} loot, {_requirements.Count} installs, {_devMarket.Count} on the dev market");
             CatalogChanged?.Invoke();
         }
+
+        private static void ReadNames()
+        {
+            _names.Clear();
+            foreach (JArray row in PersistenceBridge.Rows(SEED))
+            {
+                _names[(string)row[0]] = (string)row[1];
+                _names[(string)row[4]] = (string)row[1];
+            }
+            foreach (JArray row in PersistenceBridge.Rows(CROP)) _names[(string)row[0]] = (string)row[1];
+            foreach (JArray row in PersistenceBridge.Rows(ITEM)) _names[(string)row[0]] = (string)row[1];
+        }
+
+        private static void ReadRequirements()
+        {
+            _requirements.Clear();
+            foreach (JArray row in PersistenceBridge.Rows(INSTALLABLE))
+            {
+                string installId = (string)row[1];
+                if (!_requirements.TryGetValue(installId, out List<(string, long)> needs)) _requirements[installId] = needs = new List<(string, long)>();
+                needs.Add(((string)row[2], (long)row[3]));
+            }
+            foreach (List<(string requiresId, long qty)> needs in _requirements.Values)
+                needs.Sort((a, b) => IsCurrency(a.requiresId) != IsCurrency(b.requiresId) ? (IsCurrency(a.requiresId) ? 1 : -1) : string.CompareOrdinal(a.requiresId, b.requiresId));
+        }
+
+        /// <summary>Whether an id names a currency ("currency.thatch").</summary>
+        public static bool IsCurrency(string id) => Interaction.ItemIds.ScopeOf(id) == "currency";
 
         private static Dictionary<string, JArray> ById(string table)
         {

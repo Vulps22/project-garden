@@ -23,7 +23,7 @@ namespace Vulps.GrowAGarden.Warehouse
     /// </summary>
     public class WarehouseShed : MonoBehaviour
     {
-        private const string KEY = "warehouse";
+        private const string KEY = "key.warehouse";
         private const string STORED = "my_warehouse";
         private const int BOXES_PER_BAY = 8;
         private const float SHOWN_SIZE = 0.45f;   // a stored item is shrunk to fit its 0.5 m box if bigger
