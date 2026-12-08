@@ -59,7 +59,7 @@ namespace Vulps.GrowAGarden.Interaction
         [SerializeField] private TMP_Text _label;
 
         [Tooltip("A disabled button copied once for each currency requirement; its text is set to \"Add <Currency>\".")]
-        [SerializeField] private SettingsButton _addButton;
+        [SerializeField] private GrabButton _addButton;
 
         private static readonly Color TINT = new Color(0.45f, 0.75f, 1f, 0.4f);
 
@@ -76,7 +76,7 @@ namespace Vulps.GrowAGarden.Interaction
             public GameObject root;
             public List<(Renderer renderer, Material[] own, Material[] hologram)> looks = new List<(Renderer, Material[], Material[])>();
         }
-        private readonly Dictionary<string, SettingsButton> _buttons = new Dictionary<string, SettingsButton>();
+        private readonly Dictionary<string, GrabButton> _buttons = new Dictionary<string, GrabButton>();
         private readonly HashSet<uint> _offering = new HashSet<uint>();
         private bool _known;
         private bool _installed;
@@ -274,7 +274,7 @@ namespace Vulps.GrowAGarden.Interaction
             foreach ((string requiresId, long qty) in needs)
             {
                 if (!ItemCatalog.IsCurrency(requiresId)) continue;
-                if (!_buttons.TryGetValue(requiresId, out SettingsButton button))
+                if (!_buttons.TryGetValue(requiresId, out GrabButton button))
                 {
                     button = Instantiate(_addButton, _addButton.transform.parent);
                     button.name = $"Add {ItemCatalog.Words(requiresId)}";
