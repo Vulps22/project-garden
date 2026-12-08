@@ -1,7 +1,7 @@
 // The item tables' first rows (docs/items.md → The tables), for the 2026-12 reset.
 //   node catalog.mjs export <db>  writes catalog.json from the old crop table
 //   node catalog.mjs load <db>    calls catalog_seed and catalog_item for every row of catalog.json
-//   node catalog.mjs extras <db>  adds the items a database lacks, sets every installable row and the install config
+//   node catalog.mjs extras <db>  adds the items a database lacks, sets every installable and lootable row and the config
 // Run from stdb/. The database is always named and spacetime.json is ignored; it is on maincloud unless SERVER names
 // another (SERVER=local for a local test database).
 import { execFileSync } from 'node:child_process';
@@ -31,6 +31,12 @@ const INSTALLABLES = [
   { install_id: 'warehouse.bay', requires_id: 'currency.thatch', qty: 100 },
 ];
 const CONFIG = { installing_never_takes: '10' };
+const LOOTABLES = [
+  { id: 'item.plank', spawn_weight: 6 },
+  { id: 'item.hammer', spawn_weight: 3 },
+  { id: 'item.crowbar', spawn_weight: 2 },
+  { id: 'item.backpack', spawn_weight: 1 },
+];
 
 const [mode, db] = process.argv.slice(2);
 if (!db) { console.error('usage: node catalog.mjs export|load|extras <db>'); process.exit(1); }
@@ -48,7 +54,7 @@ if (mode === 'export') {
       growth: c.growth_duration, ripen: c.ripen_duration, wither: c.wither_duration, upgrade_bonus: c.upgrade_bonus, buff_multiplier: c.buff_multiplier,
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  writeFileSync('catalog.json', JSON.stringify({ seeds, items: ITEMS, installables: INSTALLABLES, config: CONFIG }, null, 2) + '\n');
+  writeFileSync('catalog.json', JSON.stringify({ seeds, items: ITEMS, installables: INSTALLABLES, config: CONFIG, lootables: LOOTABLES }, null, 2) + '\n');
   console.log(`catalog.json: ${seeds.length} seeds, ${ITEMS.length} items`);
 } else if (mode === 'load') {
   const { seeds, items } = JSON.parse(readFileSync('catalog.json', 'utf8'));
@@ -62,7 +68,7 @@ if (mode === 'export') {
     console.log(`item.${i.name}`);
   }
 } else if (mode === 'extras') {
-  const { items, installables, config } = JSON.parse(readFileSync('catalog.json', 'utf8'));
+  const { items, installables, config, lootables } = JSON.parse(readFileSync('catalog.json', 'utf8'));
   const [have] = JSON.parse(spacetime(['sql', '--format', 'json', ...target, 'SELECT id FROM item']));
   const present = new Set(have.rows.map(row => row[0]));
   for (const i of items.filter(i => !present.has(`item.${i.name}`))) {
@@ -72,6 +78,10 @@ if (mode === 'export') {
   for (const n of installables) {
     spacetime(['call', ...target, 'admin_set_installable', ...[n.install_id, n.requires_id, n.qty].map(arg)]);
     console.log(`${n.install_id} needs ${n.qty} ${n.requires_id}`);
+  }
+  for (const l of lootables) {
+    spacetime(['call', ...target, 'admin_set_lootable', ...[l.id, l.spawn_weight].map(arg)]);
+    console.log(`${l.id} is loot at ${l.spawn_weight}`);
   }
   for (const [key, value] of Object.entries(config)) {
     spacetime(['call', ...target, 'admin_set_config', ...[key, value].map(arg)]);

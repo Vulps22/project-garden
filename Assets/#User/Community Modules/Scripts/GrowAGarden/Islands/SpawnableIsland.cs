@@ -18,6 +18,9 @@ namespace Vulps.GrowAGarden.Islands
         [SerializeField] private IslandCategory _category = IslandCategory.Outcrop;
 
 
+        private const float LOOT_SHARE = 0.12f;            // of an ordinary island's open sockets, how many hold an item
+        private const float LANDMARK_LOOT_SHARE = 0.3f;    // and of a landmark's
+
         private BuyPointSocket[] _sockets;
 
         /// <summary>The grid cell the field placed this in. Set at runtime; a prefab or a hand-placed island has none.</summary>
@@ -49,7 +52,8 @@ namespace Vulps.GrowAGarden.Islands
         /// <summary>
         /// Puts buy points on the sockets a hash picks, each with a rarity from 1 to 100; same hash, same buy points, on every
         /// client. An ordinary island opens none to all, leaning common. A landmark opens at least half, leaning to all, and
-        /// leans rare: none below x10, about half above x40.
+        /// leans rare: none below x10, about half above x40. Of the sockets opened, the hash gives a few an item instead
+        /// (docs/items.md), more on a landmark; buy points stay far the commoner.
         /// </summary>
         public void OpenBuyPoints(ulong hash, BuyPoint prefab, bool landmark = false)
         {
@@ -71,6 +75,11 @@ namespace Vulps.GrowAGarden.Islands
             for (int i = 0; i < count; i++)
             {
                 int socket = order[i];
+                if (HasCell && IslandField.Unit(hash, (uint)(2000 + socket)) < (landmark ? LANDMARK_LOOT_SHARE : LOOT_SHARE))
+                {
+                    sockets[socket].OpenLoot(BuyPointId.Island(Cell, (byte)socket), IslandField.Unit(hash, (uint)(3000 + socket)));
+                    continue;
+                }
                 // Most buy points lean common and a few lean rare: x1 to x100, half of them x7 or below.
                 float u = IslandField.Unit(hash, (uint)(1000 + socket));
                 int rarity = landmark ? 10 + Mathf.Min(90, (int)(Mathf.Pow(u, 1.6f) * 91f)) : 1 + Mathf.Min(99, (int)(Mathf.Pow(u, 4f) * 100f));

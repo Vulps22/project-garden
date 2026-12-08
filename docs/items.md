@@ -17,6 +17,7 @@ the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an
 **Status (2026-11-30):** refined with Vulps, not built.
 
 - **A socket rolls a buy point, an item, or nothing.** About one island in twenty holds an item; landmarks more often.
+  **Built (2026-12-08, not published, untested in-world):** the sockets the seed opens keep their old odds; of those, 12% hold an item instead of a buy point (30% on a landmark). The item is picked by `lootable` weight (plank 6, hammer 3, crowbar 2, backpack 1). The first client to load the socket registers it (`register_loot`); the master spawns the item once, hanging at the socket, when someone is within 30 m, and records it (`loot_spawned`), so it never comes back in that instance. Taking hold of it takes it off the socket. `Islands/LootKeeper`, `stdb/spacetimedb/Loot.cs`.
 - **Free to take, sold for a little.** An item costs nothing and sells for a little Thatch at any sell point.
 - **Found once.** An item taken from its socket is not put back for the rest of the session in that instance.
 - **Installed at an item point, not planted** ([[#Item points]]): the backpack hangs on a coatrack in the hut.

@@ -1100,6 +1100,7 @@ public static partial class Module
         SaveUpgrades(ctx, ctx.Db.PlantSlot.InstanceId.Filter(instance).ToList());
         foreach (string key in ctx.Db.PlantSlot.InstanceId.Filter(instance).Select(slot => slot.Key).ToList()) ctx.Db.PlantSlot.Key.Delete(key);
         CloseDev(ctx, instance);
+        CloseLoot(ctx, instance);
         foreach (SeedRow seed in ctx.Db.Seed.Iter().Where(seed => seed.Singleton && seed.SentTo == instance).ToList())
         {
             SeedRow back = seed;

@@ -539,5 +539,23 @@
   ],
   "config": {
     "installing_never_takes": "10"
-  }
+  },
+  "lootables": [
+    {
+      "id": "item.plank",
+      "spawn_weight": 6
+    },
+    {
+      "id": "item.hammer",
+      "spawn_weight": 3
+    },
+    {
+      "id": "item.crowbar",
+      "spawn_weight": 2
+    },
+    {
+      "id": "item.backpack",
+      "spawn_weight": 1
+    }
+  ]
 }
