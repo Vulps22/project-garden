@@ -9,8 +9,8 @@ tags:
 
 Everything that can be dropped in the world is an item: an `ItemEntity`, scoped `item.` (not a plant), `seed.` (not
 grown) or `crop.` (harvested). This doc is mostly about items in the `item.` scope found on an island's buy point
-socket, carried to the hut and kept there: while one is in the hut, its owner has its upgrade in every session from
-the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an item is not.
+socket, carried home and installed at an item point: once installed, its owner has what it gives in every session from
+the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an install is for good.
 
 ## The design
 
@@ -19,12 +19,9 @@ the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an
 - **A socket rolls a buy point, an item, or nothing.** About one island in twenty holds an item; landmarks more often.
 - **Free to take, sold for a little.** An item costs nothing and sells for a little Thatch at any sell point.
 - **Found once.** An item taken from its socket is not put back for the rest of the session in that instance.
-- **Delivered to the hut, not planted.** Carried into a hut, it is installed: its owner gets its upgrade, and the hut's
-  interior changes for good (the backpack hangs on a coatrack by the door).
-- **Every viewer sees their own items** in every hut, as with the warehouse: the fixtures are a local rendering of the
-  viewer's own keys, and nothing about them goes on the wire.
-- **Removed, it stops.** Taking the item off its fixture and out of the hut cancels its upgrade and puts it back in
-  the hand. Loose at the end of the session, it is lost, unless it was put in the warehouse.
+- **Installed at an item point, not planted** ([[#Item points]]): the backpack hangs on a coatrack in the hut.
+- **Installed for good.** An install is permanent; nothing takes it back out.
+- **Loose at the end of the session, an item is lost,** unless it was put in the warehouse.
 - **One of a kind, or stacking: each item says which.** Backpacks stack: more backpacks, more space. Nails and
   wooden planks stack too, and grow the warehouse.
 - **Items unlock the warehouse;** the warehouse seed is dropped.
@@ -47,9 +44,62 @@ A small warehouse worn on the back, for one session.
   in the database and despawns it from the world; opening spawns it back into its bubbles.
 - **Cleared when the Plot clears** ([[plot-ownership#Departures|plot-ownership → Departures]]). The warehouse keeps
   things between sessions; the backpack does not.
-- **Fewer backpacks, less space:** taking one out of the hut or selling it loses whatever no longer fits. It is gone.
 - **Seen by everyone:** the backpack on a back and an open grid are in the world like any carried thing, and what is
   in an open bubble is a spawned `ItemEntity`.
+
+## Item points
+
+**Status (2026-12-08):** designed with Vulps, not built.
+
+A player finds an item lying on the ground, picks it up for free, carries it home ("carry" covers the backpack, once
+there is one) and puts it into the matching item point.
+
+- **`ItemPoint` is a component on a game object** holding an `install_id` and the item's model (its FBX, textures
+  included), set by hand when the point is placed. It installs whatever that `install_id` names: today keys (`key.backpack`), one day anything
+  (a plant, furniture); each new kind's behaviour is designed when it is needed.
+- **Each viewer sees their own state.** Not installed: a hologram of the item where it will be once installed (the
+  backpack hanging on the coatrack), blue and transparent, not a distorted digital one: the model drawn with its own
+  textures through a hologram shader that tints them blue and makes them see-through. Installed, the model shows its
+  own materials. In front of it, the requirements and the progress on each:
+
+  ```
+  Requirements:
+      Backpack 0/1
+      Thatch 0/5000
+  ```
+- **Items go in by letting go of them** while they intersect the point. Each one is used up. Once a requirement is
+  full, the point refuses more of it and leaves the extra where it fell.
+- **A currency requirement has an "Add [Currency]" button,** named from its id with each word capitalised
+  (`currency.thatch` "Add Thatch", `currency.gold_coin` "Add Gold Coin"). It takes as much as it can towards the
+  requirement, never leaving the player with less than the `installing_never_takes` config row.
+- **A plant requirement** would read "Plant a [Plant name]"; how it is met is designed when one is needed.
+- **Progress is kept between sessions,** per player, in `player_installed`.
+- **Complete, it installs for good.** A `key.*` install writes `key.<name>` to `keys`: from then on the player has a
+  backpack.
+- **Installing fires an event from the `ItemPoint`** (`Installed`, and a static `AnyInstalled`), so other things can
+  react: later, the warehouse shed hearing a hammer take a plank off its door, a crowbar opening it. `IsInstalled`
+  answers for anything that arrives after the event.
+- **Dev items and practice Thatch count, for the session only:** held in the client's memory, never sent to the
+  database. An install they complete works for that session; the real contributions stay saved, the dev ones are
+  gone next session (or on leaving and rejoining).
+
+**The tables:**
+
+| Table | Columns |
+|---|---|
+| `installable` | `install_id`, `requires_id`, `qty`: what an install needs, one row per requirement |
+| `player_installed` | `somnium_id`, `install_id`, `requires_id`, `qty`: how much of it a player has put in |
+
+```
+installable
+key.backpack  | item.backpack   | 1
+key.backpack  | currency.thatch | 5000
+key.warehouse | item.plank      | 10
+key.warehouse | item.hammer     | 3
+key.warehouse | currency.thatch | 20000
+```
+
+Ids and numbers there are examples, not decisions. Ids are scoped: `key.<name>`, `currency.<name>`.
 
 ## The tables
 
@@ -64,13 +114,13 @@ A small warehouse worn on the back, for one session.
     than a seed could one day be planted ([[todolist]]: the sword). The Almanac is keyed by plant: one entry counts
     its seeds planted, its harvests and its crops sold.
   - `Crop`: the produce after harvest; only its name for now.
-  - `Item`: the key it grants, whether it stacks. Scrolls are items too, and the SPS receiver: on the dev market and
-    nothing else.
-- **A trait with data of its own is a table:** `Buyable` (id, price, buy point weight), `Sellable` (id, price),
-  `Lootable` (id, socket weight). A row is the trait; no row, no trait. The buy point roll reads `Buyable`, the socket
-  roll reads `Lootable`, so a scroll can never be sold or rolled.
-- **A yes/no is a flag** on each scope table: `storable` and `dev_market`, defaulting to false. The dev market shows
-  exactly what `dev_market` marks.
+  - `Item`: whether it stacks. Scrolls are items too, and the SPS receiver: on the dev market and nothing else.
+- **`buyable` (id, price, buy point weight) and `sellable` (id, price) are tables of their own,** because more than one
+  scope can be bought or sold (Vulps). **`lootable` (id, socket weight) is a table too.** A row is the trait; no row,
+  no trait. The buy point roll reads `buyable`, the socket roll reads `lootable`, so a scroll can never be sold or
+  rolled.
+- **`storable` and `dev_market` are flags** on each scope table, defaulting to false. The dev market shows exactly
+  what `dev_market` marks.
 - **Everything the dev market spawns carries the dev flag,** on its `ItemEntity`, and keeps it through everything it
   becomes (a dev seed's plant and crops, as `Produce.InheritDev` does today). Dev things are never stored and never
   counted in the Almanac.
@@ -106,20 +156,11 @@ A small warehouse worn on the back, for one session.
   reducer; a crop's value comes from the world (`ISaleSource.SellValue`: its buffs and upgrades), bounded by the
   reducer.
 - **The roll** extends `SpawnableIsland.OpenBuyPoints`: the same hash decides, per socket, buy point, item or nothing,
-  and which item, by the Item table's weights. Every client agrees and nothing is sent ([[procgen-islands]]).
+  and which item, by `lootable`'s weights. Every client agrees and nothing is sent ([[procgen-islands]]).
 - **Taken once** is a row per instance and socket, like an island buy point staying sold
   ([[persistence#SpacetimeDB|persistence → SpacetimeDB]]). The master spawns the item when the row says it is there
   (`WorldBridge.Spawn` is master-only).
-- **An installed item is a key.** Installing gives the player the item's row in `Keys`; removing deletes it. Having
-  the row is having the upgrade, so it applies on join with no new state, and the world already listens
-  (`KeysChanged`, `my_keys`). The warehouse unlock is the key `warehouse` today ([[warehouse-interior]]).
-- **`install_item` and `remove_item`** are the only player-facing ways to change a key. `install_item` refuses an item
-  that is not in the caller's instance, or a one-of-a-kind item the caller already has; `remove_item` refuses a key
-  the caller does not hold. `GrantKey` and `RevokeKey` stay Vulps's.
-- **The hut accepts, it does not observe:** an install zone in the hut, like `DeedClaimZone`, asks; the reducer
-  decides; the item despawns on success and is refused back to the hand otherwise.
-- **Each item has a fixture** in the `GardenIsland` hut prefab, off by default and shown while the viewer holds its key.
-  Grabbing the item off its fixture asks `remove_item`, and the master spawns the physical item in the hand.
+- **Installing** is [[#Item points]].
 - **Storable:** the warehouse and the backpack hold anything by its `ItemEntity` id.
 - **The backpack's bubbles** are rows like the warehouse's, a player's bubble (0 to 8) holding an `ItemEntity` id, in a
   table of their own so the warehouse never sees them. Closing is the warehouse's store with nine boxes; opening is its
