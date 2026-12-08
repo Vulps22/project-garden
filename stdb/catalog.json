@@ -471,6 +471,33 @@
       "storable": true,
       "dev_market": true,
       "sell_price": 0
+    },
+    {
+      "name": "hammer",
+      "display_name": "Hammer",
+      "key": "",
+      "stacks": false,
+      "storable": true,
+      "dev_market": true,
+      "sell_price": 0
+    },
+    {
+      "name": "crowbar",
+      "display_name": "Crowbar",
+      "key": "",
+      "stacks": false,
+      "storable": true,
+      "dev_market": true,
+      "sell_price": 0
+    },
+    {
+      "name": "plank",
+      "display_name": "Wooden Plank",
+      "key": "",
+      "stacks": false,
+      "storable": true,
+      "dev_market": true,
+      "sell_price": 0
     }
   ],
   "installables": [
@@ -483,6 +510,31 @@
       "install_id": "key.backpack",
       "requires_id": "currency.thatch",
       "qty": 5000
+    },
+    {
+      "install_id": "key.warehouse",
+      "requires_id": "item.hammer",
+      "qty": 2
+    },
+    {
+      "install_id": "key.warehouse",
+      "requires_id": "item.crowbar",
+      "qty": 1
+    },
+    {
+      "install_id": "key.warehouse",
+      "requires_id": "currency.thatch",
+      "qty": 15000
+    },
+    {
+      "install_id": "warehouse.bay",
+      "requires_id": "item.plank",
+      "qty": 5
+    },
+    {
+      "install_id": "warehouse.bay",
+      "requires_id": "currency.thatch",
+      "qty": 100
     }
   ],
   "config": {

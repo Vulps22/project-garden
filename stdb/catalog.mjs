@@ -2,7 +2,8 @@
 //   node catalog.mjs export <db>  writes catalog.json from the old crop table
 //   node catalog.mjs load <db>    calls catalog_seed and catalog_item for every row of catalog.json
 //   node catalog.mjs extras <db>  adds the items a database lacks, sets every installable row and the install config
-// Run from stdb/. The database is always named, on maincloud, and spacetime.json is ignored.
+// Run from stdb/. The database is always named and spacetime.json is ignored; it is on maincloud unless SERVER names
+// another (SERVER=local for a local test database).
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -16,16 +17,24 @@ const ITEMS = [
   { name: 'sps_receiver', display_name: 'SPS receiver', key: '', stacks: false, storable: false, dev_market: true, sell_price: 0 },
   { name: 'splif', display_name: 'Splif', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
   { name: 'backpack', display_name: 'Backpack', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
+  { name: 'hammer', display_name: 'Hammer', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
+  { name: 'crowbar', display_name: 'Crowbar', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
+  { name: 'plank', display_name: 'Wooden Plank', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
 ];
 const INSTALLABLES = [
   { install_id: 'key.backpack', requires_id: 'item.backpack', qty: 1 },
   { install_id: 'key.backpack', requires_id: 'currency.thatch', qty: 5000 },
+  { install_id: 'key.warehouse', requires_id: 'item.hammer', qty: 2 },
+  { install_id: 'key.warehouse', requires_id: 'item.crowbar', qty: 1 },
+  { install_id: 'key.warehouse', requires_id: 'currency.thatch', qty: 15000 },
+  { install_id: 'warehouse.bay', requires_id: 'item.plank', qty: 5 },
+  { install_id: 'warehouse.bay', requires_id: 'currency.thatch', qty: 100 },
 ];
 const CONFIG = { installing_never_takes: '10' };
 
 const [mode, db] = process.argv.slice(2);
 if (!db) { console.error('usage: node catalog.mjs export|load|extras <db>'); process.exit(1); }
-const target = ['--no-config', '-s', 'maincloud', db];
+const target = ['--no-config', '-s', process.env.SERVER || 'maincloud', db];
 const spacetime = args => execFileSync('spacetime', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 const arg = value => JSON.stringify(value);
 

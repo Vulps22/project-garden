@@ -8,6 +8,8 @@ public static partial class Module
 {
     private const string INSTALLING_NEVER_TAKES = "installing_never_takes";
     private const string THATCH = "currency.thatch";
+    private const string WAREHOUSE_BAY = "warehouse.bay";
+    private const uint MAX_BAYS = 110;
 
     /// <summary>One thing an install needs, and how many: an item, a currency, one day a plant.</summary>
     [Table(Accessor = "Installable", Public = true)]
@@ -53,8 +55,8 @@ public static partial class Module
         Player player = CallerOf(ctx);
         if (IsDevItem(ctx, CallerInstance(ctx), netId)) throw new Exception("dev item");
         Installable need = Requirement(ctx, installId, itemId);
-        if (IsInstalled(ctx, player.SomniumId, installId)) throw new Exception("installed");
-        if (Put(ctx, player.SomniumId, need) >= need.Qty) throw new Exception("full");
+        if (IsDone(ctx, player, installId)) throw new Exception("installed");
+        if (Put(ctx, player.SomniumId, need) >= Need(player, need)) throw new Exception("full");
         Add(ctx, player.SomniumId, need, 1);
         Complete(ctx, player.SomniumId, installId);
     }
@@ -69,8 +71,8 @@ public static partial class Module
         Player player = CallerOf(ctx);
         if (currencyId != THATCH) throw new Exception($"no currency '{currencyId}'");
         Installable need = Requirement(ctx, installId, currencyId);
-        if (IsInstalled(ctx, player.SomniumId, installId)) throw new Exception("installed");
-        long amount = Math.Min(need.Qty - Put(ctx, player.SomniumId, need), player.Thatch - ConfigLong(ctx, INSTALLING_NEVER_TAKES, 10));
+        if (IsDone(ctx, player, installId)) throw new Exception("installed");
+        long amount = Math.Min(Need(player, need) - Put(ctx, player.SomniumId, need), player.Thatch - ConfigLong(ctx, INSTALLING_NEVER_TAKES, 10));
         if (amount <= 0) throw new Exception("nothing to add");
         Change(ctx, player, -amount, "install", installId, room);
         Add(ctx, player.SomniumId, need, amount);
@@ -133,22 +135,53 @@ public static partial class Module
         else ctx.Db.PlayerInstalled.Insert(new PlayerInstalled { Key = key, SomniumId = somniumId, InstallId = need.InstallId, RequiresId = need.RequiresId, Qty = amount, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
     }
 
+    /// <summary>
+    /// How much of a requirement a player needs now. A warehouse bay costs more each time: bay n needs its items
+    /// doubled n − 1 times, and its currency × 10 for each two bays before it, × 5 more on an even bay (docs/items.md →
+    /// The warehouse). Too large to pay saturates rather than overflowing.
+    /// </summary>
+    private static long Need(Player player, Installable need) =>
+        need.InstallId == WAREHOUSE_BAY ? BayCost(need.RequiresId, need.Qty, player.Bays + 1) : need.Qty;
+
+    private static long BayCost(string requiresId, long baseQty, long bay)
+    {
+        double cost = ScopeOf(requiresId) == "currency"
+            ? baseQty * Math.Pow(10, (bay - 1) / 2) * (bay % 2 == 0 ? 5 : 1)
+            : baseQty * Math.Pow(2, bay - 1);
+        return cost >= long.MaxValue ? long.MaxValue : (long)cost;
+    }
+
     /// <summary>Whether every requirement of an install is full for a player.</summary>
-    private static bool IsInstalled(ReducerContext ctx, string somniumId, string installId)
+    private static bool IsFull(ReducerContext ctx, Player player, string installId)
     {
         bool any = false;
         foreach (Installable need in ctx.Db.Installable.InstallId.Filter(installId))
         {
             any = true;
-            if (Put(ctx, somniumId, need) < need.Qty) return false;
+            if (Put(ctx, player.SomniumId, need) < Need(player, need)) return false;
         }
         return any;
     }
 
-    /// <summary>A complete install takes effect: a key.* install writes its key.</summary>
+    /// <summary>Whether an install can take nothing more: done for good, or every bay built.</summary>
+    private static bool IsDone(ReducerContext ctx, Player player, string installId) =>
+        installId == WAREHOUSE_BAY ? player.Bays >= MAX_BAYS : IsFull(ctx, player, installId);
+
+    /// <summary>A complete install takes effect: a key.* install writes its key; a warehouse bay adds a bay and starts the next from nothing.</summary>
     private static void Complete(ReducerContext ctx, string somniumId, string installId)
     {
-        if (!IsInstalled(ctx, somniumId, installId)) return;
+        Player player = ctx.Db.Player.SomniumId.Find(somniumId) ?? throw new Exception("no player");
+        if (!IsFull(ctx, player, installId)) return;
+        if (installId == WAREHOUSE_BAY)
+        {
+            player.Bays += 1;
+            player.UpdatedAt = ctx.Timestamp;
+            ctx.Db.Player.SomniumId.Update(player);
+            foreach (PlayerInstalled row in ctx.Db.PlayerInstalled.SomniumId.Filter(somniumId).Where(row => row.InstallId == WAREHOUSE_BAY).ToList())
+                ctx.Db.PlayerInstalled.Key.Delete(row.Key);
+            Log.Info($"{somniumId}: built warehouse bay {player.Bays}");
+            return;
+        }
         if (ScopeOf(installId) != "key") return;
         if (ctx.Db.Keys.SomniumId.Filter(somniumId).Any(row => row.Key == installId)) return;
         ctx.Db.Keys.Insert(new Keys { SomniumId = somniumId, Key = installId, CreatedAt = ctx.Timestamp, UpdatedAt = ctx.Timestamp });
