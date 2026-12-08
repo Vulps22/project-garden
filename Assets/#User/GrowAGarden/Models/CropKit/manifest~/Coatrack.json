@@ -1,0 +1,35 @@
+{
+ "name": "Coatrack",
+ "guid": "b0ce375c8c231ff32c4b89f1c99fec47",
+ "materials": [
+  {
+   "name": "Coatrack_Wood",
+   "colour": [
+    0.42,
+    0.26,
+    0.13
+   ],
+   "roughness": 0.6
+  },
+  {
+   "name": "Coatrack_Peg",
+   "colour": [
+    0.33,
+    0.2,
+    0.1
+   ],
+   "roughness": 0.55
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.0,
+  -0.07335614413022995
+ ],
+ "extent": [
+  0.44999998807907104,
+  0.05999999865889549,
+  0.07335614413022995
+ ]
+}

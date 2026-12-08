@@ -1,0 +1,62 @@
+{
+ "name": "Backpack",
+ "guid": "759483ba513f341b160daba1c5fb16ea",
+ "materials": [
+  {
+   "name": "Backpack_Fabric",
+   "colour": [
+    0.12,
+    0.24,
+    0.52
+   ],
+   "roughness": 0.85
+  },
+  {
+   "name": "Backpack_Pocket",
+   "colour": [
+    0.16,
+    0.36,
+    0.66
+   ],
+   "roughness": 0.85
+  },
+  {
+   "name": "Backpack_Zip",
+   "colour": [
+    0.04,
+    0.04,
+    0.05
+   ],
+   "roughness": 0.5
+  },
+  {
+   "name": "Backpack_Pull",
+   "colour": [
+    0.75,
+    0.76,
+    0.78
+   ],
+   "roughness": 0.3
+  },
+  {
+   "name": "Backpack_Strap",
+   "colour": [
+    0.06,
+    0.07,
+    0.1
+   ],
+   "roughness": 0.7
+  }
+ ],
+ "sockets": [],
+ "centre": [
+  0.0,
+  0.012998759746551514,
+  -0.03863329812884331
+ ],
+ "extent": [
+  0.1615864485502243,
+  0.2229987531900406,
+  0.14725293591618538
+ ]
+}
