@@ -102,6 +102,8 @@ world reads by position, each table ending with `created_at`, `updated_at`:
 | `buyable` | `id`, `price`, `spawn_weight`, `is_public` |
 | `sellable` | `id`, `price` |
 | `lootable` | `id`, `spawn_weight` (its share of the island socket roll) |
+| `installable` | `key` (install and requirement), `install_id`, `requires_id`, `qty` |
+| `player_installed` | `key` (player, install, requirement), `somnium_id`, `install_id`, `requires_id`, `qty`; private, read through `my_installed` |
 | `dev_item` | `key` (instance and net id), `instance_id`, `net_id` |
 
 - **The world keeps** behaviour, appearance and networking: the `SeedDefinition` subclasses, prefabs, pictures,

@@ -49,7 +49,9 @@ A small warehouse worn on the back, for one session.
 
 ## Item points
 
-**Status (2026-12-08):** designed with Vulps, not built.
+**Status (2026-12-08):** built, not published; tested in play mode against a throwaway database (the hologram and requirements, Add Thatch's floor through the database, a session install showing the real backpack and firing `Installed` once per point). A real backpack is not yet installed in-world: there is no loot.
+
+- **As built:** `Interaction/ItemPoint`, `Persistence/InstallSession`, `Shaders/ItemHologram`; `stdb/spacetimedb/Installs.cs`; the coat rack and `BackpackPoint` in `DeedHut`, on the left wall between the window and the door; `prefab_items/Backpack` (networked, on the dev market) and `Backpack_Model` (what the point shows). Rows come from `catalog.mjs extras`.
 
 A player finds an item lying on the ground, picks it up for free, carries it home ("carry" covers the backpack, once
 there is one) and puts it into the matching item point.
