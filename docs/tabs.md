@@ -11,7 +11,11 @@ what it waits on. Kept by the coordinator tab; last updated 2026-12-12.
 
 Uncommitted outside any tab: `Logger.cs` (Vulps's upload builds). The Fractured Isles rename is committed (9360e08).
 
-No tabs open here. The next world upload's tests (items, loot, warehouse, the bug fixes, practice Thatch) are in
+| Tab | Task | State | Waits on |
+|---|---|---|---|
+| Pipeline repo setup | Build [[multitasking]]: gitignore, merge drivers, GitHub settings, build number, worktrees, playtest | Started 2026-12-12 | Vulps: branch protection, moving `main` up, stale branches |
+
+No other tabs open here. The next world upload's tests (items, loot, warehouse, the bug fixes, practice Thatch) are in
 [[todolist]]; work left by closed tabs is in [[cleanup-backlog]].
 
 ## project-garden-creator (branch `main`)
