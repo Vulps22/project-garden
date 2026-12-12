@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>Who should simulate an object right now.</summary>
     public enum AuthorityRule

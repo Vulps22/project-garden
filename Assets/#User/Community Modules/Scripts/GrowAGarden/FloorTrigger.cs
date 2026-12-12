@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>A trigger volume that says what fell into it. Physics raises the event; see <see cref="WorldFloor"/>.</summary>
     public class FloorTrigger : MonoBehaviour

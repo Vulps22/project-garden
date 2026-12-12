@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     public class ExceptionAlarm : MonoBehaviour
     {

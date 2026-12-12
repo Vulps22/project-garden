@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Video
+namespace Vulps22.Test.GrowAGarden.Video
 {
     /// <summary>
     /// Builds the Garden's video player from its bottom edge up as popcorn arrives, and lowers it when no plant holds it.

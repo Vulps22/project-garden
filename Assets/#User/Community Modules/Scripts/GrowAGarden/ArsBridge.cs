@@ -3,7 +3,7 @@ using System.Collections;
 using SomniumSpace.Bridge.Components;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// The only code that names Community Modules' ARS (audio-reactive system). Feeds one screen's sound to the one

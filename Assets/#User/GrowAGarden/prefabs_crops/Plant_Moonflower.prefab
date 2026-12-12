@@ -158,7 +158,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 241f4dbc83efc0a649fb94f5224550be, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.MoonflowerSeed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Seeds.MoonflowerSeed
   seedId: moonflower
   displayName: Moonflower
   tagline: brings the night
@@ -181,7 +181,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1c0cdd6767256ea55a43dfd937f7be2d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.MoonflowerPlant
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.MoonflowerPlant
   _petals:
   - {fileID: 8807192706626260628}
   - {fileID: 1789023431962482023}

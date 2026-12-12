@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Makes a light flicker like an open flame — two octaves of Perlin noise (a fast crackle

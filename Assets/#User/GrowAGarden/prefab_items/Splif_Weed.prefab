@@ -5388,7 +5388,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b13e8fc58d5504080b5e811ff98a29ed, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.SmokeableEntity
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.SmokeableEntity
   _bridge: {fileID: 1872664296389260042}
   _smoke: {fileID: 4300929707346249854}
   _particlesPerPuff: 14
@@ -5408,5 +5408,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a288d0ff3b5a0e91b027ef737aa7e7a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemIdentity
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ItemIdentity
   _id: item.splif

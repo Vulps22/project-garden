@@ -4,10 +4,10 @@ using System.Collections;
 using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Every buy point, keyed by <see cref="BuyPointId"/>. The database's buy point rows are the fact (docs/persistence.md): what each buy point

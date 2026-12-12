@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>
     /// The pieces islands are built from (docs/persistence.md → Islands): our own plain prefabs, each named by its id

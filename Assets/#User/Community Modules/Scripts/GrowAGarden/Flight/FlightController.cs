@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
-using Vulps.GrowAGarden.Climbing;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Settings;
-using Vulps.GrowAGarden.Tutorial;
+using Vulps22.Test.GrowAGarden.Climbing;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Settings;
+using Vulps22.Test.GrowAGarden.Tutorial;
 
-namespace Vulps.GrowAGarden.Flight
+namespace Vulps22.Test.GrowAGarden.Flight
 {
     /// <summary>
     /// Drives the local player with <see cref="FlightModel"/>, reading the wrists and writing the

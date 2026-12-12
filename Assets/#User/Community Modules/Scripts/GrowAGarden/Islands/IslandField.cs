@@ -1,9 +1,9 @@
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>Places islands from the world seed on an unbounded grid around the local player's sector; every client derives the same layout.</summary>
     public class IslandField : MonoBehaviour

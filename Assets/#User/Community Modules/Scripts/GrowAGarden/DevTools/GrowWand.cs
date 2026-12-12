@@ -1,9 +1,9 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// A Developer Market tool: touch a planted slot, a plant or a fruit with it and the master grows the plant at once

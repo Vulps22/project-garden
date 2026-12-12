@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Who a player is, in this game's own words: an id and a display name.

@@ -3,9 +3,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Motion;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>A fixture that displays one object and tidies it.</summary>
     public class Socket : MonoBehaviour

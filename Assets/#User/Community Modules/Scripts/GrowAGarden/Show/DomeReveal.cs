@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The black sphere around the Garden, on the GardenIsland prefab. Hidden until a Moonflower holds it; then, once

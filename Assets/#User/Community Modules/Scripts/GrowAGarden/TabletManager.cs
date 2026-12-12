@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>The one caller of <see cref="TabletBridge"/>: what our code may do with Somnium's tablet. See docs/tablet.md.</summary>
     public static class TabletManager

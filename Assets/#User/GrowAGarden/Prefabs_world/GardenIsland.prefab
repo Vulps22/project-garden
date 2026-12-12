@@ -327,7 +327,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3450763dc262764eabc22bbcb52209b1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Climbing.Climbable
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Climbing.Climbable
 --- !u!1 &3712009029925051582
 GameObject:
   m_ObjectHideFlags: 0
@@ -383,7 +383,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e1168b059a7af0717a006d8c2fd5e304, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Islands.Garden
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Islands.Garden
   _returnPoint: {fileID: 7265586859202740117}
 --- !u!114 &7315949212024610975
 MonoBehaviour:
@@ -396,7 +396,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e8e24ac12415f85298a55ac228d9c5b2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Detail.GardenDetail
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Detail.GardenDetail
   _pieceFilters:
   - {fileID: 3666337293388126233}
   - {fileID: 3666337293388126235}
@@ -1141,7 +1141,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: de6c105b7e3b8896eb147dd7821405dc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.DomeReveal
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.DomeReveal
   _radius: 45
   _retreatSeconds: 3
   _nightSeconds: 1.5
@@ -1160,7 +1160,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6f007cd366c3d37d29aec28e7ed5805c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.ShowSounds
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.ShowSounds
   _beams:
   - {fileID: 2252509807885531483}
   - {fileID: 3422261081129042555}
@@ -1178,7 +1178,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 50d590b4070c24fddb7506c72038ba57, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.ShowStage
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.ShowStage
 --- !u!1 &5701777010240227463
 GameObject:
   m_ObjectHideFlags: 0
@@ -4293,7 +4293,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dabaa09c4a8931b89adc89eebee0c64b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.ScoreboardGroove
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.ScoreboardGroove
   _rows:
   - {fileID: 4894058982054913812}
   - {fileID: 7720323817342331206}

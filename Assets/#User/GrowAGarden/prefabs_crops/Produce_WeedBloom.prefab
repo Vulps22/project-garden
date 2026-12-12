@@ -537,7 +537,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8633d963413cc91909ec22686e05e733, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.WeedSeed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Seeds.WeedSeed
   seedId: weed
   displayName: Weed
   tagline: sell the bloom, or eat it raw
@@ -566,7 +566,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: decc7e9958e284c85bae7e9b6f8d86c5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Modules.BloomModule
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Modules.BloomModule
   _splifPrefab: {fileID: 4360997998222114339, guid: e2e771a4bddc89c7ba94508164ca71a0,
     type: 3}
 --- !u!114 &8267328922974447784
@@ -580,7 +580,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d6869e54d9b1587c8b15481f709c91ab, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Modules.EdibleModule
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Modules.EdibleModule
   _strength: 1
   _seconds: 180
   _mouthRadius: 0.12
@@ -596,5 +596,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2a288d0ff3b5a0e91b027ef737aa7e7a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemIdentity
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ItemIdentity
   _id: crop.weed

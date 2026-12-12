@@ -2,11 +2,11 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Motion;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// A seed: shop stock, then a bought thing a player carries, then something they put in the

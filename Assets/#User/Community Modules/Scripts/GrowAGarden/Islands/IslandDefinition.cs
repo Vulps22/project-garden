@@ -2,7 +2,7 @@ using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>
     /// One island type, as the database's island row holds it (docs/persistence.md → Islands): its pieces by id with

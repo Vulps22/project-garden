@@ -1,8 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>A button on the tablet's sidebar, under World Spawn, counting down to the next buy point restock. See docs/shop.md.</summary>
     public class RestockTimer : MonoBehaviour

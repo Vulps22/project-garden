@@ -2,9 +2,9 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Motion;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// Anything that can be dropped in the world, named by a scoped id ("seed.tomato", "crop.tomato", "item.deed") that

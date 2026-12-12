@@ -1,8 +1,8 @@
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Interaction;
 
-namespace Vulps.GrowAGarden.Modules
+namespace Vulps22.Test.GrowAGarden.Modules
 {
     /// <summary>
     /// A weed bloom leaves a splif behind when it is sold, on the ground in front of the sell point.

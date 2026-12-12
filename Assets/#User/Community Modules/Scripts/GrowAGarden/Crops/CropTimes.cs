@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>A crop's durations in seconds, as they were when it was planted (its slot row), or the crop's own where nothing was planted.</summary>
     public readonly struct CropTimes

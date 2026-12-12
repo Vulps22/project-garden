@@ -4,9 +4,9 @@ using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Climbing
+namespace Vulps22.Test.GrowAGarden.Climbing
 {
     /// <summary>
     /// Climbing, ours rather than Somnium's: grip near anything under a <see cref="Climbable"/> and

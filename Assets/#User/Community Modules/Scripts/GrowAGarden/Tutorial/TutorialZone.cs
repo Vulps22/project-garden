@@ -1,8 +1,8 @@
 using System;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Interaction;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>A trigger on the tutorial platform that says which tutorial item came into it.</summary>
     [RequireComponent(typeof(Collider))]

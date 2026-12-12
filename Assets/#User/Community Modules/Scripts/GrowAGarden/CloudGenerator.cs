@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Show;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Show;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Low-poly cloud puffs that spawn, drift on a wind vector, and break apart. Purely decorative

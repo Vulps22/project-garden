@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Seeds
+namespace Vulps22.Test.GrowAGarden.Seeds
 {
     /// <summary>
     /// A bearing crop with nine blooms, each sold on its own. A rarer find than pumpkin, and a longer

@@ -1,9 +1,9 @@
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Motion;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>
     /// A crop in the ground. Spawned by the master into a PlantSlot, grows there, and is never

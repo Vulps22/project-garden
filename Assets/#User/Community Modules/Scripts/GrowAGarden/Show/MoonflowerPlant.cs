@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Crops;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The Moonflower's show. A closed bud while it grows; grown, it blooms and offers itself to its Garden's dome (ShowStage). While

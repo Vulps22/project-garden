@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.EditorTools
+namespace Vulps22.Test.GrowAGarden.EditorTools
 {
     /// <summary>Raises Logger.BUILD by one when Somnium's uploader logs that an upload finished, so the next upload's banner says a new number.</summary>
     [InitializeOnLoad]

@@ -1,8 +1,8 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Economy;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Economy;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Orchestration
+namespace Vulps22.Test.GrowAGarden.Orchestration
 {
     /// <summary>
     /// Runs the response to a player leaving for good: clears their plots and seeds when they do not come back.

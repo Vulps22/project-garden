@@ -1,11 +1,11 @@
 using Fusion;
 using System.Collections;
 using UnityEngine;
-using Vulps.GrowAGarden.Economy;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Economy;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// The sell point: a bundle of barrels with no collider, and a trigger around them. A player puts

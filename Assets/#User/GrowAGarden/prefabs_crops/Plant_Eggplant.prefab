@@ -226,7 +226,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c2ebd4eadadd8909bb4d102092ad56fb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.EggplantSeed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Seeds.EggplantSeed
   seedId: eggplant
   displayName: Eggplant
   seedPrefab: {fileID: 4360997998222114339, guid: 0f77a5bed1989f67aad91925e003cf70,

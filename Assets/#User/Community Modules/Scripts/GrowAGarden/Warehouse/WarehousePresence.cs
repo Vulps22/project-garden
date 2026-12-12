@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Warehouse
+namespace Vulps22.Test.GrowAGarden.Warehouse
 {
     /// <summary>
     /// A player inside their warehouse is somewhere nobody else can see (docs/warehouse-interior.md), walking the void behind

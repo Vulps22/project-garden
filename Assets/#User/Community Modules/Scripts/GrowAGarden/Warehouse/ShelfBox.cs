@@ -2,10 +2,10 @@ using Fusion;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Warehouse
+namespace Vulps22.Test.GrowAGarden.Warehouse
 {
     /// <summary>
     /// One 0.5 m box on a warehouse shelf (docs/warehouse-interior.md), on its owner's client only. A bought seed let go

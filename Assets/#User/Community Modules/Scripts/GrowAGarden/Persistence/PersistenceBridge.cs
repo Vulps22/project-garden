@@ -3,9 +3,9 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Persistence
+namespace Vulps22.Test.GrowAGarden.Persistence
 {
     /// <summary>
     /// The world's one door to the database: nothing outside this folder names SpaceTimeDbClient or SpacetimeDB.

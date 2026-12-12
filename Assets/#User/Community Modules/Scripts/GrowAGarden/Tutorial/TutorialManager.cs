@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>Whether this player has done the tutorial, and whether it is running now. Local only; see docs/tutorial.md.</summary>
     [DisallowMultipleComponent]

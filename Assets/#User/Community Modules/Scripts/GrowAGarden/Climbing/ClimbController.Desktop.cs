@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Climbing
+namespace Vulps22.Test.GrowAGarden.Climbing
 {
     /// <summary>
     /// Climbing for a 2D player, as in established games (Vulps): walking squarely into climbable

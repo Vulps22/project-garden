@@ -1,10 +1,10 @@
 using Fusion;
 using System.Collections;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// A free dispenser. Decides nothing about price or rarity because there is none — it always

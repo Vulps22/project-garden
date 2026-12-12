@@ -4,9 +4,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Vulps.GrowAGarden.Tutorial;
+using Vulps22.Test.GrowAGarden.Tutorial;
 
-namespace Vulps.GrowAGarden.EditorTools
+namespace Vulps22.Test.GrowAGarden.EditorTools
 {
     /// <summary>Builds the tutorial platform into the open scene from the game's own prefabs, stripped to what draws. Rerun to rebuild. See docs/tutorial.md.</summary>
     public static class TutorialPlatformBuilder

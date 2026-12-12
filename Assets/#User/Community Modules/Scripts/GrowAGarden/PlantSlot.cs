@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// A physical marker: where a seed goes and a plant grows. Owns no state and no NetworkMessenger

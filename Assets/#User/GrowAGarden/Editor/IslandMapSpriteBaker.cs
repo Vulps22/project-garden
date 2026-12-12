@@ -3,9 +3,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using Vulps.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Islands;
 
-namespace Vulps.GrowAGarden.EditorTools
+namespace Vulps22.Test.GrowAGarden.EditorTools
 {
     /// <summary>Renders the Garden from directly above into a transparent sprite for the tablet map.</summary>
     public static class IslandMapSpriteBaker

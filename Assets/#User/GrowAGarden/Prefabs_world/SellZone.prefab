@@ -574,7 +574,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3450763dc262764eabc22bbcb52209b1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Climbing.Climbable
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Climbing.Climbable
 --- !u!1 &8291306547480132530 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4772677022491931747, guid: 458ebb8b6046ddfd39d846000320be75,

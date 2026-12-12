@@ -1,10 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
-using Vulps.GrowAGarden.Detail;
-using Vulps.GrowAGarden.Settings;
+using Vulps22.Test.GrowAGarden.Detail;
+using Vulps22.Test.GrowAGarden.Settings;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// The efficiency benchmark: every 60 s, one log line of how the frames went (average, p95, p99, worst, the share over

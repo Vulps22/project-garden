@@ -1,8 +1,8 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Modules
+namespace Vulps22.Test.GrowAGarden.Modules
 {
     /// <summary>
     /// The bespoke layer. A module sits on top of a produce's standard behaviours and does

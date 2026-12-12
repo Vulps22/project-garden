@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Seeds
+namespace Vulps22.Test.GrowAGarden.Seeds
 {
     /// <summary>
     /// The video seed: a popcorn kernel that grows, spraying popcorn, and once grown switches on the Garden's

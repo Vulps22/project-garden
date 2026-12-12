@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Notifications
+namespace Vulps22.Test.GrowAGarden.Notifications
 {
     /// <summary>
     /// The toasts the world raises on its own: a player joins, something is ready to harvest, developer access is given.

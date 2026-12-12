@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>How big an island may be; the field treats every island as its category's full size.</summary>
     public enum IslandCategory

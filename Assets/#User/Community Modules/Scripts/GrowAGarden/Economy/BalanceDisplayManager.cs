@@ -1,8 +1,8 @@
 using TMPro;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Economy
+namespace Vulps22.Test.GrowAGarden.Economy
 {
     /// <summary>
     /// A scoreboard. The economy sends the top ten on one board's bridge (the capital's), and every board in every town

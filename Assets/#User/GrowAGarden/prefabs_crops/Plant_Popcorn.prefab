@@ -181,7 +181,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1aa8fa366dbf4f052be46fd1c72ea6f1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Video.PopcornPlant
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Video.PopcornPlant
   _spray: {fileID: 6435106145754440142}
   _stream: {fileID: 888750804333040571}
   _topOfBody: 0.55

@@ -2,11 +2,11 @@ using Fusion;
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
-using Vulps.GrowAGarden.Warehouse;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Warehouse;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>
     /// Items found on islands (docs/items.md → The design). The world seed gives some buy point sockets an item instead

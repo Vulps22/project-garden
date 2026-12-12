@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// A notification to everyone in the world, the sender included, from anyone with developer access (World Settings →

@@ -1,11 +1,11 @@
 using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Islands;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
     /// A Plot's claim, and the deed that represents it while it is unclaimed. Who owns it and who else may use it are the

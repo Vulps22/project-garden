@@ -4,7 +4,7 @@ using Fusion;
 using SomniumSpace.Network.Bridge;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>Sends and receives this game's messages on one networked object.</summary>
     [RequireComponent(typeof(NetworkBridgeEvents))]

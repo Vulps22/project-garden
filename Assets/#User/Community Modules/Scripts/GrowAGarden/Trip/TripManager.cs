@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
-using Vulps.GrowAGarden.Climbing;
-using Vulps.GrowAGarden.Flight;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Climbing;
+using Vulps22.Test.GrowAGarden.Flight;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Trip
+namespace Vulps22.Test.GrowAGarden.Trip
 {
     /// <summary>
     /// The local player's high. One trip with a strength: eating a bloom is the intense one, each

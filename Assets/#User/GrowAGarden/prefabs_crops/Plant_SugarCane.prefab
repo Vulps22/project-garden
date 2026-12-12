@@ -83,7 +83,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6293314d80d0556f4bb7cabc9ba13034, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.SugarCaneSeed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Seeds.SugarCaneSeed
   seedId: sugar_cane
   displayName: Sugar Cane
   tagline: 
@@ -127,7 +127,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3a4a458a0e90336fa775c2f53a35163d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Crops.SugarCanePlant
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Crops.SugarCanePlant
   seedDefinition: {fileID: 7381897678004519008}
   networkBridge: {fileID: 8687368478634918862}
   _bodyToScale: {fileID: 5226246500863250136}
@@ -356,7 +356,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f4618edd889ec712983f93b6adfbf26c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Crops.CaneSegment
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Crops.CaneSegment
   _interactable: {fileID: 6654151271666379543}
   _collider: {fileID: 8870673087239208156}
 --- !u!1 &6498776902228986656

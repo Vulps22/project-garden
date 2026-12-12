@@ -1,6 +1,6 @@
 {
-  "name": "Vulps.GrowAGarden",
-  "rootNamespace": "Vulps.GrowAGarden",
+  "name": "Vulps22.Test.GrowAGarden",
+  "rootNamespace": "Vulps22.Test.GrowAGarden",
   "references": [
     "GUID:58de1d31e4aad8848b2afdda4b94c61b",
     "GUID:6055be8ebefd69e48b49212b09b47b2f",

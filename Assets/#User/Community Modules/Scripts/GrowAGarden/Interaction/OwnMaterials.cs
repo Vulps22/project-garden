@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// Gives this renderer its own copies of its materials at spawn. For anything whose material is

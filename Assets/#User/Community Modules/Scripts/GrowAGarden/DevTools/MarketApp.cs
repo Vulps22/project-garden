@@ -6,10 +6,10 @@ using UnityEngine.UI;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// The Developer Market, an app on the tablet of anyone with developer access and nobody else's: a searchable grid of

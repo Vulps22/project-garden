@@ -1,8 +1,8 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Settings;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Settings;
 
-namespace Vulps.GrowAGarden.Notifications
+namespace Vulps22.Test.GrowAGarden.Notifications
 {
     /// <summary>
     /// Wires vNotifier to Grow a Garden: off when World Settings → Show Notifications is off, a screen HUD for 2D players.

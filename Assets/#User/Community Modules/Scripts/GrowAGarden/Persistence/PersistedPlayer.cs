@@ -1,6 +1,6 @@
 using System;
 
-namespace Vulps.GrowAGarden.Persistence
+namespace Vulps22.Test.GrowAGarden.Persistence
 {
     /// <summary>A player's row in the database: what they keep between sessions. See docs/persistence.md.</summary>
     public readonly struct PersistedPlayer : IEquatable<PersistedPlayer>

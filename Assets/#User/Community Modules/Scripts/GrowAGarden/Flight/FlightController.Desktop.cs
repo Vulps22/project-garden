@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Flight
+namespace Vulps22.Test.GrowAGarden.Flight
 {
     /// <summary>
     /// Flight for a 2D player (Vulps): a double jump takes off into a hover; forward flies, back brakes to a hover

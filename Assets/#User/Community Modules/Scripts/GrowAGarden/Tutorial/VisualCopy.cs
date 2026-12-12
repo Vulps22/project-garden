@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>Copies only what draws a prefab (its meshes and their materials), so nothing of the original's behaviour or networking comes with it.</summary>
     public static class VisualCopy

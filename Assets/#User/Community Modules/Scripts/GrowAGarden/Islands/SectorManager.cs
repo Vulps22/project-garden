@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>Which sector every player is in; the table authority is handed out from. Each client announces its own.</summary>
     public class SectorManager : MonoBehaviour

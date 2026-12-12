@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
-namespace Vulps.GrowAGarden.Settings
+namespace Vulps22.Test.GrowAGarden.Settings
 {
     /// <summary>
     /// One pressable thing on the settings panel.

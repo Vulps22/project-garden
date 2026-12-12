@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The music the light show dances to, from the screen this client listens to (the nearest; ArsBridge): each ARS band

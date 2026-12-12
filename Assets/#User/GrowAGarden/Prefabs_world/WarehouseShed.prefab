@@ -50,7 +50,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3450763dc262764eabc22bbcb52209b1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Climbing.Climbable
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Climbing.Climbable
 --- !u!65 &3947676361951977516
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -446,7 +446,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 287f62f5ee8f87ca1851ef73dab0aa15, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ItemPoint
   _installId: key.warehouse
   _models:
   - {fileID: 135548753495542285, guid: ff19299422b94746ef79b6aa0c550c32, type: 3}
@@ -941,7 +941,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: afbb24244465f6a51a3c4f5a3cef48ff, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.GrabButton
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.GrabButton
   _repeatDelay: 0.4
   _grab: {fileID: 2292199302062543047}
 --- !u!1 &5440477458625434020
@@ -1622,7 +1622,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: afbb24244465f6a51a3c4f5a3cef48ff, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.GrabButton
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.GrabButton
   _repeatDelay: 0.4
   _grab: {fileID: 3516855271776002489}
 --- !u!1 &8583250805854049175
@@ -1692,7 +1692,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 287f62f5ee8f87ca1851ef73dab0aa15, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ItemPoint
   _installId: warehouse.bay
   _models:
   - {fileID: 6246110868217691376, guid: ffb558b0f413f2d8b05aac5ee717a8e0, type: 3}
@@ -1759,7 +1759,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ff862425e0b59f4e5a874b4792107345, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Warehouse.WarehouseShed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Warehouse.WarehouseShed
   _shelf: {fileID: 919132149155446097, guid: 859bba90288913b11a736a16258bac1a, type: 3}
   _aisle: {fileID: 919132149155446097, guid: 9fd467236f26321e5b7f33f7f71c7f8c, type: 3}
   _wall: {fileID: 919132149155446097, guid: a44bff5fff7dd9262bff6d23219da26c, type: 3}
@@ -2105,4 +2105,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3450763dc262764eabc22bbcb52209b1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Climbing.Climbable
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Climbing.Climbable

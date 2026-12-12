@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// Refuses a grab when someone else is already holding the object. Runs before the grab

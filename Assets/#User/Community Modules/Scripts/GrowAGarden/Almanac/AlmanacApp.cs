@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Almanac
+namespace Vulps22.Test.GrowAGarden.Almanac
 {
     /// <summary>
     /// The Almanac, an app on every player's tablet: a numbered grid of every crop, and a page for each with what it is,

@@ -2,11 +2,11 @@ using System.Collections;
 using Fusion;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Tutorial;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Tutorial;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Catches the local player when they fall out of the world, puts them back, and lets the

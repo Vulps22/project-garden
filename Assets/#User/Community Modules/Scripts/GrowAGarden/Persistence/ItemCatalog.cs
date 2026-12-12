@@ -2,7 +2,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 
-namespace Vulps.GrowAGarden.Persistence
+namespace Vulps22.Test.GrowAGarden.Persistence
 {
     /// <summary>One crop's numbers and text, joined from its seed, buyable, plant and sellable rows. See docs/persistence.md.</summary>
     public readonly struct ItemValues

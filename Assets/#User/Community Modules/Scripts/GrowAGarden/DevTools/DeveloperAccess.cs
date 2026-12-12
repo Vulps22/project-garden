@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// Developer access granted for this session: the owner (Vulps) gives or takes the debug tools from anyone in the

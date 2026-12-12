@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// A place a held item is put into: the sell point, the hut's claim zone, a tutorial zone. A VR hand carries the item

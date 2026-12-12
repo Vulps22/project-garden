@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>
     /// One Garden island, on the GardenIsland prefab's root. Every Garden is the same: four Plots, a sell point, three

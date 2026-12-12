@@ -1,8 +1,8 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Tutorial;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Tutorial;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>A trigger round a buy point: the local player walking in hears the stocked seed's voiceover, once ever. Local only.</summary>
     [RequireComponent(typeof(Collider))]

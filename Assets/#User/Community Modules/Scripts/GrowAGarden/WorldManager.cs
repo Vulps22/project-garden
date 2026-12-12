@@ -2,9 +2,9 @@ using System;
 using System.Collections;
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// The catalogue of what can be stocked, and the door through which anything enters or leaves the world. The stock

@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Seeds
+namespace Vulps22.Test.GrowAGarden.Seeds
 {
     /// <summary>
     /// A buffing seed (docs/rain-cloud.md): the tree bears 5 clouds, bears them again once after they are picked, and

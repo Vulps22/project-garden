@@ -1,11 +1,11 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Islands;
-using Vulps.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Motion;
 
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
     /// Moves state authority to the client that should simulate this object, as its

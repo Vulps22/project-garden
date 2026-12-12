@@ -2,11 +2,11 @@
 //using System.Diagnostics;
 //using System.IO;
 using Fusion;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     public static class Logger
     {

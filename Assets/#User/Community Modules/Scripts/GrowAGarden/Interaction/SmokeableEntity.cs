@@ -1,10 +1,10 @@
 using System.Collections;
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Trip;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Trip;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// Something smoked by holding it to the mouth. Every few seconds there it is a puff: smoke every

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>The tutorial's text, fixed below the middle of the player's view until the step changes: what this is, what to do, and a passing aside.</summary>
     public class InstructionPanel : MonoBehaviour

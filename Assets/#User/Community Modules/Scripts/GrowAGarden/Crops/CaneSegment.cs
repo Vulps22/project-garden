@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>
     /// One standing segment of a sugar cane stalk. Grabbing it breaks it, and everything above it drops

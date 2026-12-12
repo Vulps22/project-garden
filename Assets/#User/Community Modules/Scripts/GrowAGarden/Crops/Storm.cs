@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>
     /// A lightning strike, local on every client: a jagged bolt from the cloud to the ground, a white flash, a thunder

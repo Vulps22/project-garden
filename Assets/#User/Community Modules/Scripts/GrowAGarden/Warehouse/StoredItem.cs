@@ -2,11 +2,11 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Warehouse
+namespace Vulps22.Test.GrowAGarden.Warehouse
 {
     /// <summary>
     /// What a shelf box holds, as its owner sees it: local scenery made by WarehouseShed, grabbable (a VR hand, or F in

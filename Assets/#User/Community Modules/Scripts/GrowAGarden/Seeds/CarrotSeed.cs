@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Seeds
+namespace Vulps22.Test.GrowAGarden.Seeds
 {
     /// <summary>
     /// A rooted crop: the plant is the carrot. It grows for ten seconds and is then replaced by its

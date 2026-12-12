@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// A buy point dancing to the Garden's music, on the BuyPoint prefab: the barrel squashes on each kick like a speaker

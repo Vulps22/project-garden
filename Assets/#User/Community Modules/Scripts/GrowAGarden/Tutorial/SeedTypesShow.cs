@@ -1,9 +1,9 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.DevTools;
+using Vulps22.Test.GrowAGarden.DevTools;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>The tutorial's seed types: every buffing and upgrade seed in the game, coming in from smoke and going back out, on a loop.</summary>
     public class SeedTypesShow : MonoBehaviour

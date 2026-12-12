@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Interaction;
 
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
     /// The shed's interior trigger. Carrying a held deed in here is what claims a Plot.

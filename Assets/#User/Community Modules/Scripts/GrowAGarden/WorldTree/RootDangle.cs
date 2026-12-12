@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.WorldTree
+namespace Vulps22.Test.GrowAGarden.WorldTree
 {
     /// <summary>
     /// Lets Yggdrasil's roots hang loose once they let go of the rock: each chain of bones (Root_root_bone) swings as a

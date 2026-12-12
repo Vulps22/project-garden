@@ -1,6 +1,6 @@
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// Who may use the debug tools: Vulps's Somnium account, the owner, always; and anyone the owner grants access to for

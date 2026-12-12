@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>A place on an island where a buy point could stand. The world seed decides whether one does; the buy point stands exactly here.</summary>
     public class BuyPointSocket : MonoBehaviour

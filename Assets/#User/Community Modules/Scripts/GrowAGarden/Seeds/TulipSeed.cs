@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Seeds
+namespace Vulps22.Test.GrowAGarden.Seeds
 {
     /// <summary>
     /// An ARS seed (docs/tulip.md): grows, then stands for the session as part of the Garden's light show. Nothing

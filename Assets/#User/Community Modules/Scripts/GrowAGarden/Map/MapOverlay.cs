@@ -2,10 +2,10 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Vulps.GrowAGarden.Islands;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Map
+namespace Vulps22.Test.GrowAGarden.Map
 {
     /// <summary>Draws the seed's islands and the Garden onto Somnium's tablet map in world coordinates, for whatever part of the map is in view.</summary>
     public class MapOverlay : MonoBehaviour

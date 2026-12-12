@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// The buy point's sign. Shows what is actually on the shelf.

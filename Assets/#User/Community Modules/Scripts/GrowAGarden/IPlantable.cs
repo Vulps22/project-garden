@@ -1,6 +1,6 @@
 using Fusion;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Something a player can put in the ground.

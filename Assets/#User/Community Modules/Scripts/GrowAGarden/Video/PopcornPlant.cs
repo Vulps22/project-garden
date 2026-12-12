@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Crops;
 
-namespace Vulps.GrowAGarden.Video
+namespace Vulps22.Test.GrowAGarden.Video
 {
     /// <summary>
     /// The popcorn plant's show. While it grows, popcorn sprays out of its top, livelier the bigger it gets; grown, it

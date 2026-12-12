@@ -1,9 +1,9 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Islands;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// A shop buy point, on whichever clients have it loaded. It shows the crop its database row names and holds the seed

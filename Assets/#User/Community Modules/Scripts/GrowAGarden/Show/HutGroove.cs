@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The hut dancing to the Garden's music, under the dome only. Each kick sends a pulse through it (ShowLit's pieces):

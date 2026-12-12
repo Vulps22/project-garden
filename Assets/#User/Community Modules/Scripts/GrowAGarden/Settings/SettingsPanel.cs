@@ -2,9 +2,9 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using Vulps.GrowAGarden.Flight;
+using Vulps22.Test.GrowAGarden.Flight;
 
-namespace Vulps.GrowAGarden.Settings
+namespace Vulps22.Test.GrowAGarden.Settings
 {
     /// <summary>
     /// The panel on the hut wall. Four buttons and three labels, wired to GameSettings.

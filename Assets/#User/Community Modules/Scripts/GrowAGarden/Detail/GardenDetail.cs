@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Show;
-using Vulps.GrowAGarden.Video;
+using Vulps22.Test.GrowAGarden.Show;
+using Vulps22.Test.GrowAGarden.Video;
 
-namespace Vulps.GrowAGarden.Detail
+namespace Vulps22.Test.GrowAGarden.Detail
 {
     /// <summary>
     /// One Garden's level of detail. Drawing is Unity's: a <see cref="LODGroup"/> on the Garden shows everything near,

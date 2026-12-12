@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Vulps.GrowAGarden.Persistence
+namespace Vulps22.Test.GrowAGarden.Persistence
 {
     /// <summary>
     /// What this player has put into installs with dev items and practice Thatch: counted for the session, held here

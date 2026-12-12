@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Settings;
+using Vulps22.Test.GrowAGarden.Settings;
 
-namespace Vulps.GrowAGarden.Detail
+namespace Vulps22.Test.GrowAGarden.Detail
 {
     /// <summary>
     /// Tells each Garden whether this player is inside its bubble (the dome's sphere), whenever the player moves a few

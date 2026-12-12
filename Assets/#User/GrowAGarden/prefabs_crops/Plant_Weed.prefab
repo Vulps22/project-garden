@@ -451,7 +451,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8633d963413cc91909ec22686e05e733, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.WeedSeed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Seeds.WeedSeed
   seedId: weed
   displayName: Weed
   seedPrefab: {fileID: 7457805046529267251, guid: 8ddeee09c3e16693f8596a9c3899fd60,

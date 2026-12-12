@@ -31,7 +31,7 @@ for (int i = 0; i < names.Length; i++)
     var n = names[i];
     var go = carrot.transform.parent.Find("Buyable_" + n)?.gameObject;
     if (go == null) { go = new GameObject("Buyable_" + n); Undo.RegisterCreatedObjectUndo(go, "seed expansion"); go.transform.SetParent(carrot.transform.parent, false); }
-    var type = asm.GetType("Vulps.GrowAGarden.Seeds." + n + "Seed");
+    var type = asm.GetType("Vulps22.Test.GrowAGarden.Seeds." + n + "Seed");
     var def = go.GetComponent(type) ?? go.AddComponent(type);
     var ds = new SerializedObject(def);
     ds.FindProperty("displayName").stringValue = displays[i];

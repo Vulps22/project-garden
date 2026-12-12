@@ -7,11 +7,11 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
-using Vulps.GrowAGarden.Settings;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Settings;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>What a hologram becomes once the unit it stands for has been put in.</summary>
     public enum WhenFilled

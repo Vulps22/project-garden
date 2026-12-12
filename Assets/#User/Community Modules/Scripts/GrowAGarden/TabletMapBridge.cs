@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>The one place that knows the layout of Somnium's tablet map; every lookup fails quietly back to Somnium's own map.</summary>
     public static class TabletMapBridge

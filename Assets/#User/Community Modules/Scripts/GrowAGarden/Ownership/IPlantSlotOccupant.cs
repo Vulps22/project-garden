@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
     /// Something standing in a PlantSlot, which can be removed from it.

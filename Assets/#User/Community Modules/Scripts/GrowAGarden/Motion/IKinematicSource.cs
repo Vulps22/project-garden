@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Motion
+namespace Vulps22.Test.GrowAGarden.Motion
 {
     /// <summary>
     /// Declares what physical mode an object should currently be in.

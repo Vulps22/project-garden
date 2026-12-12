@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// A beam down from a held seed to the plant slot it will go into. In VR, while a seed this client holds is over a

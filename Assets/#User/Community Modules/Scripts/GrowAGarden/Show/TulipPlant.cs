@@ -1,7 +1,7 @@
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Crops;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The Tulip's show. Grown, its cup opens and a stage light rises out of it to half the height of the

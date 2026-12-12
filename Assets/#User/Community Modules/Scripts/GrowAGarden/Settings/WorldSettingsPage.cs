@@ -2,11 +2,11 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using Vulps.GrowAGarden.DevTools;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Tutorial;
+using Vulps22.Test.GrowAGarden.DevTools;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Tutorial;
 
-namespace Vulps.GrowAGarden.Settings
+namespace Vulps22.Test.GrowAGarden.Settings
 {
     /// <summary>
     /// Our sections in Somnium's own Settings app: World, for every player (stoned effects, force feeding, notifications,

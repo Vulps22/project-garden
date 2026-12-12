@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using Fusion;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Warehouse
+namespace Vulps22.Test.GrowAGarden.Warehouse
 {
     /// <summary>
     /// The warehouse shed on a Garden (docs/warehouse-interior.md). Everyone sees the same small derelict shed. A player who

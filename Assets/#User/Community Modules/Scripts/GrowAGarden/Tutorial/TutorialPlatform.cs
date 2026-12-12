@@ -2,11 +2,11 @@ using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using Vulps.GrowAGarden.Flight;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Flight;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>
     /// The tutorial: takes a new player up to the white void, walks them through ten steps with local copies of the game's

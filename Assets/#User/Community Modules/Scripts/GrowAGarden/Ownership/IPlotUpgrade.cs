@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>Something standing in a Plot that raises the profit of what the Plot grows (docs/economy.md → Upgrades).</summary>
     public interface IPlotUpgrade

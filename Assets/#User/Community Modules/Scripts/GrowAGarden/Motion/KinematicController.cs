@@ -1,9 +1,9 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Islands;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Motion
+namespace Vulps22.Test.GrowAGarden.Motion
 {
     /// <summary>
     /// The single writer of Rigidbody.isKinematic and useGravity outside a grab. The client simulating the object gives it

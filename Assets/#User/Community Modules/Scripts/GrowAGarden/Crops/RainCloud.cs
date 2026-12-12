@@ -2,11 +2,11 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
-using Vulps.GrowAGarden.Motion;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Seeds;
+using Vulps22.Test.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Seeds;
 
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>
     /// A cloud picked from a rain cloud tree (docs/rain-cloud.md). Let go over a Plot its holder may use (owner or

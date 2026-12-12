@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The light show's sounds, on the Dome in GardenIsland: a beam's climb at its flower, night falling (once the beam

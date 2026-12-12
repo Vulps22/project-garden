@@ -1,6 +1,6 @@
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>
     /// A plant that is an upgrade rather than a crop: it grows, then stands for the rest of the session,

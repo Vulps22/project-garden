@@ -1,8 +1,8 @@
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// One crop: its id and the counts its models are built around set in Init(), its numbers and text from the

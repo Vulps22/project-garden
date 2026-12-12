@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Trip
+namespace Vulps22.Test.GrowAGarden.Trip
 {
     /// <summary>
     /// Things in the corner of the eye during the intense trip: seeds and crops that appear off to

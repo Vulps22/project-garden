@@ -2,11 +2,11 @@ using System;
 using System.Collections;
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>
     /// The Developer Market's stock and its master half: the developer asks for an item, the master checks the ask

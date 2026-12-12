@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Economy
+namespace Vulps22.Test.GrowAGarden.Economy
 {
     /// <summary>
     /// Everyone's Thatch in this room, as the database has it: a read-only view. The database moves Thatch (buy and sell

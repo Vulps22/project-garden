@@ -65,7 +65,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0558348dd22449935a5d982cc76ce250, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ApproachVoiceZone
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ApproachVoiceZone
   _zone: {fileID: 107152610710231905}
 --- !u!1 &2928842755511965046
 GameObject:
@@ -487,7 +487,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 80c87a82007e66f30869db71a49d273c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.StallGroove
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.StallGroove
   _body: {fileID: 6115157766260373792}
   _name: {fileID: 8294259613961032977}
   _glow: {fileID: 399130126388139461}

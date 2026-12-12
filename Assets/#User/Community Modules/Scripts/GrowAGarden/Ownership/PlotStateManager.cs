@@ -4,10 +4,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
     /// A Plot's 24 PlantSlots. What stands in each is the database's row for this instance (my_plant_slots;

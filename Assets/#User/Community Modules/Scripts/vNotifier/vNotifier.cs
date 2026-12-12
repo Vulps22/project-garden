@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 using UnityEngine.XR;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Short toasts to the local player with a chime: <c>vNotifier.Push("…")</c>. Local only. See Documentation/vNotifier/README.md.

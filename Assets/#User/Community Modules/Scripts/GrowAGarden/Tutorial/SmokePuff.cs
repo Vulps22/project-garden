@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>The tutorial's one smoke particle system: a burst of white smoke anywhere on the platform, sized to what it covers.</summary>
     [RequireComponent(typeof(ParticleSystem))]

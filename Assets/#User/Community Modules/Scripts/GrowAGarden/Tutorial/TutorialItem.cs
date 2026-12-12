@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>A local copy of a carryable on the tutorial platform: grabbed with XRI, hovers where it is let go, nothing networked.</summary>
     [RequireComponent(typeof(XRGrabInteractable))]

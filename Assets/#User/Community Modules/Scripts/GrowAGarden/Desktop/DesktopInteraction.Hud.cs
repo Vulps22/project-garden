@@ -3,11 +3,11 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.DevTools;
-using Vulps.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.DevTools;
+using Vulps22.Test.GrowAGarden.Interaction;
 
-namespace Vulps.GrowAGarden.Desktop
+namespace Vulps22.Test.GrowAGarden.Desktop
 {
     /// <summary>
     /// What a 2D player sees of their hands and of F: two translucent white squares in the bottom left, each showing

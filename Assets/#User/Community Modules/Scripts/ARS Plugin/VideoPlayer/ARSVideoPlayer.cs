@@ -2,7 +2,7 @@ using SomniumSpace.Bridge.Components;
 using System;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     public class ARSVideoPlayer : MonoBehaviour
     {

@@ -1,9 +1,9 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Islands
+namespace Vulps22.Test.GrowAGarden.Islands
 {
     /// <summary>The world seed: decided once by the first master, announced to every peer, and kept across master changes.</summary>
     public class WorldSeed : MonoBehaviour

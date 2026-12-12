@@ -1,7 +1,7 @@
 using SomniumSpace.Bridge;
 using System;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Somnium's per-player local storage, behind this game's own vocabulary. This is the only

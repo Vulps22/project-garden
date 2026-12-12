@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>One piece of the tutorial platform that dissolves into smoke and builds back out of it, a second each way.</summary>
     public class TutorialStage : MonoBehaviour

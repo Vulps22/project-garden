@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Crops
+namespace Vulps22.Test.GrowAGarden.Crops
 {
     /// <summary>
     /// One stalk that grows from the ground up in segments, with no limit: the first takes the crop's growth time, each

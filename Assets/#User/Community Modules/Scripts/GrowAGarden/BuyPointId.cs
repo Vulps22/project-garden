@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>Names one buy point the same way on every client, with nothing sent: where it is in the world, and which of that place's sockets it is.</summary>
     public readonly struct BuyPointId : IEquatable<BuyPointId>

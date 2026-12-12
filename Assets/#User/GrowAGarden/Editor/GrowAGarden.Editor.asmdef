@@ -1,8 +1,8 @@
 {
     "name": "GrowAGarden.Editor",
-    "rootNamespace": "Vulps.GrowAGarden.EditorTools",
+    "rootNamespace": "Vulps22.Test.GrowAGarden.EditorTools",
     "references": [
-        "Vulps.GrowAGarden",
+        "Vulps22.Test.GrowAGarden",
         "Unity.TextMeshPro"
     ],
     "includePlatforms": [

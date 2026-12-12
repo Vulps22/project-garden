@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Islands;
+using Vulps22.Test.GrowAGarden.Islands;
 
-namespace Vulps.GrowAGarden.Video
+namespace Vulps22.Test.GrowAGarden.Video
 {
     /// <summary>
     /// One Garden's screen, on its video player beside ScreenReveal: whether it is up, and which grown popcorn plant in the

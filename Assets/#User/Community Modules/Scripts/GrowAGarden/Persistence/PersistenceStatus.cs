@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Persistence
+namespace Vulps22.Test.GrowAGarden.Persistence
 {
     /// <summary>
     /// Tells the player when the database cannot be reached: a notice for 50 s of every minute while it is down,

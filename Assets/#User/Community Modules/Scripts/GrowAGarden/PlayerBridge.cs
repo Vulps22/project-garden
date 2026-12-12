@@ -6,7 +6,7 @@ using SomniumSpace.Bridge.Player;
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Somnium's player list, avatar rig and locomotion, behind this game's own vocabulary. This

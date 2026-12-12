@@ -4,7 +4,7 @@ using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.UI;
 
-namespace Vulps.GrowAGarden.DevTools
+namespace Vulps22.Test.GrowAGarden.DevTools
 {
     /// <summary>One item in the Developer Market's grid. Tells the app which hand's ray is on it, and lights up while one is.</summary>
     public class MarketCell : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler

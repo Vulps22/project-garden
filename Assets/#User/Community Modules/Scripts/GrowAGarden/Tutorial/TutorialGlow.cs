@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>Highlights the next thing to touch on the tutorial platform: a pulsing shell on a copy of each of its meshes.</summary>
     public class TutorialGlow : MonoBehaviour

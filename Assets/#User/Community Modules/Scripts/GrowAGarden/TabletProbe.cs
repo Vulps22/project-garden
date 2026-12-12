@@ -4,10 +4,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
-using Vulps.GrowAGarden.DevTools;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.DevTools;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// Temporary: logs everything Unity can see of Somnium's tablet, so the whole structure can be

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.WorldTree
+namespace Vulps22.Test.GrowAGarden.WorldTree
 {
     /// <summary>
     /// Yggdrasil's sapling (docs/yggdrasil.md): grown, it builds the world tree (<see cref="YggdrasilTree"/>) and shrinks away.

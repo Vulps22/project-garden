@@ -4,7 +4,7 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.EditorTools
+namespace Vulps22.Test.GrowAGarden.EditorTools
 {
     /// <summary>Writes the Garden island's meshes to an .obj in Blender's axes, for models fitted to it (Yggdrasil's roots).</summary>
     public static class GardenIslandObjExporter

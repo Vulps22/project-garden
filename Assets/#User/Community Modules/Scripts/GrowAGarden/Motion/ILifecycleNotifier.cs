@@ -1,6 +1,6 @@
 using System;
 
-namespace Vulps.GrowAGarden.Motion
+namespace Vulps22.Test.GrowAGarden.Motion
 {
     /// <summary>
     /// Announces that lifecycle state changed, so behaviours can re-evaluate themselves.

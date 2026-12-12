@@ -1,6 +1,6 @@
 using System;
 
-namespace Vulps.GrowAGarden.Persistence
+namespace Vulps22.Test.GrowAGarden.Persistence
 {
     /// <summary>
     /// How much of a requirement an install needs right now. A warehouse bay costs more each time, by the same formula

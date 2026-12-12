@@ -2,11 +2,11 @@ using Fusion;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Motion;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Motion;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden
+namespace Vulps22.Test.GrowAGarden
 {
     /// <summary>
     /// A free, non-seed thing a player takes from a DispensingEntity: dispenser stock, then

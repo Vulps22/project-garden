@@ -1,8 +1,8 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-using Vulps.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Interaction;
 
-namespace Vulps.GrowAGarden.Motion
+namespace Vulps22.Test.GrowAGarden.Motion
 {
     /// <summary>
     /// Something that can be recalled to a place.

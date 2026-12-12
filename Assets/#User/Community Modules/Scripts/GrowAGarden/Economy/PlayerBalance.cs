@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Economy
+namespace Vulps22.Test.GrowAGarden.Economy
 {
     public class PlayerBalance
     {

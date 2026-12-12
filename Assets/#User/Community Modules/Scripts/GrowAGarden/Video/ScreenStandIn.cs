@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Video
+namespace Vulps22.Test.GrowAGarden.Video
 {
     /// <summary>
     /// Temporary (Vulps, 2026-11-03, for one session): every Garden's screen but world spawn's is hidden and replaced by a

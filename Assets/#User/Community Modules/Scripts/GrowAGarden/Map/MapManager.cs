@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Map
+namespace Vulps22.Test.GrowAGarden.Map
 {
     /// <summary>The callsite for everything about Somnium's tablet map; forwards to <see cref="TabletMapBridge"/>.</summary>
     public static class MapManager

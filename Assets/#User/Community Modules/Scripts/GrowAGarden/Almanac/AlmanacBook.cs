@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Crops;
+using Vulps22.Test.GrowAGarden.Crops;
 using Newtonsoft.Json.Linq;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Almanac
+namespace Vulps22.Test.GrowAGarden.Almanac
 {
     /// <summary>
     /// The Almanac's contents: a numbered entry for every crop (the buy point pool first, then the ones listed as coming soon), each crop's rarity in the pool, and the local player's own record of each.

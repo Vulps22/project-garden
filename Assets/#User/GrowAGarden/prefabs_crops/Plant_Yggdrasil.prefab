@@ -124,7 +124,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8d32467891079ece1b38208e67dd6cc9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.WorldTree.RootDangle
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.WorldTree.RootDangle
   _gravity: 9.81
   _damping: 0.03
   _iterations: 4
@@ -19005,7 +19005,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7d1c5dd762d5988a3ae52ffbc00504d0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Seeds.YggdrasilSeed
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Seeds.YggdrasilSeed
   seedId: yggdrasil
   displayName: Yggdrasil
   tagline: the world tree
@@ -19038,7 +19038,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5d75a1a373184dd97b283316a8ec4bbc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.WorldTree.YggdrasilPlant
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.WorldTree.YggdrasilPlant
   seedDefinition: {fileID: 8087305775674984660}
   networkBridge: {fileID: 8687368478634918862}
   _bodyToScale: {fileID: 6737180007134362762}
@@ -19057,7 +19057,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6dc88f327ac6c1a19a377c7e5813a6a8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.WorldTree.YggdrasilTree
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.WorldTree.YggdrasilTree
   _tree: {fileID: 5799188120734626250}
   _variants:
   - {fileID: 7851741576657052367}
@@ -19627,7 +19627,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8d32467891079ece1b38208e67dd6cc9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.WorldTree.RootDangle
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.WorldTree.RootDangle
   _gravity: 9.81
   _damping: 0.03
   _iterations: 4
@@ -22208,7 +22208,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8d32467891079ece1b38208e67dd6cc9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.WorldTree.RootDangle
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.WorldTree.RootDangle
   _gravity: 9.81
   _damping: 0.03
   _iterations: 4
@@ -22592,7 +22592,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8d32467891079ece1b38208e67dd6cc9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.WorldTree.RootDangle
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.WorldTree.RootDangle
   _gravity: 9.81
   _damping: 0.03
   _iterations: 4
@@ -37576,7 +37576,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3450763dc262764eabc22bbcb52209b1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Climbing.Climbable
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Climbing.Climbable
 --- !u!1 &9152432153469456628
 GameObject:
   m_ObjectHideFlags: 0

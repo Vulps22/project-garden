@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Interaction
+namespace Vulps22.Test.GrowAGarden.Interaction
 {
     /// <summary>
     /// Something that can be held by one player at a time.

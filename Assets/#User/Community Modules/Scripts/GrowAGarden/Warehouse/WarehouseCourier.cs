@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Ownership;
 
-namespace Vulps.GrowAGarden.Warehouse
+namespace Vulps22.Test.GrowAGarden.Warehouse
 {
     /// <summary>
     /// Brings an item out of a warehouse into the world (docs/persistence.md → The warehouse table). Only the master spawns,

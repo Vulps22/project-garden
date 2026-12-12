@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using Vulps.GrowAGarden.Settings;
+using Vulps22.Test.GrowAGarden.Settings;
 
-namespace Vulps.GrowAGarden.Tutorial
+namespace Vulps22.Test.GrowAGarden.Tutorial
 {
     /// <summary>Recorded tips: each plays once ever, the first time the player meets what it describes. Local only; see docs/tutorial.md.</summary>
     [DisallowMultipleComponent]

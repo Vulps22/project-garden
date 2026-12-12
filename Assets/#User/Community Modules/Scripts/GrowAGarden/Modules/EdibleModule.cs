@@ -1,9 +1,9 @@
 using Fusion;
 using UnityEngine;
-using Vulps.GrowAGarden.Ownership;
-using Vulps.GrowAGarden.Trip;
+using Vulps22.Test.GrowAGarden.Ownership;
+using Vulps22.Test.GrowAGarden.Trip;
 
-namespace Vulps.GrowAGarden.Modules
+namespace Vulps22.Test.GrowAGarden.Modules
 {
     /// <summary>
     /// A produce that can be eaten: held at the mouth for a moment, it is gone and its eater is

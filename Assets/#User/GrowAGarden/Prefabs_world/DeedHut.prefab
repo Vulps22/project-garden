@@ -5202,7 +5202,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bf28a9c3959b19fc5828ef191287f612, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Show.HutGroove
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Show.HutGroove
   _windows: {fileID: 7992590325948711709}
   _pieces:
   - {fileID: 7992590325948711707}
@@ -5469,7 +5469,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 287f62f5ee8f87ca1851ef73dab0aa15, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ItemPoint
   _installId: key.backpack
   _models:
   - {fileID: 4907707883283090027, guid: ee56606ab5996e25403785b651c4e152, type: 3}
@@ -5771,7 +5771,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: afbb24244465f6a51a3c4f5a3cef48ff, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.GrabButton
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.GrabButton
   _repeatDelay: 0.4
   _grab: {fileID: 6321131161759353911}
 --- !u!1 &6058218120424046390

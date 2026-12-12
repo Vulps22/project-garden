@@ -1,4 +1,4 @@
-namespace Vulps.GrowAGarden.Seeds
+namespace Vulps22.Test.GrowAGarden.Seeds
 {
     /// <summary>
     /// The god seed, a buff (docs/yggdrasil.md): a sapling that builds the world tree behind its Plot, which multiplies

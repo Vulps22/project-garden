@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Vulps.GrowAGarden.Show
+namespace Vulps22.Test.GrowAGarden.Show
 {
     /// <summary>
     /// The scoreboard dancing to the Garden's music, under the dome only: the name rows bob in a wave to the beat, and
