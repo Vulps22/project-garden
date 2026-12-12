@@ -131,6 +131,20 @@ namespace Vulps.GrowAGarden
 
         private static readonly List<GameObject> _sceneRoots = new List<GameObject>();
 
+        /// <summary>
+        /// Whether a transform belongs to the local player's own avatar ("Avatar for Player [nickname] ..."), wearables
+        /// included. Somnium keeps it at the top of a scene, apart from the rig, as it does a remote player's.
+        /// </summary>
+        public static bool IsLocalAvatarPart(Transform t)
+        {
+            if (t == null) return false;
+            string nick = LocalSdkPlayer()?.Properties?.NickName;
+            if (string.IsNullOrEmpty(nick)) return false;
+            string top = t.root.name;
+            return top.StartsWith(AVATAR_PREFIX, System.StringComparison.Ordinal)
+                && top.IndexOf("[" + nick + "]", AVATAR_PREFIX.Length, System.StringComparison.Ordinal) == AVATAR_PREFIX.Length;
+        }
+
         /// <summary>"[nickname] [id]" from a rig named "Simulator Player: [nickname] [id] [Player:n]", or null.</summary>
         private static string AvatarKey(string rigName)
         {

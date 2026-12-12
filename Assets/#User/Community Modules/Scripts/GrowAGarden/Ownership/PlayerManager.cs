@@ -109,6 +109,7 @@ namespace Vulps.GrowAGarden.Ownership
         /// It re-resolves itself, so a null now does not mean null forever.
         /// </summary>
         public static Transform LocalPlayerHead => PlayerBridge.LocalHead;
+        public static bool IsLocalAvatarPart(Transform t) => PlayerBridge.IsLocalAvatarPart(t);
 
         /// <summary>Where every other player's head is now, into <paramref name="into"/> (cleared first).</summary>
         public static void OtherPlayerHeads(System.Collections.Generic.List<Vector3> into) => PlayerBridge.OtherPlayerHeads(into);

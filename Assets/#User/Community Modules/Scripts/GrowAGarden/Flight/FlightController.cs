@@ -274,6 +274,10 @@ namespace Vulps.GrowAGarden.Flight
             {
                 TakeOffOn(cause);
             }
+            else if (touching)
+            {
+                ReportBlockedTakeOff();
+            }
 
             if (!_flying)
             {
@@ -386,7 +390,10 @@ namespace Vulps.GrowAGarden.Flight
         /// the player — which reads as permanently touching the world. Filtering by identity
         /// survives whatever the mask is later set to.
         /// </summary>
-        private bool Touching()
+        private bool Touching() => TouchedBy() != null;
+
+        /// <summary>The first thing the player is touching, or null.</summary>
+        private Collider TouchedBy()
         {
             Vector3 centre = _root.position + Vector3.up * _contactHeight;
             int n = Physics.OverlapSphereNonAlloc(centre, _contactRadius, _contacts,
@@ -396,9 +403,28 @@ namespace Vulps.GrowAGarden.Flight
                 Collider c = _contacts[i];
                 if (c == null) continue;
                 if (IsOwn(c)) continue;
-                return true;
+                return c;
             }
-            return false;
+            return null;
+        }
+
+        private float _nextBlockedReport;
+
+        /// <summary>Arms out with a take-off allowed, but something counts as ground: names it, at most every few seconds.</summary>
+        private void ReportBlockedTakeOff()
+        {
+            if (Time.time < _nextBlockedReport || !ArmsOut(_armExtension) || !MayTakeOff(out _)) return;
+            Collider c = TouchedBy();
+            if (c == null) return;
+            _nextBlockedReport = Time.time + 5f;
+            Logger.Info($"Update() '{gameObject.name}' — arms out but touching '{Path(c.transform)}' (layer {c.gameObject.layer}); no take-off");
+        }
+
+        private static string Path(Transform t)
+        {
+            string path = t.name;
+            for (Transform p = t.parent; p != null; p = p.parent) path = p.name + "/" + path;
+            return path;
         }
 
         /// <summary>
@@ -433,7 +459,9 @@ namespace Vulps.GrowAGarden.Flight
         private bool IsOwn(Collider c)
         {
             for (int i = 0; i < _ownColliders.Length; i++) if (_ownColliders[i] == c) return true;
-            return c.transform.IsChildOf(_root);
+            // Somnium keeps the avatar apart from the rig, so wearables (glasses, masks, hats) are not under Root: a
+            // collider on one sat inside the contact sphere and read as ground for as long as it was worn.
+            return c.transform.IsChildOf(_root) || PlayerManager.IsLocalAvatarPart(c.transform);
         }
 
         /// <summary>
