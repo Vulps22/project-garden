@@ -20,5 +20,5 @@ Besides the coordinator. Every tab follows [[multitasking]]: it lives as long as
 
 | Tab | Issue | State |
 |---|---|---|
-| (unassigned) | creator #1 avatar copies: logs-only upload first | Todo |
+| Coordinator task (t_mxl16feg…_5) | creator #1 avatar copies: logs-only upload first | Assigned 2026-12-12; Todo → In progress |
 
