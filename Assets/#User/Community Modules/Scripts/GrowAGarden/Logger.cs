@@ -35,9 +35,6 @@ namespace Vulps22.Test.GrowAGarden
 
         private static bool _sessionAnnounced;
 
-        /// <summary>Raised by one after every upload by BuildNumberBump (Editor), so the log says which build is running.</summary>
-        public const int BUILD = 69;
-
         /// <summary>
         /// Prints one banner at the top of this run's log, once, and the room on every scene load's join.
         ///
@@ -57,7 +54,7 @@ namespace Vulps22.Test.GrowAGarden
 
             if (_sessionAnnounced) return;
             _sessionAnnounced = true;
-            UnityEngine.Debug.Log($"[GrowAGarden] Logging Session Started {System.DateTime.Now:yyyy-MM-dd HH:mm:ss} build {BUILD}");
+            UnityEngine.Debug.Log($"[GrowAGarden] Logging Session Started {System.DateTime.Now:yyyy-MM-dd HH:mm:ss} build {BuildNumber.Value} ({typeof(Logger).Namespace})");
         }
 
         /// <summary>The Photon session this client joined, printed on every join.</summary>
@@ -66,10 +63,10 @@ namespace Vulps22.Test.GrowAGarden
             SessionInfo session = SceneNetworking.NetworkRunnerRef == null ? null : SceneNetworking.NetworkRunnerRef.SessionInfo;
             if (session == null || !session.IsValid)
             {
-                UnityEngine.Debug.Log($"[GrowAGarden] Logging Session room unknown (no valid SessionInfo) build {BUILD}");
+                UnityEngine.Debug.Log($"[GrowAGarden] Logging Session room unknown (no valid SessionInfo) build {BuildNumber.Value}");
                 return;
             }
-            UnityEngine.Debug.Log($"[GrowAGarden] Logging Session room '{session.Name}' region {session.Region} visible {session.IsVisible} open {session.IsOpen} players {session.PlayerCount}/{session.MaxPlayers} build {BUILD}");
+            UnityEngine.Debug.Log($"[GrowAGarden] Logging Session room '{session.Name}' region {session.Region} visible {session.IsVisible} open {session.IsOpen} players {session.PlayerCount}/{session.MaxPlayers} build {BuildNumber.Value}");
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

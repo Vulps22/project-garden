@@ -35,6 +35,10 @@ Assets/#User/Community Modules/Scripts/ARS Plugin/VideoPlayer/*
 !/Packages/manifest.json
 !/Packages/packages-lock.json
 
+# Repo tooling: worktrees, compile check, playtest
+!/tools/
+!/tools/**
+
 # Track git and documentation files
 !/.gitignore
 !/.gitattributes
