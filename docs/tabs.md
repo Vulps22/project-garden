@@ -11,8 +11,8 @@ what it waits on. Kept by the coordinator tab; last updated 2026-12-12.
 
 | Tab | Issue | State |
 |---|---|---|
-| Coordinator Issue (t_mxkt66tu…_2) | #54 backpack mechanics | Assigned 2026-12-12; Todo → In progress |
-| (unassigned) | #82 full wood fence | Todo |
+| Issue 54 work (t_mxkt6ucl…_3) | #54 backpack mechanics | In review: PR #127; waits on playtest merge, test DB publish, upload |
+| Project-garden task (t_mxl0r4xe…_4) | #82 full wood fence | Assigned 2026-12-12; Todo → In progress |
 
 Besides the coordinator. Every tab follows [[multitasking]]: it lives as long as its issue. Open issues: [[todolist]].
 
