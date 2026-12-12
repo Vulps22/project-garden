@@ -47,4 +47,4 @@ source of truth; this page only lists them. Each issue links its doc and the com
 - #88 Feature: A changelog on the hut
 - #89 Feature: Procgen islands, phase 2: more island prefabs
 
-Also open: seed ideas #47, #49–#52, and #53–#58 in [[cleanup-backlog]].
+Also open: seed ideas #47, #49–#51, and the cleanup backlog's issues in [[cleanup-backlog]].

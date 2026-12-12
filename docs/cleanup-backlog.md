@@ -21,4 +21,6 @@ truth; this page only lists them. Top first.
 - #55 Bug: warehouse lag from loot planks (only if the hologram cap did not fix it)
 - #56 Task: confirm avatars inside a closed warehouse stay visible
 - #57 Bug: admin dashboard has drifted from the database
-- #58 Task: in-world test of the shop restock, plank cap and take-off fixes
+- #92 Task: in-world test, a paid seed survives a restock
+- #93 Task: in-world test, warehouse plank holograms are capped
+- #94 Task: in-world test, take-off while wearing wearables
