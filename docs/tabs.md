@@ -11,8 +11,8 @@ what it waits on. Kept by the coordinator tab; last updated 2026-12-12.
 
 | Tab | Issue | State |
 |---|---|---|
-| Garden #54 backpack | #54 backpack mechanics | Refining (Backlog) |
-| Garden #82 fence | #82 fence → #83 walled garden → #85 gate | Refining (Backlog) |
+| Coordinator Issue (t_mxkt66tu…_2) | #54 backpack mechanics | Assigned 2026-12-12; Todo → In progress |
+| (unassigned) | #82 full wood fence | Todo |
 
 Besides the coordinator. Every tab follows [[multitasking]]: it lives as long as its issue. Open issues: [[todolist]].
 
@@ -20,5 +20,5 @@ Besides the coordinator. Every tab follows [[multitasking]]: it lives as long as
 
 | Tab | Issue | State |
 |---|---|---|
-| Creator #1 avatar copies | creator #1 avatar copies do not show (from `feature/avatar-copies`) | Refining (Backlog) |
+| (unassigned) | creator #1 avatar copies: logs-only upload first | Todo |
 
