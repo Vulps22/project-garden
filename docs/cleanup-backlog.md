@@ -7,6 +7,10 @@ tags:
 Tasks that fell out of closing the open tabs (started 2026-12-12). Each was owned by a tab that closed or is closing;
 none has a tab now. Top first. Open a tab for one when it is picked up, and note it on [[tabs]].
 
+0. **Avatar copies at Garden Creator benches (HIGH, broken).** Build 13 in-world: nothing works, no giant on the
+   island for players at the table, no mini on the table for players on the island (legs fade at the hips).
+   All the work is on `feature/avatar-copies` in project-garden-creator (c98694a); its commit body has how it is
+   meant to work, where it hooks into Somnium and the top suspects. Start from there, not from scratch.
 1. **Bay cost curve.** A warehouse bay needs 5×2^(n−1) planks (bay 5 = 80, bay 8 = 640, bay 10 = 2560), so bays
    past about 8 are out of reach. Pick a gentler curve, then change the `warehouse.bay` install's cost. [[warehouse]], [[items]]
 2. **Backpack mechanics.** The backpack and its item point exist; wearing it does not. Planned: worn on the body,
