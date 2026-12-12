@@ -10,8 +10,8 @@ namespace Vulps.GrowAGarden.EditorTools
     /// <summary>
     /// When Somnium's uploader logs that an upload finished: tags HEAD with the uploaded number (main/build-n or
     /// playtest/build-n by checked-out branch), moves live/main or live/playtest to it and pushes the tags, then raises
-    /// BuildNumber.Value by one and commits only BuildNumber.cs. The tag is always made, whatever the tree state: it is
-    /// annotated, and its message lists any uncommitted paths the upload held beyond HEAD (docs/multitasking.md → Build number).
+    /// BuildNumber.Value by one and commits only BuildNumber.cs. The tag is made whatever the tree state, since
+    /// opening the uploader always dirties the scene (docs/multitasking.md → Build number).
     /// </summary>
     [InitializeOnLoad]
     public static class BuildNumberBump
@@ -59,24 +59,16 @@ namespace Vulps.GrowAGarden.EditorTools
                 return;
             }
 
-            (int statusCode, string status) = Git("status --porcelain");
-            string message = $"Build {uploaded} uploaded from {branch}.";
-            if (statusCode != 0) message += $"\n\nTree state unknown at upload: {status}";
-            else if (status.Length > 0) message += $"\n\nUncommitted at upload, beyond HEAD:\n{status}";
-
             string tag = $"{branch}/build-{uploaded}";
             string live = $"live/{branch}";
-            string messagePath = FileUtil.GetUniqueTempPathInProject();
-            File.WriteAllText(messagePath, message + "\n");
-            (int tagCode, string tagOutput) = Git($"tag -a {tag} -F \"{messagePath}\"");
-            if (tagCode == 0) Git($"tag -f -a {live} -F \"{messagePath}\"");
-            File.Delete(messagePath);
+            (int tagCode, string tagOutput) = Git($"tag {tag}");
             if (tagCode != 0)
             {
                 Logger.Warn($"TagUpload() — could not tag {tag}: {tagOutput}");
                 return;
             }
-            Logger.Info($"TagUpload() — tagged {tag} and moved {live}; pushing\n{message}");
+            Git($"tag -f {live}");
+            Logger.Info($"TagUpload() — tagged {tag} and moved {live}; pushing");
 
             Task.Run(() =>
             {
