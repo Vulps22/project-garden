@@ -512,6 +512,26 @@
       "qty": 5000
     },
     {
+      "install_id": "key.backpack.2",
+      "requires_id": "item.backpack",
+      "qty": 1
+    },
+    {
+      "install_id": "key.backpack.2",
+      "requires_id": "currency.thatch",
+      "qty": 5000
+    },
+    {
+      "install_id": "key.backpack.3",
+      "requires_id": "item.backpack",
+      "qty": 1
+    },
+    {
+      "install_id": "key.backpack.3",
+      "requires_id": "currency.thatch",
+      "qty": 5000
+    },
+    {
       "install_id": "key.warehouse",
       "requires_id": "item.hammer",
       "qty": 2
