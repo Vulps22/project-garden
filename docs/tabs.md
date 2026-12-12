@@ -7,7 +7,7 @@ tags:
 The coordinator's board: every open agent tab in `project-garden` and `project-garden-creator`, what it does and
 what it waits on. Kept by the coordinator tab; last updated 2026-12-12.
 
-## project-garden (branch `feature/item-entity-refactor`)
+## project-garden (branch `main`)
 
 Uncommitted outside any tab: `Logger.cs` (Vulps's upload builds). The Fractured Isles rename is committed (9360e08).
 
