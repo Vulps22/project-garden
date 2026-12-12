@@ -9512,12 +9512,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Config: {fileID: 331244568}
   AssetName: Fractured Isles (Test)
-  AssetDescription: Come along to the Fractured Isles Allotments! this beautiful
-    and varied region with it's abundance of seeds from a by-gone era is the PERFECT
-    place to hang out with friends and dive in to the weird and wonderful world of
-    Gardens =)
+  AssetDescription: This is the test world of Fractured Isles and should not be used
+    by the average person. Many things may be broken here. I KNOW! THEY'RE MEANT
+    TO BE BROKEN xD
   PreviewPicturePath: 
-  PreviewTexture: {fileID: 2800000, guid: a315ca111067a1d41942ab89f24f7fc8, type: 3}
+  PreviewTexture: {fileID: 2800000, guid: 9fe9964e298968f2ba9733fce3c3ddab, type: 3}
   LastBuildSizeBytes: 95435984
   BoundsIsDisplay: 0
   IsOpen360Preview: 0
@@ -9536,17 +9535,16 @@ MonoBehaviour:
   OpenScriptingSettings: 0
   EnableScripting: 1
   AssemblyIndex: 0
-  ScriptingAssembly: Vulps22.Test.GrowAGarden
+  ScriptingAssembly: Vulps.GrowAGarden
   AssemblyAvailabilityCorrect: 1
   AssemblyVisualise: 0
-  AsmdefReference: {fileID: 5897886265953266890, guid: 0eac857c3f7d3f145947f82658c83ed9,
-    type: 3}
+  AsmdefReference: {fileID: 0}
   SelectedIndexForSize: 0
   WorldLimitations:
     Free:
       Count: 8
       MaxCount: 10
-      AvailableSize: 141668570
+      AvailableSize: 141518271
     Paid:
       Entries: []
   OwnedTokens: []
@@ -9554,8 +9552,11 @@ MonoBehaviour:
   SelectedIndexForWorldToReplace: 5
   UploadedWorlds:
   - Id: 9107
-    Name: Grow A Garden
-    Description: Just a Chill world to grow and sell plants with your friends =)
+    Name: Fractured Isles
+    Description: Come along to the Fractured Isles Allotments! this beautiful and
+      varied region with it's abundance of seeds from a by-gone era is the PERFECT
+      place to hang out with friends and dive in to the weird and wonderful world
+      of Gardens =)
     Creator:
       UserId: effa171e-b6a2-43c2-8b71-ee1a312e706d
       Nickname: Vulps22
@@ -9579,7 +9580,7 @@ MonoBehaviour:
       Value: 0
       VotersCount: 0
     ValidationRecords: []
-    FileSize: 95200335
+    FileSize: 95586283
     Tags: 0
     BundleFiles: []
     State: 0
@@ -9876,7 +9877,7 @@ MonoBehaviour:
     Max: 2
     UsedWorlds:
     - Id: 9107
-      Name: Grow A Garden
+      Name: Fractured Isles
 --- !u!114 &331244568
 MonoBehaviour:
   m_ObjectHideFlags: 0
