@@ -1586,6 +1586,7 @@ GameObject:
   - component: {fileID: 163550802}
   - component: {fileID: 163550803}
   - component: {fileID: 163550804}
+  - component: {fileID: 163550805}
   m_Layer: 0
   m_Name: SceneManager
   m_TagString: Untagged
@@ -2905,6 +2906,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2aed556d674ce64079c7d135ed4cf786, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Islands.LootKeeper
+--- !u!114 &163550805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 163550761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1bb99144848d425e8c2070ef8bfc164f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Backpacks.BackpackKeeper
+  _bridge: {fileID: 163550767}
+  _model: {fileID: 4907707883283090027, guid: ee56606ab5996e25403785b651c4e152, type: 3}
+  _bubbleMesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+  _bubbleShader: {fileID: 4800000, guid: 4e6baae6d4e937e5f962c730f6eb30be, type: 3}
+  _like: {fileID: 7802783851439514983, guid: 57cd0b9f8989ebcd6674151427e5422d, type: 3}
 --- !u!1 &175453682
 GameObject:
   m_ObjectHideFlags: 0

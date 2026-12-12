@@ -24,6 +24,18 @@ namespace Vulps.GrowAGarden.Motion
         private IAuthoritySource _authority;
         private ReturnableEntity _returnable;
         private bool _stranded;
+        private bool _pinned;
+
+        /// <summary>Held still in place by something it sits in (a backpack's bubble): kinematic and weightless, whatever its source says.</summary>
+        public bool IsPinned => _pinned;
+
+        /// <summary>Pins it in place, or lets it go back to the mode its source declares. Set on every client.</summary>
+        public void Pin(bool pinned)
+        {
+            if (_pinned == pinned) return;
+            _pinned = pinned;
+            Apply();
+        }
 
         private void Awake()
         {
@@ -86,7 +98,7 @@ namespace Vulps.GrowAGarden.Motion
             // A hand holding it owns the body until release (XRI makes it kinematic and weightless); release applies again.
             if (_grabInteractable != null && _grabInteractable.isSelected) return;
 
-            bool wantGravity = _source.ShouldUseGravity;
+            bool wantGravity = !_pinned && _source.ShouldUseGravity;
             if (_rigidbody.useGravity != wantGravity) _rigidbody.useGravity = wantGravity;
 
             // NetworkTransform moves a proxy but replicates nothing about its body: a physical proxy falls between ticks
@@ -105,7 +117,7 @@ namespace Vulps.GrowAGarden.Motion
                 Logger.Info($"Apply() '{gameObject.name}' — {(stranded ? "no ground loaded here; holding it still" : "ground loaded; physical again")} at {transform.position}");
             }
 
-            bool wantKinematic = _source.ShouldBeKinematic || stranded;
+            bool wantKinematic = _pinned || _source.ShouldBeKinematic || stranded;
             if (_rigidbody.isKinematic != wantKinematic) _rigidbody.isKinematic = wantKinematic;
 
             // A body that went to sleep while kinematic will not respond to the tether's
