@@ -10,8 +10,8 @@ namespace Vulps.GrowAGarden.EditorTools
     /// <summary>
     /// When Somnium's uploader logs that an upload finished: tags HEAD with the uploaded number (main/build-n or
     /// playtest/build-n by checked-out branch), moves live/main or live/playtest to it and pushes the tags, then raises
-    /// BuildNumber.Value by one and commits only BuildNumber.cs. The tag is skipped when the tree was dirty, since
-    /// the upload then held code no commit has (docs/multitasking.md → Build number).
+    /// BuildNumber.Value by one and commits only BuildNumber.cs. The tag is always made, whatever the tree state: it is
+    /// annotated, and its message lists any uncommitted paths the upload held beyond HEAD (docs/multitasking.md → Build number).
     /// </summary>
     [InitializeOnLoad]
     public static class BuildNumberBump
@@ -60,22 +60,23 @@ namespace Vulps.GrowAGarden.EditorTools
             }
 
             (int statusCode, string status) = Git("status --porcelain");
-            if (statusCode != 0 || status.Length > 0)
-            {
-                Logger.Warn($"TagUpload() — build {uploaded} uploaded from a dirty tree, so no commit holds it; not tagged:\n{status}");
-                return;
-            }
+            string message = $"Build {uploaded} uploaded from {branch}.";
+            if (statusCode != 0) message += $"\n\nTree state unknown at upload: {status}";
+            else if (status.Length > 0) message += $"\n\nUncommitted at upload, beyond HEAD:\n{status}";
 
             string tag = $"{branch}/build-{uploaded}";
             string live = $"live/{branch}";
-            (int tagCode, string tagOutput) = Git($"tag {tag}");
+            string messagePath = FileUtil.GetUniqueTempPathInProject();
+            File.WriteAllText(messagePath, message + "\n");
+            (int tagCode, string tagOutput) = Git($"tag -a {tag} -F \"{messagePath}\"");
+            if (tagCode == 0) Git($"tag -f -a {live} -F \"{messagePath}\"");
+            File.Delete(messagePath);
             if (tagCode != 0)
             {
                 Logger.Warn($"TagUpload() — could not tag {tag}: {tagOutput}");
                 return;
             }
-            Git($"tag -f {live}");
-            Logger.Info($"TagUpload() — tagged {tag} and moved {live}; pushing");
+            Logger.Info($"TagUpload() — tagged {tag} and moved {live}; pushing\n{message}");
 
             Task.Run(() =>
             {
