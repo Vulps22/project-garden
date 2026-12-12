@@ -99,7 +99,7 @@ namespace Vulps.GrowAGarden
         /// </summary>
         public static bool IsSuperseded(Seed seed)
         {
-            if (seed == null || !seed.HasBuyPoint || !HasTable) return false;
+            if (seed == null || !seed.HasBuyPoint || !HasTable || _asked.ContainsKey(seed)) return false;
             return _stock.TryGetValue(seed.BuyPointId, out uint id) && id != seed.NetworkId;
         }
 
@@ -396,7 +396,7 @@ namespace Vulps.GrowAGarden
             {
                 BuyPointId buyPoint = pair.Key;
                 BuyPointRow row = pair.Value;
-                if (row.Sold || row.ItemId.Length == 0 || _awaitingRow.ContainsKey(buyPoint)) continue;
+                if (row.Sold || row.ItemId.Length == 0 || _awaitingRow.ContainsKey(buyPoint) || IsBeingBought(buyPoint)) continue;
 
                 if (row.ItemNetId != 0)
                 {
@@ -430,6 +430,17 @@ namespace Vulps.GrowAGarden
                     Logger.Warn($"StockMissing() 'ShopKeeper' — {buyPoint} stocked with seed {id}, but the database refused it: {why}");
                 }, buyPoint.ToString(), id);
             }
+        }
+
+        /// <summary>
+        /// A purchase of this buy point's seed is under way. The database clears a pinned row's seed the moment the buyer pays,
+        /// well before the buyer's word reaches the master over Photon; restocking then ended the paid-for seed as left over.
+        /// </summary>
+        private static bool IsBeingBought(BuyPointId buyPoint)
+        {
+            foreach (Seed seed in _asked.Keys)
+                if (seed != null && seed.HasBuyPoint && seed.BuyPointId.Equals(buyPoint)) return true;
+            return false;
         }
 
         /// <summary>Tells the database a buy point's seed went unsold. By seed as well as buy point, so a late one never empties the next stock.</summary>
@@ -475,6 +486,8 @@ namespace Vulps.GrowAGarden
 
         private static void OnAnyRestoredToShop(Seed seed)
         {
+            _asked.Remove(seed);
+            seed.CheckSuperseded();
             if (!_trying.ContainsKey(seed)) return;
             _refusals.TryGetValue(seed, out string why);
             FinishTry(seed, false, why ?? "Couldn't buy that. Try again");
