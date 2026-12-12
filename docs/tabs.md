@@ -18,8 +18,6 @@ No tabs open here besides the coordinator. The pipeline in [[multitasking]] is b
 
 | Tab | Task | State | Waits on |
 |---|---|---|---|
-| Island decor ideas | Decorative pieces, discussion | Talk only | Vulps: rope behaviour, model source, decorative vs walkable |
-| Cave detection | Detecting island zones, discussion | Talk only | Vulps: zone = placed box? overlaps? at Publish or live? |
 
 ## Wanted, no tab yet
 

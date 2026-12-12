@@ -28,3 +28,5 @@ Every open item lives in GitHub issues; they are the source of truth and this pa
 - Bug: #1 Avatar copies at benches do not show (high; work on `feature/avatar-copies`) · #2 RockVolume can leave
   Save/Publish stuck · #3 ClosestPoint rejects runtime convex hulls · #4 Table buttons unresponsive and My Islands
   not showing
+- Feature: #5 Decorative island pieces (3 open questions) · #6 Island zones: caves, down-draft, trees, water, lava
+  (6 open questions)
