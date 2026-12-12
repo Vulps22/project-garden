@@ -60,6 +60,6 @@ How code, commits and these docs are written.
 - A new doc gets frontmatter `aliases` (its title) and `tags`, every kind it defines behaviour for, from `crop`,
   `mechanic`, `interaction`, `game`, `tech`, `rules`, `arc`, `tracking`, `reference`, `index`. `Docs.base` has a
   view per kind.
-- To-do items are `- [ ]` in [[todolist]], one line each, pointing at their doc.
+- To-do items are GitHub issues, each linking its doc; [[todolist]] lists them.
 - **A step doc starts as a design and becomes the record of what was built.** [[runtime-spawn]] is that whole arc.
   Do not create one until the step has real design in it.
