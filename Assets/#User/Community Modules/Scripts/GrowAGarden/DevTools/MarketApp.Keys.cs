@@ -16,7 +16,7 @@ namespace Vulps.GrowAGarden.DevTools
         private const string DEV_ROOM_PLAYERS = "dev_room_players";
 
         /// <summary>Every key there is. A key is just its name in the keys table.</summary>
-        private static readonly string[] KEYS = { "key.warehouse", "key.backpack" };
+        private static readonly string[] KEYS = { "key.warehouse", "key.backpack", "key.backpack.2", "key.backpack.3" };
 
         private RectTransform _keys;
         private RectTransform _keysList;
