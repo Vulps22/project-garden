@@ -26,7 +26,7 @@ Every doc is tagged by the kinds of thing it defines; `Docs.base` lists them by 
 - **Interaction:** [[entity-components]], [[tutorial]], [[2d-players]] (the controls and interface for desktop players), [[planting-beam]] (a held seed shows the slot it will plant in), [[notifier]] (toasts in the player's view), [[world-settings]] (our section in the tablet's Settings).
 - **Game:** [[procgen-islands]], [[towns]] (the Gardens, in three towns).
 - **Tech:** [[networking]], [[community-modules]], [[runtime-spawn]], [[world-bridge]], [[tablet]] (Somnium's tablet, as Unity sees it), [[dev-tools]] (the Developer Market), [[detail]] (level of detail and draw distance), [[testing]], [[tooling]].
-- **Process:** [[tabs]] (every open agent tab and what it waits on), [[cleanup-backlog]] (tasks left by closed tabs), [[multitasking]] (feature branches, worktrees, playtest, build tags).
+- **Process:** [[tabs]] (every open agent tab and what it waits on), [[multitasking]] (feature branches, worktrees, playtest, build tags).
 - **Reference:** [[terminology]], [[packaging]], [[fractured-isles-tutorial-script]], [[tutorial-transcript-mapping]].
 
 ## Repo

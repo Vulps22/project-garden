@@ -7,24 +7,18 @@ tags:
 The coordinator's board: every open agent tab in `project-garden` and `project-garden-creator`, what it does and
 what it waits on. Kept by the coordinator tab; last updated 2026-12-12.
 
-## project-garden (branch `feature/item-entity-refactor`)
+## project-garden (branch `main`)
 
-Uncommitted outside any tab: `Logger.cs` (Vulps's upload builds). The Fractured Isles rename is committed (9360e08).
+| Tab | Issue | State |
+|---|---|---|
+| Coordinator Issue (t_mxkt66tu…_2) | #54 backpack mechanics | Assigned 2026-12-12; Todo → In progress |
+| (unassigned) | #82 full wood fence | Todo |
 
-| Tab | Task | State | Waits on |
-|---|---|---|---|
-| Playtest world and DB | Finish [[multitasking]]: test world 10430, maincloud test database, docs | Started 2026-12-12 (pipeline phases 1–3 done by the closed Pipeline repo setup tab) | Vulps: push and `main` |
-
-No other tabs open here. The next world upload's tests (items, loot, warehouse, the bug fixes, practice Thatch) are in
-[[todolist]]; work left by closed tabs is in [[cleanup-backlog]].
+Besides the coordinator. Every tab follows [[multitasking]]: it lives as long as its issue. Open issues: [[todolist]].
 
 ## project-garden-creator (branch `main`)
 
-| Tab | Task | State | Waits on |
-|---|---|---|---|
-| Island decor ideas | Decorative pieces, discussion | Talk only | Vulps: rope behaviour, model source, decorative vs walkable |
-| Cave detection | Detecting island zones, discussion | Talk only | Vulps: zone = placed box? overlaps? at Publish or live? |
+| Tab | Issue | State |
+|---|---|---|
+| (unassigned) | creator #1 avatar copies: logs-only upload first | Todo |
 
-## Wanted, no tab yet
-
-See [[cleanup-backlog]].

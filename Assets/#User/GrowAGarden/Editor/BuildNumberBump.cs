@@ -10,8 +10,8 @@ namespace Vulps22.Test.GrowAGarden.EditorTools
     /// <summary>
     /// When Somnium's uploader logs that an upload finished: tags HEAD with the uploaded number (main/build-n or
     /// playtest/build-n by checked-out branch), moves live/main or live/playtest to it and pushes the tags, then raises
-    /// BuildNumber.Value by one and commits only BuildNumber.cs. The tag is skipped when the tree was dirty, since
-    /// the upload then held code no commit has (docs/multitasking.md → Build number).
+    /// BuildNumber.Value by one and commits only BuildNumber.cs. The tag is made whatever the tree state, since
+    /// opening the uploader always dirties the scene (docs/multitasking.md → Build number).
     /// </summary>
     [InitializeOnLoad]
     public static class BuildNumberBump
@@ -56,13 +56,6 @@ namespace Vulps22.Test.GrowAGarden.EditorTools
             if (branchCode != 0 || (branch != "main" && branch != "playtest"))
             {
                 Logger.Warn($"TagUpload() — build {uploaded} uploaded from '{branch}', not main or playtest; not tagged");
-                return;
-            }
-
-            (int statusCode, string status) = Git("status --porcelain");
-            if (statusCode != 0 || status.Length > 0)
-            {
-                Logger.Warn($"TagUpload() — build {uploaded} uploaded from a dirty tree, so no commit holds it; not tagged:\n{status}");
                 return;
             }
 

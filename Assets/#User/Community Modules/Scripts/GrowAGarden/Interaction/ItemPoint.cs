@@ -37,6 +37,9 @@ namespace Vulps22.Test.GrowAGarden.Interaction
         [Tooltip("What this installs, by the installable table's install_id (\"key.backpack\", \"warehouse.bay\").")]
         [SerializeField] private string _installId;
 
+        [Tooltip("Shown and open only once this install is done (\"key.backpack\" for the second bag); empty for always.")]
+        [SerializeField] private string _after;
+
         // One hologram per index across these arrays: plain arrays, because an array of a [Serializable] class arrives
         // empty in-world (docs/runtime-spawn.md, l).
         [Tooltip("Each hologram's model, textures included.")]
@@ -101,6 +104,9 @@ namespace Vulps22.Test.GrowAGarden.Interaction
 
         /// <summary>Whether the local player has this installed, for good or for this session.</summary>
         public bool IsInstalled => InstallSession.IsInstalled(_installId);
+
+        /// <summary>Whether the install this one comes after is done, so this one may be worked on.</summary>
+        public bool IsAvailable => string.IsNullOrEmpty(_after) || InstallSession.IsInstalled(_after);
 
         public Vector3 ReceivePoint => _zone != null ? _zone.bounds.center : transform.position;
 
@@ -214,6 +220,8 @@ namespace Vulps22.Test.GrowAGarden.Interaction
             if (this == null) return;
             bool ready = ItemCatalog.IsLoaded && PersistenceBridge.IsConnected;
             bool installed = ready && IsInstalled;
+            bool available = ready && IsAvailable;
+            if (_shown != null) _shown.gameObject.SetActive(available);
             foreach (Unit unit in _units)
             {
                 bool filled = installed || ready && InstallSession.Has(_installId, unit.requiresId) >= unit.index;
@@ -226,10 +234,10 @@ namespace Vulps22.Test.GrowAGarden.Interaction
             IReadOnlyList<(string requiresId, long qty)> needs = ItemCatalog.RequirementsOf(_installId);
             if (_label != null)
             {
-                _label.gameObject.SetActive(ready && !installed && needs.Count > 0);
+                _label.gameObject.SetActive(available && !installed && needs.Count > 0);
                 _label.text = Requirements(needs);
             }
-            ShowButtons(ready && !installed, needs);
+            ShowButtons(available && !installed, needs);
 
             if (ready) Announce(needs);
             bool completed = _known && !_installed && installed;
@@ -353,7 +361,7 @@ namespace Vulps22.Test.GrowAGarden.Interaction
         /// <summary>Whether this install still needs this item.</summary>
         private bool Wanted(ItemEntity item)
         {
-            if (IsInstalled) return false;
+            if (IsInstalled || !IsAvailable) return false;
             foreach ((string requiresId, long qty) in ItemCatalog.RequirementsOf(_installId))
                 if (requiresId == item.Id) return InstallSession.Has(_installId, requiresId) < InstallCost.Qty(_installId, requiresId, qty);
             return false;
