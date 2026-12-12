@@ -22,12 +22,8 @@ No other tabs open here. The next world upload's tests (items, loot, warehouse, 
 
 | Tab | Task | State | Waits on |
 |---|---|---|---|
-| Avatar island | Giant/mini avatar copies at benches | **Uncommitted**, uploaded as build 13 | Vulps: rejoin on build 13 and check |
-| Island box scale | True-to-size core blocks and build zones | **Uncommitted** | Vulps: check sizes in Unity (TableScale nearer 1/150?) |
 | Island decor ideas | Decorative pieces, discussion | Talk only | Vulps: rope behaviour, model source, decorative vs walkable |
 | Cave detection | Detecting island zones, discussion | Talk only | Vulps: zone = placed box? overlaps? at Publish or live? |
-
-Avatar island and Island box scale both edit `BuildZone.cs` and `Bench.prefab`: commit them together, in one pass.
 
 ## Wanted, no tab yet
 
