@@ -39,8 +39,12 @@ How code, commits and these docs are written.
   number first, present tense. Work without an issue drops the number and reads as a sentence about intent
   (`Let the holder ask to buy and the master decide`).
 - **Branches:** `feature/<issue>-<slug>` or `feature/<slug>`, `wip/<slug>` for exploratory work.
-- **One phase per upload.** An upload is a slow manual round trip, so unrelated changes are not stacked into one.
-  If a fix is needed mid-phase, `git stash -u` the WIP, make the fix, wait for the test, then pop.
+- **The working tree is clean after every piece of work.** An agent commits what it did as soon as it is done,
+  without waiting to be asked; nothing is left uncommitted for a later tab to puzzle over.
+- **History is additive.** Walking something back is a new commit that removes it and says why in its body, so a
+  later agent sees both the attempt and the reason it went. Never reset, rebase away or force-push a published commit.
+- **Batches, not phases.** Uploads test a batch of feature branches on `playtest` ([[multitasking]]); never
+  `git stash` in a shared checkout.
 
 ## These docs
 
