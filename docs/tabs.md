@@ -12,7 +12,7 @@ what it waits on. Kept by the coordinator tab; last updated 2026-12-12.
 Uncommitted outside any tab: `Logger.cs` (Vulps's upload builds). The Fractured Isles rename is committed (9360e08).
 
 No tabs open here besides the coordinator. The pipeline in [[multitasking]] is built: worktrees, compile check, `playtest` on test world 14030 with database `project-garden-test`. The next world upload's tests (items, loot, warehouse, the bug fixes, practice Thatch) are in
-[[todolist]]; work left by closed tabs is in [[cleanup-backlog]].
+[[todolist]], which also lists every open issue.
 
 ## project-garden-creator (branch `main`)
 
@@ -23,4 +23,4 @@ No tabs open here besides the coordinator. The pipeline in [[multitasking]] is b
 
 ## Wanted, no tab yet
 
-See [[cleanup-backlog]].
+See [[todolist]].
