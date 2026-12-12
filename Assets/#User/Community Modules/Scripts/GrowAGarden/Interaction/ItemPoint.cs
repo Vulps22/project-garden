@@ -30,6 +30,10 @@ namespace Vulps.GrowAGarden.Interaction
     {
         private const int COLUMN = 20;
 
+        // A warehouse bay's planks double with every bay: past twenty bays that is a million holograms, each instantiated with
+        // its own hologram materials, and entering the warehouse hung the client. A bigger stack shares out among this many.
+        private const int MAX_SHOWN = COLUMN * 3;
+
         [Tooltip("What this installs, by the installable table's install_id (\"key.backpack\", \"warehouse.bay\").")]
         [SerializeField] private string _installId;
 
@@ -71,7 +75,7 @@ namespace Vulps.GrowAGarden.Interaction
         private class Unit
         {
             public string requiresId;
-            public int index;
+            public long index;
             public WhenFilled whenFilled;
             public GameObject root;
             public List<(Renderer renderer, Material[] own, Material[] hologram)> looks = new List<(Renderer, Material[], Material[])>();
@@ -156,14 +160,16 @@ namespace Vulps.GrowAGarden.Interaction
                 string requiresId = _requires[h];
                 Vector3 stack = At(_stacks, h), wrap = At(_wraps, h);
                 int count = stack == Vector3.zero ? 1 : _stackCounts.TryGetValue(requiresId, out int n) ? n : 1;
-                for (int i = 0; i < count; i++)
+                int shown = Math.Min(count, MAX_SHOWN);
+                for (int i = 0; i < shown; i++)
                 {
                     next.TryGetValue(requiresId, out int index);
                     next[requiresId] = index + 1;
+                    long filledAt = count == shown ? index + 1 : ((long)(i + 1) * count + shown - 1) / shown;
                     GameObject model = Instantiate(_models[h], _shown);
                     model.transform.SetLocalPositionAndRotation(At(_positions, h) + stack * (i % COLUMN) + wrap * (i / COLUMN), Quaternion.Euler(At(_rotations, h)));
                     foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
-                    var unit = new Unit { requiresId = requiresId, index = index + 1, whenFilled = h < _whenFilled.Length ? (WhenFilled)_whenFilled[h] : WhenFilled.Hide, root = model };
+                    var unit = new Unit { requiresId = requiresId, index = filledAt, whenFilled = h < _whenFilled.Length ? (WhenFilled)_whenFilled[h] : WhenFilled.Hide, root = model };
                     foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))
                     {
                         Material[] own = r.sharedMaterials;
