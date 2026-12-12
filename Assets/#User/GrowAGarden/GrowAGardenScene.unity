@@ -2864,7 +2864,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Persistence.SpaceTimeDbClient
   _host: maincloud.spacetimedb.com
-  _database: project-garden-0il6w
+  _database: project-garden-test
   _retrySeconds: 5
   _connectTimeoutSeconds: 15
 --- !u!114 &163550802
@@ -9531,7 +9531,7 @@ MonoBehaviour:
   blockchainType: 3
   WorldSizeType: 0
   WorldSizeMB: 0
-  WorldIdForUpload: 9107
+  WorldIdForUpload: 14030
   DoReplaceExistingWorld: 1
   OpenScriptingSettings: 0
   EnableScripting: 1
@@ -9551,7 +9551,7 @@ MonoBehaviour:
       Entries: []
   OwnedTokens: []
   OwnedWorldSizes: 00000000
-  SelectedIndexForWorldToReplace: 0
+  SelectedIndexForWorldToReplace: 5
   UploadedWorlds:
   - Id: 9107
     Name: Grow A Garden
