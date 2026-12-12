@@ -12,15 +12,37 @@ source of truth; this page only lists them. Each issue links its doc and the com
 
 **Task**
 
-- #59 Task: In-world test: items, loot, warehouse and item points
-- #60 Task: In-world test: event driven, phases 1 and 2
-- #61 Task: In-world test: master handover and networking
-- #62 Task: In-world test: shop, Plots and planting
-- #63 Task: In-world test: crops and economy
-- #64 Task: In-world test: flight and climbing
-- #65 Task: In-world test: 2D players in PC mode
-- #66 Task: In-world test: tablet, notifications and developer tools
-- #67 Task: In-world test: tutorial, VR and 2D
+- #95 Task: In-world test: Item entities
+- #96 Task: In-world test: Loot
+- #97 Task: In-world test: Warehouse from items
+- #98 Task: In-world test: Item points
+- #99 Task: In-world test: Event driven, phase 1
+- #100 Task: In-world test: Event driven, phase 2
+- #101 Task: In-world test: Large messages are split
+- #102 Task: In-world test: Handover gaps
+- #103 Task: In-world test: Held items bounced for other players
+- #104 Task: In-world test: Left-over seeds end themselves; item ids
+- #105 Task: In-world test: One seed, one plant
+- #106 Task: In-world test: Deeds are part of the Garden, hidden while claimed
+- #107 Task: In-world test: Plant a seed someone else bought
+- #108 Task: In-world test: Planting beam in VR
+- #109 Task: In-world test: Upgrade bonus
+- #110 Task: In-world test: Fun seeds in the buy points
+- #111 Task: In-world test: Yggdrasil
+- #112 Task: In-world test: Flight with a seed in each hand
+- #113 Task: In-world test: 2D flight in PC mode
+- #114 Task: In-world test: 2D climbing in PC mode
+- #115 Task: In-world test: 2D tablet
+- #116 Task: In-world test: 2D interface
+- #117 Task: In-world test: The Almanac
+- #118 Task: In-world test: Developer access
+- #119 Task: In-world test: Restock timer
+- #120 Task: In-world test: Notifier
+- #121 Task: In-world test: Change instance from inside the world
+- #122 Task: In-world test: Notify Everyone
+- #123 Task: In-world test: Frame time benchmark
+- #124 Task: In-world test: Tutorial
+- #125 Task: In-world test: 2D tutorial
 - #68 Task: In-world test: towns (before any non-test upload)
 - #69 Task: Ask Dene how Base Reality keeps far video players from playing locally
 - #70 Task: Decide: missing script in CM's Networked Script Enable Object Example.prefab
