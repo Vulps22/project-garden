@@ -286,8 +286,9 @@ exists: about 100 players a month, no bad actors yet. It is the recovery key.
   one-use reducer, removed once it has run, or inserted by hand; `Init` seeds nothing.
 - **Tests and rehearsals run on a local database** (Vulps, 2026-12-08): `spacetime start`, then publish with
   `--no-config -s local <db>`; for play mode, point `SpaceTimeDbClient`'s host and database at it without saving the
-  scene. Never a throwaway database on maincloud: creating and deleting them there costs money. Maincloud holds only
-  the live database.
+  scene. Never a throwaway database on maincloud: creating and deleting them there costs money. Maincloud holds the
+  live database and one persistent test database, `project-garden-test`, which the `playtest` world uses
+  ([[multitasking#playtest|multitasking → playtest]]).
 - **Every table carries `created_at` and `updated_at`,** for looking back at a player's history or dealing with a
   cheater. A new column goes at the very end of its table, with a default: the only change SpacetimeDB makes to a
   table with data in it without a migration. The world reads columns by position, so earlier ones never move.
