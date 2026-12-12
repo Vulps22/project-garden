@@ -13,7 +13,7 @@ Uncommitted outside any tab: `Logger.cs` (Vulps's upload builds). The Fractured 
 
 | Tab | Task | State | Waits on |
 |---|---|---|---|
-| Pipeline repo setup | Build [[multitasking]]: gitignore, merge drivers, GitHub settings, build number, worktrees, playtest | Started 2026-12-12 | Vulps: branch protection, moving `main` up, stale branches |
+| Playtest world and DB | Finish [[multitasking]]: test world 10430, maincloud test database, docs | Started 2026-12-12 (pipeline phases 1–3 done by the closed Pipeline repo setup tab) | Vulps: push and `main` |
 
 No other tabs open here. The next world upload's tests (items, loot, warehouse, the bug fixes, practice Thatch) are in
 [[todolist]]; work left by closed tabs is in [[cleanup-backlog]].
