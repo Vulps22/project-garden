@@ -18,19 +18,19 @@ namespace Vulps.GrowAGarden.Backpacks
 {
     /// <summary>
     /// Every player's backpack (docs/items.md → The backpack). A player whose account has the first bag wears one each
-    /// session; each further bag makes the grid one wider and one taller (3 × 3, 4 × 4, 5 × 5). The owner's client decides
-    /// where their backpack is and what sits in its bubbles, and announces it; every client shows it from that
-    /// (WornBackpack). Taken off and put down, it opens: what the database holds for it is spawned back into its bubbles,
-    /// each a real item held still there. Put back on, or left more than 2 m behind, it closes: those items leave the
-    /// world. An item goes in as a row (backpack_put) and comes out as the row goes (backpack_take); a dev item is kept
-    /// by its owner's client for the session only. Only the master spawns: the owner asks it for each item.
+    /// session: their client asks the master, which spawns a WornBackpack for them, names them its owner, and despawns it
+    /// when they leave. Each further bag makes the grid one wider and one taller (3 × 3, 4 × 4, 5 × 5). The owner's client
+    /// decides where it is and what sits in its bubbles, and announces it on the backpack's own messenger. Taken off and
+    /// put down, it opens: what the database holds for it is spawned back into its bubbles, each a real item held still
+    /// there. Put back on, or left more than 2 m behind, it closes: those items leave the world. An item goes in as a row
+    /// (backpack_put) and comes out as the row goes (backpack_take); a dev item is kept by its owner's client for the
+    /// session only. Only the master spawns: the owner asks it for the backpack and for each item.
     /// </summary>
     public class BackpackKeeper : MonoBehaviour
     {
-        private const byte STATE_ID = 30;       // owner -> all: owner id, bags, mode, position, rotation, then each filled bubble: slot, network id
-        private const byte POSE_ID = 31;        // owner -> all: owner id, position, rotation, while it is in their hand
-        private const byte REQUEST_ID = 32;     // owner -> master: owner id, token, item id, position, rotation, crop scale, dev
-        private const byte DELIVERED_ID = 33;   // master -> all: owner id, token, network id
+        private const byte WEAR_ID = 30;        // owner -> master: owner id, bags (0: take it away)
+        private const byte REQUEST_ID = 31;     // owner -> master: owner id, token, item id, position, rotation, crop scale, dev
+        private const byte DELIVERED_ID = 32;   // master -> all: owner id, token, network id
 
         private const string MY_BACKPACK = "my_backpack";
         private static readonly string[] BAG_KEYS = { "key.backpack", "key.backpack.2", "key.backpack.3" };
@@ -38,22 +38,20 @@ namespace Vulps.GrowAGarden.Backpacks
         private const float BACK_REACH = 0.45f;
         private const float POSE_SECONDS = 0.1f;
         private const float RESOLVE_SECONDS = 0.5f;
+        private const float WEAR_RETRY_SECONDS = 5f;
         private const float AHEAD = 0.8f;
 
-        [Tooltip("SceneManager's messenger. Message ids 30-33 on it; WarehouseCourier has 27-28, WarehousePresence 29.")]
+        [Tooltip("SceneManager's messenger. Message ids 30-32 on it; WarehouseCourier has 27-28, WarehousePresence 29.")]
         [SerializeField] private NetworkMessenger _bridge;
 
-        [Tooltip("What a backpack looks like: Backpack_Model, as the coatrack shows it.")]
-        [SerializeField] private GameObject _model;
+        [Tooltip("The worn backpack the master spawns for each player who has one: prefab_items/WornBackpack.")]
+        [SerializeField] private NetworkObject _backpack;
 
         [Tooltip("The shape of a bubble: Unity's sphere.")]
         [SerializeField] private Mesh _bubbleMesh;
 
         [Tooltip("GrowAGarden/ItemHologram: a bubble's see-through blue.")]
         [SerializeField] private Shader _bubbleShader;
-
-        [Tooltip("The item backpack's grab: the owner's backpack copies its physics layer and interaction layers, so a hand reaches it.")]
-        [SerializeField] private XRGrabInteractable _like;
 
         private class Pack
         {
@@ -75,13 +73,20 @@ namespace Vulps.GrowAGarden.Backpacks
         private readonly Dictionary<uint, int> _spawning = new Dictionary<uint, int>();
         private readonly HashSet<uint> _strays = new HashSet<uint>();
         private readonly Dictionary<uint, UnityAction<SelectEnterEventArgs>> _takeHooks = new Dictionary<uint, UnityAction<SelectEnterEventArgs>>();
+        private readonly Dictionary<string, WornBackpack> _worn = new Dictionary<string, WornBackpack>();
+        private readonly HashSet<string> _spawningFor = new HashSet<string>();
         private uint _nextToken = 1;
         private float _nextPose;
         private float _nextResolve;
+        private float _nextWear;
 
         private void Awake()
         {
             PersistenceBridge.Subscribe($"SELECT * FROM {MY_BACKPACK}");
+            WornBackpack.AnyOwned += OnOwned;
+            WornBackpack.AnyState += OnState;
+            WornBackpack.AnyPose += OnPose;
+            WornBackpack.AnyGone += OnGone;
         }
 
         private void Start()
@@ -99,6 +104,10 @@ namespace Vulps.GrowAGarden.Backpacks
             PlayerManager.PlayerLeft -= OnPlayerLeft;
             PlayerManager.OtherPlayerJoined -= OnOtherPlayerJoined;
             ItemEntity.LocalReleased -= OnItemReleased;
+            WornBackpack.AnyOwned -= OnOwned;
+            WornBackpack.AnyState -= OnState;
+            WornBackpack.AnyPose -= OnPose;
+            WornBackpack.AnyGone -= OnGone;
         }
 
         private void OnValidate()
@@ -136,19 +145,17 @@ namespace Vulps.GrowAGarden.Backpacks
             Pack mine = Mine;
             if (bags == 0)
             {
-                if (mine == null) return;
+                if (mine == null || Time.time < _nextWear) return;
+                _nextWear = Time.time + WEAR_RETRY_SECONDS;
                 Close(mine);
-                mine.bags = 0;
-                Announce(mine);
-                Forget(mine);
+                AskWear(me, 0);
                 return;
             }
             if (mine == null)
             {
-                mine = Add(me, true);
-                mine.bags = bags;
-                Logger.Info($"UpdateMine() '{gameObject.name}' — wearing a backpack of {bags} bag(s)");
-                Announce(mine);
+                if (Time.time < _nextWear) return;
+                _nextWear = Time.time + WEAR_RETRY_SECONDS;
+                AskWear(me, bags);
                 return;
             }
             if (mine.bags != bags)
@@ -212,7 +219,7 @@ namespace Vulps.GrowAGarden.Backpacks
         private void OnReleased(Pack mine, Vector3 at)
         {
             if (mine.mode != BackpackMode.Held) return;
-            if (WornBackpack.TryBack(mine.owner, true, out Vector3 back, out Quaternion _) && (at - back).sqrMagnitude <= BACK_REACH * BACK_REACH)
+            if (WornBackpack.TryBack(mine.owner, out Transform _, out Vector3 back, out Quaternion _) && (at - back).sqrMagnitude <= BACK_REACH * BACK_REACH)
             {
                 mine.mode = BackpackMode.Worn;
                 Show(mine);
@@ -569,24 +576,81 @@ namespace Vulps.GrowAGarden.Backpacks
 
         // ── Everyone's backpacks ─────────────────────────────────────────────────
 
-        private Pack Add(string owner, bool mine)
+        /// <summary>Asks the master for this player's worn backpack, or (no bags) to take it away.</summary>
+        private void AskWear(string me, int bags)
         {
-            var pack = new Pack { owner = owner, mine = mine };
-            pack.view = WornBackpack.Create(this, owner, mine, _model, _bubbleMesh, _bubbleShader, _like);
-            if (mine)
-            {
-                pack.view.Grabbed += () => OnGrabbed(pack);
-                pack.view.Released += at => OnReleased(pack, at);
-            }
-            _packs[owner] = pack;
-            return pack;
+            var writer = new BytesWriter(sizeof(short) + Encoding.UTF8.GetByteCount(me) + BytesWriter.ByteSize);
+            writer.AddAutoString(me);
+            writer.AddByte((byte)bags);
+            _bridge.SendToAll(WEAR_ID, writer.Data);
+            Logger.Info($"AskWear() '{gameObject.name}' — asked the master for a backpack of {bags} bag(s)");
         }
 
-        private void Forget(Pack pack)
+        /// <summary>Master only: spawns a player's worn backpack and names them its owner, unless they have one; with no bags, despawns it.</summary>
+        private void OnWear(byte[] data)
         {
+            if (!PlayerManager.IsMaster) return;
+            var reader = new BytesReader(data);
+            string owner = reader.NextAutoString();
+            int bags = reader.NextByte();
+            if (string.IsNullOrEmpty(owner)) return;
+            _worn.TryGetValue(owner, out WornBackpack worn);
+            if (bags == 0)
+            {
+                if (worn != null) WorldManager.Despawn(worn.GetComponent<NetworkObject>(), $"OnWear() '{gameObject.name}' '{owner}' has no bag");
+                return;
+            }
+            if (worn != null || _spawningFor.Contains(owner)) return;
+            if (_backpack == null || !WorldManager.CanSpawn) { Logger.Warn($"OnWear() '{gameObject.name}' — cannot spawn '{owner}'s backpack yet"); return; }
+            Transform head = PlayerManager.RemotePlayerHead(owner) ?? PlayerManager.LocalPlayerHead;
+            Vector3 at = head == null ? Vector3.zero : head.position;
+            _spawningFor.Add(owner);
+            NetworkObject spawned = WorldManager.Spawn(_backpack, at, Quaternion.identity, $"OnWear() '{gameObject.name}' {owner}");
+            _spawningFor.Remove(owner);
+            if (spawned == null || !spawned.TryGetComponent(out WornBackpack backpack)) return;
+            backpack.SetOwner(owner);
+            Logger.Info($"OnWear() '{gameObject.name}' — spawned '{owner}'s backpack (item {spawned.Id.Raw})");
+        }
+
+        /// <summary>A backpack's owner is known here: it joins the backpacks this client shows, and the owner's own starts on their back.</summary>
+        private void OnOwned(WornBackpack view)
+        {
+            if (view == null || string.IsNullOrEmpty(view.Owner)) return;
+            if (_worn.TryGetValue(view.Owner, out WornBackpack other) && other != null && other != view)
+            {
+                if (PlayerManager.IsMaster) WorldManager.Despawn(view.GetComponent<NetworkObject>(), $"OnOwned() '{gameObject.name}' second backpack for '{view.Owner}'");
+                return;
+            }
+            _worn[view.Owner] = view;
+            view.Init(this, _bubbleMesh, _bubbleShader);
+            if (_packs.ContainsKey(view.Owner)) return;
+            var pack = new Pack { owner = view.Owner, mine = view.IsMine, view = view };
+            _packs[view.Owner] = pack;
+            if (pack.mine)
+            {
+                view.Grabbed += () => OnGrabbed(pack);
+                view.Released += at => OnReleased(pack, at);
+                pack.bags = LocalBags();
+                pack.mode = BackpackMode.Worn;
+                Show(pack);
+                Announce(pack);
+                Logger.Info($"OnOwned() '{gameObject.name}' — wearing a backpack of {pack.bags} bag(s)");
+                return;
+            }
+            pack.mode = BackpackMode.Worn;
+            Show(pack);
+            if (view.LastState != null) OnState(view, view.LastState);
+        }
+
+        /// <summary>A backpack left this client (despawned): it stops being shown, and its items are let go.</summary>
+        private void OnGone(WornBackpack view)
+        {
+            if (view == null || string.IsNullOrEmpty(view.Owner)) return;
+            if (_worn.TryGetValue(view.Owner, out WornBackpack worn) && worn == view) _worn.Remove(view.Owner);
+            if (!_packs.TryGetValue(view.Owner, out Pack pack) || pack.view != view) return;
+            if (pack.mine) CloseBubbles(pack);
             foreach (uint netId in new List<uint>(pack.pinned.Keys)) Unpin(pack, netId);
-            if (pack.view != null) Destroy(pack.view.gameObject);
-            _packs.Remove(pack.owner);
+            _packs.Remove(view.Owner);
         }
 
         private static void Show(Pack pack)
@@ -594,12 +658,12 @@ namespace Vulps.GrowAGarden.Backpacks
             if (pack.view != null) pack.view.Show(pack.mode, pack.position, pack.rotation, pack.Side);
         }
 
+        /// <summary>The owner says, on the backpack's own messenger, how many bags it has, where it is and what each bubble holds.</summary>
         private void Announce(Pack mine)
         {
-            if (_bridge == null || !_bridge.CanSend) return;
-            var writer = new BytesWriter(sizeof(short) + Encoding.UTF8.GetByteCount(mine.owner) + BytesWriter.ByteSize * 3
-                                         + BytesWriter.Vector3Size + BytesWriter.QuaternionSize + mine.slots.Count * (BytesWriter.ByteSize + BytesWriter.IntSize));
-            writer.AddAutoString(mine.owner);
+            if (mine.view == null) return;
+            var writer = new BytesWriter(BytesWriter.ByteSize * 3 + BytesWriter.Vector3Size + BytesWriter.QuaternionSize
+                                         + mine.slots.Count * (BytesWriter.ByteSize + BytesWriter.IntSize));
             writer.AddByte((byte)mine.bags);
             writer.AddByte((byte)mine.mode);
             writer.AddVector3(mine.position);
@@ -610,46 +674,31 @@ namespace Vulps.GrowAGarden.Backpacks
                 writer.AddByte((byte)pair.Key);
                 writer.AddInt((int)pair.Value);
             }
-            _bridge.SendToAll(STATE_ID, writer.Data);
+            mine.view.SendState(writer.Data);
         }
 
-        private void SendPose(Pack mine)
+        private static void SendPose(Pack mine)
         {
-            if (mine.view == null) return;
-            Transform at = mine.view.transform;
-            var writer = new BytesWriter(sizeof(short) + Encoding.UTF8.GetByteCount(mine.owner) + BytesWriter.Vector3Size + BytesWriter.QuaternionSize);
-            writer.AddAutoString(mine.owner);
-            writer.AddVector3(at.position);
-            writer.AddQuaternion(at.rotation);
-            _bridge.SendToAll(POSE_ID, writer.Data);
+            if (mine.view != null) mine.view.SendPose();
         }
 
         private void OnMessageToAll(byte id, byte[] data)
         {
-            if (id == STATE_ID) OnState(data);
-            else if (id == POSE_ID) OnPose(data);
+            if (id == WEAR_ID) OnWear(data);
             else if (id == REQUEST_ID) OnRequested(data);
             else if (id == DELIVERED_ID) OnDelivered(data);
         }
 
         /// <summary>Someone else's backpack, as they announced it.</summary>
-        private void OnState(byte[] data)
+        private void OnState(WornBackpack view, byte[] data)
         {
+            if (view == null || view.IsMine || !_packs.TryGetValue(view.Owner ?? string.Empty, out Pack pack) || pack.view != view) return;
             var reader = new BytesReader(data);
-            string owner = reader.NextAutoString();
-            if (string.IsNullOrEmpty(owner) || owner == PlayerManager.LocalPlayerId) return;
             int bags = reader.NextByte();
             var mode = (BackpackMode)reader.NextByte();
             Vector3 position = reader.NextVector3();
             Quaternion rotation = reader.NextQuaternion();
             int count = reader.NextByte();
-            _packs.TryGetValue(owner, out Pack pack);
-            if (bags == 0)
-            {
-                if (pack != null) Forget(pack);
-                return;
-            }
-            pack ??= Add(owner, false);
             pack.bags = bags;
             pack.mode = mode;
             pack.position = position;
@@ -665,12 +714,10 @@ namespace Vulps.GrowAGarden.Backpacks
             Pin(pack);
         }
 
-        private void OnPose(byte[] data)
+        private void OnPose(WornBackpack view, Vector3 position, Quaternion rotation)
         {
-            var reader = new BytesReader(data);
-            string owner = reader.NextAutoString();
-            if (owner == PlayerManager.LocalPlayerId || !_packs.TryGetValue(owner, out Pack pack) || pack.mode != BackpackMode.Held) return;
-            pack.view.Follow(reader.NextVector3(), reader.NextQuaternion());
+            if (view == null || view.IsMine || !_packs.TryGetValue(view.Owner ?? string.Empty, out Pack pack) || pack.view != view || pack.mode != BackpackMode.Held) return;
+            view.Follow(position, rotation);
         }
 
         private void OnOtherPlayerJoined()
@@ -679,18 +726,20 @@ namespace Vulps.GrowAGarden.Backpacks
             if (mine != null) Announce(mine);
         }
 
-        /// <summary>A player left: their backpack goes with them; the master sends what stood in its bubbles away, kept by the database.</summary>
+        /// <summary>A player left: the master despawns their backpack and sends what stood in its bubbles away, kept by the database.</summary>
         private void OnPlayerLeft(string playerId)
         {
-            if (string.IsNullOrEmpty(playerId) || playerId == PlayerManager.LocalPlayerId || !_packs.TryGetValue(playerId, out Pack pack)) return;
-            var left = new List<uint>(pack.slots.Values);
-            Forget(pack);
+            if (string.IsNullOrEmpty(playerId) || playerId == PlayerManager.LocalPlayerId) return;
+            if (_worn.TryGetValue(playerId, out WornBackpack leaving) && leaving != null) leaving.Dismount();
             if (!PlayerManager.IsMaster) return;
-            foreach (uint netId in left)
-            {
-                ItemEntity item = WorldManager.Find<ItemEntity>(netId);
-                if (item != null) StartCoroutine(Despawn(item, $"'{playerId}' left"));
-            }
+            if (_packs.TryGetValue(playerId, out Pack pack))
+                foreach (uint netId in new List<uint>(pack.slots.Values))
+                {
+                    ItemEntity item = WorldManager.Find<ItemEntity>(netId);
+                    if (item != null) StartCoroutine(Despawn(item, $"'{playerId}' left"));
+                }
+            if (_worn.TryGetValue(playerId, out WornBackpack worn) && worn != null)
+                WorldManager.Despawn(worn.GetComponent<NetworkObject>(), $"OnPlayerLeft() '{gameObject.name}' '{playerId}' left");
         }
     }
 }

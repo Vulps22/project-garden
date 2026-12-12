@@ -132,6 +132,31 @@ namespace Vulps.GrowAGarden
         private static readonly List<GameObject> _sceneRoots = new List<GameObject>();
 
         /// <summary>
+        /// A player's visible avatar, local or remote, or null while it is not built. The local one is found as a remote
+        /// one is, by its name ("Avatar for Player [nickname] ..."), among the top objects of every loaded scene.
+        /// </summary>
+        public static Transform AvatarOf(string somniumId)
+        {
+            if (_container == null || string.IsNullOrEmpty(somniumId)) return null;
+            ISomniumPlayer player = _container.GetPlayerByID(somniumId);
+            if (player == null || player.Properties == null) return null;
+            if (!player.Properties.IsLocal) return RemoteAvatarRoot(RemotePlayerRoot(somniumId));
+            string nick = player.Properties.NickName;
+            if (string.IsNullOrEmpty(nick)) return null;
+            string wanted = AVATAR_PREFIX + "[" + nick + "]";
+            int count = UnityEngine.SceneManagement.SceneManager.sceneCount;
+            for (int i = 0; i < count; i++)
+            {
+                UnityEngine.SceneManagement.Scene scene = UnityEngine.SceneManagement.SceneManager.GetSceneAt(i);
+                if (!scene.IsValid() || !scene.isLoaded) continue;
+                scene.GetRootGameObjects(_sceneRoots);
+                foreach (GameObject top in _sceneRoots)
+                    if (top != null && top.name.StartsWith(wanted, System.StringComparison.Ordinal)) return top.transform;
+            }
+            return null;
+        }
+
+        /// <summary>
         /// Whether a transform belongs to the local player's own avatar ("Avatar for Player [nickname] ..."), wearables
         /// included. Somnium keeps it at the top of a scene, apart from the rig, as it does a remote player's.
         /// </summary>

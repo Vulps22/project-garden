@@ -35,12 +35,15 @@ the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an
 
 **Status (2026-12-12):** built (#54); module rehearsed on a local database, client compiles headless; untested in-world.
 
-- **As built:** `Backpacks/BackpackKeeper` on SceneManager (message ids 30-33), `Backpacks/WornBackpack`,
-  `Backpacks/BackpackBubble`; `stdb/spacetimedb/Backpack.cs` (`backpack` table, `backpack_put`, `backpack_take`,
-  `my_backpack`); `BackpackPoint2` and `BackpackPoint3` on the coatrack (`ItemPoint._after`).
-- **Shown from what the owner says:** each client draws every backpack as local scenery from its owner's
-  announcements (worn, held, or open at a pose, and which item sits in which bubble), not as a networked object of its
-  own. Worn, each client places it behind its owner's head; held, the others follow the poses the owner sends.
+- **As built:** `Backpacks/BackpackKeeper` on SceneManager (message ids 30-32), `Backpacks/WornBackpack` on the
+  network prefab `prefab_items/WornBackpack`, `Backpacks/BackpackBubble`; `stdb/spacetimedb/Backpack.cs` (`backpack`
+  table, `backpack_put`, `backpack_take`, `my_backpack`); `BackpackPoint2` and `BackpackPoint3` on the coatrack
+  (`ItemPoint._after`).
+- **A networked object, a child of the avatar** (Vulps, 2026-12-12): the owner's client asks the master, which spawns
+  their `WornBackpack` and names them its owner; it despawns it when they leave. Worn, every client makes it a child of
+  the owner's avatar, on the humanoid chest bone (the spine, else the avatar root), 0.16 m behind it, so the avatar
+  carries it. Held, the others follow the poses the owner sends on its messenger; open, it stands where it was put. Its
+  owner announces where it is and which item sits in which bubble on the same messenger.
 - **Worn by having `key.backpack`;** `key.backpack.2` and `.3` are the second and third bags (4 × 4, 5 × 5). Each
   costs what the first does (a backpack and 5000 Thatch), and is refused until the bag before it is installed.
 - **Off and on:** grabbed off the back by its owner; let go within 0.45 m of the back it goes back on, anywhere else
