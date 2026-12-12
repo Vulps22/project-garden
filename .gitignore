@@ -27,6 +27,14 @@ Assets/#User/Community Modules/Scripts/ARS Plugin/VideoPlayer/*
 !Assets/#User/Community Modules/Scripts/ARS Plugin/VideoPlayer/ARSVideoPlayer.cs
 !Assets/#User/Community Modules/Scripts/ARS Plugin/VideoPlayer/ARSVideoPlayer.cs.meta
 
+# Unity project config — no third-party content, needed for a worktree to open
+!/ProjectSettings/
+!/ProjectSettings/**
+!/Packages/
+/Packages/*
+!/Packages/manifest.json
+!/Packages/packages-lock.json
+
 # Track git and documentation files
 !/.gitignore
 !/.gitattributes
