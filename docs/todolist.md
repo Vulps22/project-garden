@@ -12,7 +12,7 @@ Every open item lives in GitHub issues; they are the source of truth and this pa
 **project-garden** (`Vulps22/project-garden`)
 
 - Task: #56 Confirm: avatars inside a closed warehouse stay visible · #90 Review Player.log for spam · #91 Review the
-  2026-12-06 rebalance (target 2026-12-20) · #93 In-world test: warehouse plank holograms are capped · #94 In-world
+  2026-12-06 rebalance (target 2026-12-20) · #126 Is Yggdrasil too rare to ever roll? · #93 In-world test: warehouse plank holograms are capped · #94 In-world
   test: take-off while wearing wearables
 - Bug: #55 Warehouse lag: loot planks (second suspect) · #57 Admin dashboard has drifted from the database · #74 The
   grow wand is broken: remove it · #75 13 URP materials live in untracked packages: a fresh clone gets magenta
