@@ -33,7 +33,21 @@ the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an
 
 ## The backpack
 
-**Status (2026-11-30):** refined with Vulps, not built.
+**Status (2026-12-12):** built (#54); module rehearsed on a local database, client compiles headless; untested in-world.
+
+- **As built:** `Backpacks/BackpackKeeper` on SceneManager (message ids 30-33), `Backpacks/WornBackpack`,
+  `Backpacks/BackpackBubble`; `stdb/spacetimedb/Backpack.cs` (`backpack` table, `backpack_put`, `backpack_take`,
+  `my_backpack`); `BackpackPoint2` and `BackpackPoint3` on the coatrack (`ItemPoint._after`).
+- **Shown from what the owner says:** each client draws every backpack as local scenery from its owner's
+  announcements (worn, held, or open at a pose, and which item sits in which bubble), not as a networked object of its
+  own. Worn, each client places it behind its owner's head; held, the others follow the poses the owner sends.
+- **Worn by having `key.backpack`;** `key.backpack.2` and `.3` are the second and third bags (4 × 4, 5 × 5). Each
+  costs what the first does (a backpack and 5000 Thatch), and is refused until the bag before it is installed.
+- **Off and on:** grabbed off the back by its owner; let go within 0.45 m of the back it goes back on, anywhere else
+  it stands there, facing them, and opens. B in 2D puts it down 0.8 m ahead, or back on. More than 2 m away, it closes.
+- **Bubbles:** a vertical grid above the backpack, 0.24 m apart. An item goes in by letting go of it in a bubble (F in
+  2D); it is held still there (`KinematicController.Pin`) and only its owner can grab it out. A crop comes back out
+  picked and as big as it went in (`scale`); a seed bought; a found item taken.
 
 A small warehouse worn on the back, for one session.
 
