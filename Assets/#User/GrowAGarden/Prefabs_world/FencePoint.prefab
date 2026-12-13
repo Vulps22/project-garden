@@ -429,7 +429,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 287f62f5ee8f87ca1851ef73dab0aa15, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.ItemPoint
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.ItemPoint
   _installId: 
   _models: []
   _requires: []
@@ -725,6 +725,6 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: afbb24244465f6a51a3c4f5a3cef48ff, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Vulps.GrowAGarden::Vulps.GrowAGarden.Interaction.GrabButton
+  m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Interaction.GrabButton
   _repeatDelay: 0.4
   _grab: {fileID: 6321131161759353911}

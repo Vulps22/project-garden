@@ -1,9 +1,9 @@
 using Newtonsoft.Json.Linq;
 using UnityEngine;
-using Vulps.GrowAGarden.Interaction;
-using Vulps.GrowAGarden.Persistence;
+using Vulps22.Test.GrowAGarden.Interaction;
+using Vulps22.Test.GrowAGarden.Persistence;
 
-namespace Vulps.GrowAGarden.Ownership
+namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
     /// A Plot's fence and its wood upgrade (docs/items.md → The fence): three sides, left, back and right, each made full
