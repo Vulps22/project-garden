@@ -20,5 +20,6 @@ Besides the coordinator. Every tab follows [[multitasking]]: it lives as long as
 
 | Tab | Issue | State |
 |---|---|---|
+| Creator #8 pipeline (child, ended) | creator #8 multitasking pipeline | In review: main e140667, playtest 706f659; waits on Vulps closing Unity on the creator playtest and setting TEST_WORLD_ID |
 | Coordinator task (t_mxl16feg…_5) | creator #1 avatar copies: logs-only first | In review: creator PR #7; waits on Vulps upload + 2-player test + Player.log |
 
