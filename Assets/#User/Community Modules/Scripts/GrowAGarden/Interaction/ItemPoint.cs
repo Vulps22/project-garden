@@ -55,6 +55,8 @@ namespace Vulps22.Test.GrowAGarden.Interaction
         [SerializeField] private Vector3[] _wraps = Array.Empty<Vector3>();
         [Tooltip("What each becomes once its unit is put in: 0 hide, 1 solid, 2 solid once installed.")]
         [SerializeField] private int[] _whenFilled = Array.Empty<int>();
+        [Tooltip("Each hologram's scale; zero keeps the model's own.")]
+        [SerializeField] private Vector3[] _scales = Array.Empty<Vector3>();
 
         [Tooltip("GrowAGarden/ItemHologram: the not-installed look.")]
         [SerializeField] private Shader _hologramShader;
@@ -153,6 +155,23 @@ namespace Vulps22.Test.GrowAGarden.Interaction
             Refresh();
         }
 
+        /// <summary>
+        /// Sets what this point installs and one hologram per entry, for a point placed at runtime (a Plot's fence side):
+        /// call it on a copy that has not woken yet, under an inactive parent.
+        /// </summary>
+        public void Configure(string installId, GameObject[] models, string[] requires, Vector3[] positions, Vector3[] scales, WhenFilled whenFilled)
+        {
+            _installId = installId;
+            _models = models;
+            _requires = requires;
+            _positions = positions;
+            _rotations = new Vector3[models.Length];
+            _stacks = new Vector3[models.Length];
+            _wraps = new Vector3[models.Length];
+            _scales = scales;
+            _whenFilled = Enumerable.Repeat((int)whenFilled, models.Length).ToArray();
+        }
+
         /// <summary>Places every hologram's model, repeated for a stack, without colliders, and makes a hologram copy of each material.</summary>
         private void BuildModels()
         {
@@ -174,6 +193,7 @@ namespace Vulps22.Test.GrowAGarden.Interaction
                     long filledAt = count == shown ? index + 1 : ((long)(i + 1) * count + shown - 1) / shown;
                     GameObject model = Instantiate(_models[h], _shown);
                     model.transform.SetLocalPositionAndRotation(At(_positions, h) + stack * (i % COLUMN) + wrap * (i / COLUMN), Quaternion.Euler(At(_rotations, h)));
+                    if (At(_scales, h) != Vector3.zero) model.transform.localScale = At(_scales, h);
                     foreach (Collider c in model.GetComponentsInChildren<Collider>(true)) Destroy(c);
                     var unit = new Unit { requiresId = requiresId, index = filledAt, whenFilled = h < _whenFilled.Length ? (WhenFilled)_whenFilled[h] : WhenFilled.Hide, root = model };
                     foreach (Renderer r in model.GetComponentsInChildren<Renderer>(true))

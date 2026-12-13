@@ -626,6 +626,16 @@ public static partial class Module
         return ctx.Db.Keys.SomniumId.Filter(login.SomniumId).ToList();
     }
 
+    /// <summary>The keys of everyone who holds a Plot in the caller's instance, so every client can show what each Plot has installed (its fence).</summary>
+    [View(Accessor = "PlotKeys", Public = true)]
+    public static List<Keys> PlotKeys(ViewContext ctx)
+    {
+        if (ctx.Db.Login.Identity.Find(ctx.Sender) is not { } login || login.Room.Length == 0) return new List<Keys>();
+        HashSet<string> holders = new HashSet<string>();
+        foreach (Plot plot in ctx.Db.Plot.InstanceId.Filter(InstanceOf(login.Room))) holders.Add(plot.OwnerSomniumId);
+        return holders.SelectMany(holder => ctx.Db.Keys.SomniumId.Filter(holder)).ToList();
+    }
+
     /// <summary>The caller's own player row, and nobody else's.</summary>
     [View(Accessor = "MyPlayer", Public = true)]
     public static List<Player> MyPlayer(ViewContext ctx)

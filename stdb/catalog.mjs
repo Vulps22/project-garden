@@ -20,6 +20,7 @@ const ITEMS = [
   { name: 'hammer', display_name: 'Hammer', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
   { name: 'crowbar', display_name: 'Crowbar', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
   { name: 'plank', display_name: 'Wooden Plank', key: '', stacks: false, storable: true, dev_market: true, sell_price: 0 },
+  { name: 'fence_panel', display_name: 'Fence Panel', key: '', stacks: true, storable: true, dev_market: true, sell_price: 10 },
 ];
 const INSTALLABLES = [
   { install_id: 'key.backpack', requires_id: 'item.backpack', qty: 1 },
@@ -33,6 +34,12 @@ const INSTALLABLES = [
   { install_id: 'key.warehouse', requires_id: 'currency.thatch', qty: 15000 },
   { install_id: 'warehouse.bay', requires_id: 'item.plank', qty: 5 },
   { install_id: 'warehouse.bay', requires_id: 'currency.thatch', qty: 100 },
+  { install_id: 'key.fence_1_wood', requires_id: 'item.fence_panel', qty: 4 },
+  { install_id: 'key.fence_1_wood', requires_id: 'currency.thatch', qty: 1000 },
+  { install_id: 'key.fence_2_wood', requires_id: 'item.fence_panel', qty: 4 },
+  { install_id: 'key.fence_2_wood', requires_id: 'currency.thatch', qty: 1000 },
+  { install_id: 'key.fence_3_wood', requires_id: 'item.fence_panel', qty: 4 },
+  { install_id: 'key.fence_3_wood', requires_id: 'currency.thatch', qty: 1000 },
 ];
 const CONFIG = { installing_never_takes: '10' };
 const LOOTABLES = [
@@ -40,6 +47,7 @@ const LOOTABLES = [
   { id: 'item.hammer', spawn_weight: 3 },
   { id: 'item.crowbar', spawn_weight: 2 },
   { id: 'item.backpack', spawn_weight: 1 },
+  { id: 'item.fence_panel', spawn_weight: 6 },
 ];
 
 const [mode, db] = process.argv.slice(2);
