@@ -1690,7 +1690,6 @@ MonoBehaviour:
   - {fileID: 4360997998222114339, guid: 2138b1ed48ef050fb47812d981b574c0, type: 3}
   - {fileID: 4360997998222114339, guid: 123e809bfa1eb6ceef9c497e3329ae98, type: 3}
   - {fileID: 4360997998222114339, guid: 14ff9ebf5f0b45ccb3160d2596b69b11, type: 3}
-  - {fileID: 4360997998222114339, guid: 323fe838326f4386a86f15072ae7963b, type: 3}
   _networkPrefabsGuid:
   - af7676cb-2b49-4631-8c42-e30d07cc671d
   - ec31026d-adfa-4ef0-bacc-67b6300fc846
@@ -1773,7 +1772,6 @@ MonoBehaviour:
   - 1370ba7e-8557-499c-8cc5-d4fc9447b2c6
   - 0b467bae-9a81-444b-bdb1-b43bd3be88d2
   - 85219876-13c0-40a5-98d2-5ed8f6bcbc6d
-  - 50165016-12af-4f5e-9198-503c205711bc
 --- !u!4 &163550764
 Transform:
   m_ObjectHideFlags: 0
@@ -2575,7 +2573,6 @@ MonoBehaviour:
   - {fileID: 4360997998222114339, guid: 4e8255984bcf3f773efa6fa9cc9dd879, type: 3}
   - {fileID: 4360997998222114339, guid: 2138b1ed48ef050fb47812d981b574c0, type: 3}
   - {fileID: 4360997998222114339, guid: 123e809bfa1eb6ceef9c497e3329ae98, type: 3}
-  - {fileID: 4360997998222114339, guid: 323fe838326f4386a86f15072ae7963b, type: 3}
   _names:
   - Carrot Seed
   - Turnip Seed
@@ -2630,7 +2627,6 @@ MonoBehaviour:
   - Hammer
   - Wooden Plank
   - Crowbar
-  - Fence Panel
   _previews:
   - {fileID: 2800000, guid: 2f81a9c7857c961ee91f9d2ac2d8f09a, type: 3}
   - {fileID: 2800000, guid: aa803682eee570a759288467a4561796, type: 3}
@@ -2685,7 +2681,6 @@ MonoBehaviour:
   - {fileID: 2800000, guid: a1e3d1c193d3d33e55e573cc44e33018, type: 3}
   - {fileID: 2800000, guid: 3f5f11a04f5ca527d1203e620e626a2e, type: 3}
   - {fileID: 2800000, guid: 89ed8a4df2c0e4d934a7e35bdfa9c0bb, type: 3}
-  - {fileID: 0}
 --- !u!114 &163550789
 MonoBehaviour:
   m_ObjectHideFlags: 0

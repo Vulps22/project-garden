@@ -6,16 +6,18 @@ using Vulps22.Test.GrowAGarden.Persistence;
 namespace Vulps22.Test.GrowAGarden.Ownership
 {
     /// <summary>
-    /// A Plot's fence and its wood upgrade (docs/items.md → The fence): three sides, left, back and right, each made full
-    /// height and solid by its own key, key.fence_&lt;side&gt;_wood. Every client shows each side from the Plot holder's keys
-    /// (plot_keys); the holder's own client counts a session install too, and shows an item point on each side not yet
-    /// done, a hologram panel in each of its places. The gap stays open.
+    /// A Plot's fence and its wood upgrade (docs/items.md → The fence): three sides, left, back and right. A free Plot has
+    /// no fence; a claimed one has a shin-high fence with no collider, and each side stands full height and solid once its
+    /// holder has its key, key.fence_&lt;side&gt;_wood. Every client reads the holder's keys from plot_keys; the holder's own
+    /// client counts a session install too, and shows an item point on each side not yet done, a hologram plank in each of
+    /// its places. The gap stays open.
     /// </summary>
     public class PlotFence : MonoBehaviour
     {
         private const string PLOT_KEYS = "plot_keys";
-        private const string PANEL = "item.fence_panel";
-        private const int PANELS = 4;
+        private const string PLANK = "item.plank";
+        private const int ZONES = 2;
+        private const int RAILS = 2;
         private const float THICKNESS = 0.2f;
         private const float ZONE_DEPTH = 1f;
 
@@ -24,23 +26,23 @@ namespace Vulps22.Test.GrowAGarden.Ownership
         [Tooltip("The fence's sides as seen from the gap: left, back, right. Side n is made solid by key.fence_<n>_wood.")]
         [SerializeField] private Transform[] _sides = System.Array.Empty<Transform>();
 
-        [Tooltip("How many times its low height a solid side stands.")]
-        [SerializeField] private float _heightScale = 2f;
+        [Tooltip("A side's height before its key, as a share of its full (authored) height: shin-high.")]
+        [SerializeField] private float _lowShare = 0.3f;
 
         [Tooltip("The item point copied onto each side: requirements, Add Thatch and the drop zone; the holograms are set here.")]
         [SerializeField] private ItemPoint _pointPrefab;
 
-        [Tooltip("What a fence panel looks like: the hologram in each panel's place.")]
-        [SerializeField] private GameObject _panelModel;
+        [Tooltip("A plank's model, as the hologram in each plank's place.")]
+        [SerializeField] private GameObject _plankModel;
 
         private class Side
         {
             public string key;
             public Transform fence;
-            public Vector3 low;
+            public Vector3 full;
             public BoxCollider solid;
             public GameObject point;
-            public bool isSolid;
+            public int state = -1;
         }
 
         private Side[] _built;
@@ -90,32 +92,33 @@ namespace Vulps22.Test.GrowAGarden.Ownership
         private void Build()
         {
             if (_lease == null) Logger.Error($"Build() '{gameObject.name}' — no PlotLeaseManager; the fence follows nobody's keys");
-            Bounds panel = _panelModel == null ? default : LocalBounds(_panelModel.transform);
-            if (_pointPrefab == null || panel.size.x <= 0f) Logger.Warn($"Build() '{gameObject.name}' — no item point or panel model; the fence can't be installed here");
+            Bounds plank = _plankModel == null ? default : LocalBounds(_plankModel.transform);
+            if (_pointPrefab == null || plank.size.x <= 0f) Logger.Warn($"Build() '{gameObject.name}' — no item point or plank model; the fence can't be installed here");
             _built = new Side[_sides.Length];
             for (int i = 0; i < _sides.Length; i++)
             {
                 Transform fence = _sides[i];
                 if (fence == null) { Logger.Warn($"Build() '{gameObject.name}' — fence side {i + 1} not wired"); continue; }
                 Bounds b = LocalBounds(fence);
-                var side = new Side { key = KeyOf(i), fence = fence, low = fence.localScale };
+                var side = new Side { key = KeyOf(i), fence = fence, full = fence.localScale };
                 side.solid = fence.gameObject.AddComponent<BoxCollider>();
                 side.solid.center = b.center;
                 side.solid.size = new Vector3(b.size.x, b.size.y, Mathf.Max(b.size.z, THICKNESS / Mathf.Max(0.01f, Mathf.Abs(fence.localScale.z))));
                 side.solid.enabled = false;
-                if (_pointPrefab != null && panel.size.x > 0f) side.point = BuildPoint(i, fence, b, panel);
+                if (_pointPrefab != null && plank.size.x > 0f) side.point = BuildPoint(i, fence, b, plank);
                 _built[i] = side;
             }
         }
 
         /// <summary>
-        /// The side's item point, under an inactive holder at the middle of the side: four panel holograms filling the side at
-        /// its full height, each turning solid as a panel goes in, and a drop zone the size of the side.
+        /// The side's item point, under an inactive holder at the middle of the side: in each of its two placement zones, two
+        /// plank holograms as rails at the full fence's height, each turning solid as a plank goes in, and a drop zone the
+        /// size of the side.
         /// </summary>
-        private GameObject BuildPoint(int i, Transform fence, Bounds b, Bounds panel)
+        private GameObject BuildPoint(int i, Transform fence, Bounds b, Bounds plank)
         {
             Vector3 s = fence.localScale;
-            float length = b.size.x * s.x, height = b.size.y * s.y * _heightScale;
+            float length = b.size.x * s.x, height = b.size.y * s.y;
 
             var holder = new GameObject($"Fence point {i + 1}");
             holder.SetActive(false);
@@ -124,44 +127,49 @@ namespace Vulps22.Test.GrowAGarden.Ownership
 
             ItemPoint point = Instantiate(_pointPrefab, holder.transform);
             point.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            var scale = new Vector3(length / PANELS / panel.size.x, height / panel.size.y, b.size.z * s.z / Mathf.Max(0.001f, panel.size.z));
-            var models = new GameObject[PANELS];
-            var requires = new string[PANELS];
-            var positions = new Vector3[PANELS];
-            var scales = new Vector3[PANELS];
-            for (int p = 0; p < PANELS; p++)
-            {
-                var centre = new Vector3((b.min.x + (p + 0.5f) * b.size.x / PANELS - b.center.x) * s.x, height / 2f, 0f);
-                models[p] = _panelModel;
-                requires[p] = PANEL;
-                scales[p] = scale;
-                positions[p] = centre - Vector3.Scale(scale, panel.center);
-            }
+            var scale = new Vector3(length / ZONES / plank.size.x, 1f, 1f);
+            int count = ZONES * RAILS;
+            var models = new GameObject[count];
+            var requires = new string[count];
+            var positions = new Vector3[count];
+            var scales = new Vector3[count];
+            for (int zone = 0, n = 0; zone < ZONES; zone++)
+                for (int rail = 0; rail < RAILS; rail++, n++)
+                {
+                    var centre = new Vector3((b.min.x + (zone + 0.5f) * b.size.x / ZONES - b.center.x) * s.x, height * (rail + 1) / (RAILS + 1), 0f);
+                    models[n] = _plankModel;
+                    requires[n] = PLANK;
+                    scales[n] = scale;
+                    positions[n] = centre - Vector3.Scale(scale, plank.center);
+                }
             point.Configure(KeyOf(i), models, requires, positions, scales, WhenFilled.Solid);
-            if (point.TryGetComponent(out BoxCollider zone))
+            if (point.TryGetComponent(out BoxCollider zoneBox))
             {
-                zone.center = new Vector3(0f, height / 2f, 0f);
-                zone.size = new Vector3(length, height, ZONE_DEPTH);
+                zoneBox.center = new Vector3(0f, height / 2f, 0f);
+                zoneBox.size = new Vector3(length, height, ZONE_DEPTH);
             }
             return holder;
         }
 
-        /// <summary>Each side solid or low from its key; the holder's own item points on the sides still to do.</summary>
+        /// <summary>No fence on a free Plot; each side low or solid from its key; the holder's own item points on the sides still to do.</summary>
         private void Apply()
         {
             if (_built == null) return;
             string owner = _lease == null ? null : _lease.OwnerId;
-            bool mine = !string.IsNullOrEmpty(owner) && owner == PlayerManager.LocalPlayerId;
+            bool claimed = !string.IsNullOrEmpty(owner);
+            bool mine = claimed && owner == PlayerManager.LocalPlayerId;
             foreach (Side side in _built)
             {
                 if (side == null) continue;
-                bool solid = !string.IsNullOrEmpty(owner) && (mine ? InstallSession.IsInstalled(side.key) : Holds(owner, side.key));
-                if (solid != side.isSolid)
+                bool solid = claimed && (mine ? InstallSession.IsInstalled(side.key) : Holds(owner, side.key));
+                int state = !claimed ? 0 : solid ? 2 : 1;
+                if (state != side.state)
                 {
-                    side.isSolid = solid;
-                    side.fence.localScale = solid ? new Vector3(side.low.x, side.low.y * _heightScale, side.low.z) : side.low;
+                    side.state = state;
+                    side.fence.gameObject.SetActive(claimed);
+                    side.fence.localScale = solid ? side.full : new Vector3(side.full.x, side.full.y * _lowShare, side.full.z);
                     side.solid.enabled = solid;
-                    Logger.Info($"Apply() '{gameObject.name}' — {side.key} {(solid ? "solid" : "low")} for '{owner}'");
+                    Logger.Info($"Apply() '{gameObject.name}' — {side.key} {(state == 0 ? "no fence" : solid ? "solid" : "low")}{(claimed ? $" for '{owner}'" : "")}");
                 }
                 if (side.point != null) side.point.SetActive(mine && !solid);
             }
