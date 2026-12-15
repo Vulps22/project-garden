@@ -498,15 +498,6 @@
       "storable": true,
       "dev_market": true,
       "sell_price": 0
-    },
-    {
-      "name": "fence_panel",
-      "display_name": "Fence Panel",
-      "key": "",
-      "stacks": true,
-      "storable": true,
-      "dev_market": true,
-      "sell_price": 10
     }
   ],
   "installables": [
@@ -547,7 +538,7 @@
     },
     {
       "install_id": "key.fence_1_wood",
-      "requires_id": "item.fence_panel",
+      "requires_id": "item.plank",
       "qty": 4
     },
     {
@@ -557,7 +548,7 @@
     },
     {
       "install_id": "key.fence_2_wood",
-      "requires_id": "item.fence_panel",
+      "requires_id": "item.plank",
       "qty": 4
     },
     {
@@ -567,7 +558,7 @@
     },
     {
       "install_id": "key.fence_3_wood",
-      "requires_id": "item.fence_panel",
+      "requires_id": "item.plank",
       "qty": 4
     },
     {
@@ -595,10 +586,6 @@
     {
       "id": "item.backpack",
       "spawn_weight": 1
-    },
-    {
-      "id": "item.fence_panel",
-      "spawn_weight": 6
     }
   ]
 }

@@ -138,23 +138,25 @@ The warehouse goes into the loot pool first: its mechanics are nearly built. Its
 
 ## The fence
 
-**Status (2026-12-12):** built (#82); reducers and the `plot_keys` view rehearsed on a local database; untested in-world.
+**Status (2026-12-13):** built (#82); first playtest found the heights wrong and the wrong item, both fixed; reducers
+and the `plot_keys` view rehearsed on a local database.
 
+- **A free Plot has no fence; a claimed one has a shin-high fence with no collider.** The fence is `Fence_4_Light` ×3
+  in `Plot.prefab`; its authored height is the full height, and the low fence is `_lowShare` (0.3) of it.
 - **The first fence upgrade is full wood, in three parts:** `key.fence_1_wood` (left), `key.fence_2_wood` (back),
   `key.fence_3_wood` (right), sides as seen from the gap looking in. The index is the side, not an order. Each is
-  4 `item.fence_panel` and 1000 Thatch; the whole fence is 12 panels and 3000 Thatch.
+  4 wooden planks (`item.plank`, the warehouse bay's plank) and 1000 Thatch; the whole fence is 12 planks and 3000
+  Thatch.
 - **A key like the backpack and the warehouse:** installed once for good, then every Plot the player holds shows it.
-  A part makes its side of the Plot's own fence (`Fence_4_Light` ×3 in `Plot.prefab`) full height and solid: players
-  and seeds stop at it. The gap stays as it is.
+  A part makes its side full height and solid: players and seeds stop at it. The gap stays as it is.
 - **Installing:** on the holder's own client only, each side not yet done shows an item point (a copy of
-  `Prefabs_world/FencePoint`) with four panel holograms filling the side at full height, two per placement zone,
-  each turning solid as a panel goes in; requirements and Add Thatch in front, and a drop zone the size of the side.
+  `Prefabs_world/FencePoint`) with a plank hologram per plank: two rails in each of the side's two placement zones,
+  at the full fence's height, each turning solid as a plank goes in; requirements and Add Thatch in front, and a drop
+  zone the size of the side.
 - **Everyone else sees it** through `plot_keys`, a public view of the keys of every Plot holder in the caller's
-  instance. The holder's own client also counts a session install (dev panels, practice Thatch).
-- **As built:** `Ownership/PlotFence` on `Plot.prefab` (`_sides` left, back, right; `_heightScale`, how many times its
-  low height a solid side stands); `ItemPoint.Configure` and per-hologram `_scales`; `prefab_items/FencePanel`
-  (networked, on the dev market, the GVOZDY `fence_4` mesh at 0.3); rows in `catalog.json`: the item (stacks, sells
-  for 10), its `lootable` weight 6 and the six `installable` rows.
+  instance. The holder's own client also counts a session install (dev planks, practice Thatch).
+- **As built:** `Ownership/PlotFence` on `Plot.prefab` (`_sides` left, back, right; `_lowShare`; `_plankModel`
+  `Plank_Model`); `ItemPoint.Configure` and per-hologram `_scales`; the six `installable` rows in `catalog.json`.
 
 ## The tables
 
