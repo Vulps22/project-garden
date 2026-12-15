@@ -29,6 +29,12 @@ const INSTALLABLES = [
   { install_id: 'key.warehouse', requires_id: 'currency.thatch', qty: 15000 },
   { install_id: 'warehouse.bay', requires_id: 'item.plank', qty: 5 },
   { install_id: 'warehouse.bay', requires_id: 'currency.thatch', qty: 100 },
+  { install_id: 'key.fence_1_wood', requires_id: 'item.plank', qty: 4 },
+  { install_id: 'key.fence_1_wood', requires_id: 'currency.thatch', qty: 1000 },
+  { install_id: 'key.fence_2_wood', requires_id: 'item.plank', qty: 4 },
+  { install_id: 'key.fence_2_wood', requires_id: 'currency.thatch', qty: 1000 },
+  { install_id: 'key.fence_3_wood', requires_id: 'item.plank', qty: 4 },
+  { install_id: 'key.fence_3_wood', requires_id: 'currency.thatch', qty: 1000 },
 ];
 const CONFIG = { installing_never_takes: '10' };
 const LOOTABLES = [
