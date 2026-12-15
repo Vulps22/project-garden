@@ -1,3 +1,4 @@
+using Fusion;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,18 +28,33 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
     public class WornBackpack : MonoBehaviour, IHeldObject
     {
         public const float SPACING = 0.24f;
-        public const float LIFT = 0.45f;
+        public const float LIFT = 0.65f;
         public const float BUBBLE = 0.2f;
+        public const float FIT = BUBBLE * 0.8f;
 
         private const float FOLLOW = 12f;
         private const float BEHIND = 0.16f;
         private const float MOUNT_RETRY_SECONDS = 1f;
         private static readonly Color BUBBLE_TINT = new Color(0.6f, 0.85f, 1f, 0.25f);
 
+        // As a seed floats on the ground (HoveringEntity on the item prefabs): height, bob and turn.
+        private const float HOVER_HEIGHT = 0.25f;
+        private const float BOB_AMPLITUDE = 0.03f;
+        private const float BOB_SPEED = 1.2f;
+        private const float SPIN_DEGREES_PER_SECOND = 20f;
+
         [SerializeField] private NetworkMessenger _bridge;
         [SerializeField] private XRGrabInteractable _grab;
 
+        [Tooltip("The backpack's model: it floats, bobbing and turning, while the backpack is open.")]
+        [SerializeField] private Transform _body;
+
         private readonly List<Transform> _bubbles = new List<Transform>();
+        private readonly Dictionary<int, BubbleItem> _contents = new Dictionary<int, BubbleItem>();
+        private Collider _collider;
+        private Rigidbody _rigidbody;
+        private float _bobPhase;
+        private float _spin;
         private BackpackKeeper _keeper;
         private IXRSelectInteractor _hand;
         private Transform _grid;
@@ -86,6 +102,9 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
 
         private void Awake()
         {
+            _collider = GetComponent<Collider>();
+            _rigidbody = GetComponent<Rigidbody>();
+            HoldStill();
             if (_grab != null)
             {
                 _grab.enabled = false;
@@ -176,6 +195,7 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
                     if (owner == Owner && _keeper != null) return;
                     Owner = owner;
                     if (_grab != null) _grab.enabled = IsMine;
+                    KeepOutOfTheWay();
                     AnyOwned?.Invoke(this);
                     break;
                 case BackpackMessageType.state:
@@ -338,11 +358,13 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
                 var bubble = new GameObject($"Bubble {slot}");
                 bubble.transform.SetParent(_grid, false);
                 bubble.transform.localPosition = BubbleAt(Vector3.zero, Quaternion.identity, side, slot);
-                bubble.transform.localScale = Vector3.one * BUBBLE;
                 if (_bubbleMesh != null && _bubbleMaterial != null)
                 {
-                    bubble.AddComponent<MeshFilter>().sharedMesh = _bubbleMesh;
-                    var shown = bubble.AddComponent<MeshRenderer>();
+                    var glass = new GameObject("Glass", typeof(MeshFilter), typeof(MeshRenderer));
+                    glass.transform.SetParent(bubble.transform, false);
+                    glass.transform.localScale = Vector3.one * BUBBLE;
+                    glass.GetComponent<MeshFilter>().sharedMesh = _bubbleMesh;
+                    var shown = glass.GetComponent<MeshRenderer>();
                     shown.sharedMaterial = _bubbleMaterial;
                     shown.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 }
@@ -350,7 +372,7 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
                 {
                     var zone = bubble.AddComponent<SphereCollider>();
                     zone.isTrigger = true;
-                    zone.radius = 0.5f;
+                    zone.radius = BUBBLE * 0.5f;
                     bubble.AddComponent<BackpackBubble>().Init(_keeper, slot);
                 }
                 _bubbles.Add(bubble.transform);
@@ -359,15 +381,89 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
 
         private void ClearGrid()
         {
+            _contents.Clear();
             _bubbles.Clear();
             if (_grid != null) Destroy(_grid.gameObject);
             _grid = null;
             _side = 0;
         }
 
+        /// <summary>
+        /// Shows what each bubble holds, shrunk to fit it: a look made for each new item, gone for each item no longer
+        /// listed, except one on its way out in a hand. The owner's own can be grabbed. Returns the looks it made.
+        /// </summary>
+        public List<BubbleItem> ShowContents(IReadOnlyDictionary<int, string> contents)
+        {
+            var made = new List<BubbleItem>();
+            foreach (int slot in new List<int>(_contents.Keys))
+            {
+                BubbleItem shown = _contents[slot];
+                if (shown != null && contents.TryGetValue(slot, out string id) && id == shown.ItemId) continue;
+                _contents.Remove(slot);
+                if (shown != null && !shown.Taking) Destroy(shown.gameObject);
+            }
+            foreach (KeyValuePair<int, string> pair in contents)
+            {
+                Transform bubble = Bubble(pair.Key);
+                if (bubble == null || _contents.ContainsKey(pair.Key)) continue;
+                GameObject look = ItemScenery.Build(pair.Value, bubble, bubble.position, bubble.rotation, FIT, false);
+                if (look == null) continue;
+                NetworkObject prefab = Warehouse.WarehouseCourier.PrefabFor(pair.Value);
+                var like = prefab == null ? null : prefab.GetComponentInChildren<XRGrabInteractable>(true);
+                var shown = look.AddComponent<BubbleItem>();
+                shown.Init(pair.Key, pair.Value, FIT, IsMine ? _keeper : null, like);
+                _contents[pair.Key] = shown;
+                made.Add(shown);
+            }
+            return made;
+        }
+
+        /// <summary>Lets a look leave its bubble for the hand that took it, so closing the grid does not take it from the hand.</summary>
+        public void Release(BubbleItem shown)
+        {
+            if (shown == null) return;
+            if (_contents.TryGetValue(shown.Slot, out BubbleItem held) && held == shown) _contents.Remove(shown.Slot);
+            shown.transform.SetParent(null, true);
+        }
+
+        /// <summary>Not moved by physics while no hand holds it: kinematic and weightless.</summary>
+        private void HoldStill()
+        {
+            if (_rigidbody == null || _hand != null) return;
+            if (!_rigidbody.isKinematic) _rigidbody.isKinematic = true;
+            if (_rigidbody.useGravity) _rigidbody.useGravity = false;
+        }
+
+        /// <summary>
+        /// Never in a body's way: on the owner's client its collider ignores their own body, so it does not stop them
+        /// walking backwards; anywhere else it has no collider, since nobody else can grab it.
+        /// </summary>
+        private void KeepOutOfTheWay()
+        {
+            if (_collider == null) return;
+            if (!IsMine)
+            {
+                _collider.enabled = false;
+                return;
+            }
+            _collider.enabled = true;
+            Transform root = PlayerManager.LocalPlayerRig.Root;
+            if (root != null && root.TryGetComponent(out CharacterController body)) Physics.IgnoreCollision(_collider, body, true);
+            else _ignoreBodyPending = true;
+        }
+
+        private bool _ignoreBodyPending;
+
         private void LateUpdate()
         {
+            if (_ignoreBodyPending)
+            {
+                _ignoreBodyPending = false;
+                KeepOutOfTheWay();
+            }
+            Float();
             if (_hand != null) return;
+            HoldStill();
             switch (_mode)
             {
                 case BackpackMode.Worn:
@@ -379,6 +475,24 @@ namespace Vulps22.Test.GrowAGarden.Backpacks
                     transform.SetPositionAndRotation(Vector3.Lerp(transform.position, _position, t), Quaternion.Slerp(transform.rotation, _rotation, t));
                     break;
             }
+        }
+
+        /// <summary>Open, the model floats as a seed does on the ground: lifted, bobbing and slowly turning. Otherwise it sits still.</summary>
+        private void Float()
+        {
+            if (_body == null) return;
+            if (_mode != BackpackMode.Open || _hand != null)
+            {
+                _bobPhase = 0f;
+                _spin = 0f;
+                _body.localPosition = Vector3.zero;
+                _body.localRotation = Quaternion.identity;
+                return;
+            }
+            _bobPhase += Time.deltaTime * BOB_SPEED;
+            _spin = Mathf.Repeat(_spin + SPIN_DEGREES_PER_SECOND * Time.deltaTime, 360f);
+            _body.localPosition = Vector3.up * (HOVER_HEIGHT + Mathf.Sin(_bobPhase) * BOB_AMPLITUDE);
+            _body.localRotation = Quaternion.Euler(0f, _spin, 0f);
         }
 
         /// <summary>Wire ids on this backpack's own messenger. Append new values, never insert.</summary>

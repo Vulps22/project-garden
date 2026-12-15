@@ -618,49 +618,8 @@ namespace Vulps22.Test.GrowAGarden.Warehouse
         /// A stored item as scenery: the prefab's meshes only, nothing networked (StoredItem makes it grabbable), shrunk to fit its box when it is
         /// bigger, standing on the box's shelf board.
         /// </summary>
-        private GameObject Show(string itemId, Transform at)
-        {
-            NetworkObject prefab = WarehouseCourier.PrefabFor(itemId);
-            if (prefab == null) { Logger.Warn($"Show() '{gameObject.name}' — no prefab for stored '{itemId}'"); return null; }
-
-            var shown = new GameObject($"Stored {itemId}");
-            shown.transform.SetParent(_stored, false);
-            shown.transform.SetPositionAndRotation(at.position, at.rotation);
-            var fit = new GameObject("Fit").transform;
-            fit.SetParent(shown.transform, false);
-
-            Matrix4x4 toRoot = prefab.transform.worldToLocalMatrix;
-            bool any = false;
-            var bounds = new Bounds();
-            foreach (MeshFilter filter in prefab.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (filter.sharedMesh == null || !filter.TryGetComponent(out MeshRenderer source) || !source.enabled) continue;
-                Matrix4x4 local = toRoot * filter.transform.localToWorldMatrix;
-                var part = new GameObject(filter.name, typeof(MeshFilter), typeof(MeshRenderer));
-                part.transform.SetParent(fit, false);
-                part.transform.localPosition = local.GetPosition();
-                part.transform.localRotation = local.rotation;
-                part.transform.localScale = local.lossyScale;
-                part.GetComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-                var renderer = part.GetComponent<MeshRenderer>();
-                renderer.sharedMaterials = source.sharedMaterials;
-                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-                Bounds b = filter.sharedMesh.bounds;
-                for (int i = 0; i < 8; i++)
-                {
-                    Vector3 corner = local.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1) * 2f - Vector3.one));
-                    if (!any) { bounds = new Bounds(corner, Vector3.zero); any = true; }
-                    else bounds.Encapsulate(corner);
-                }
-            }
-
-            float largest = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
-            float scale = largest > SHOWN_SIZE ? SHOWN_SIZE / largest : 1f;
-            fit.localScale = Vector3.one * scale;
-            fit.localPosition = new Vector3(-bounds.center.x, -bounds.min.y, -bounds.center.z) * scale + Vector3.down * BOX_FLOOR;
-            return shown;
-        }
+        private GameObject Show(string itemId, Transform at) =>
+            ItemScenery.Build(itemId, _stored, at.position, at.rotation, SHOWN_SIZE, true, BOX_FLOOR);
 
         /// <summary>The doorway, just outside the door frame: where the interior may be seen from outside.</summary>
         private void Mask() => Quad("Doorway", _interior, 0.08f, _doorMask);

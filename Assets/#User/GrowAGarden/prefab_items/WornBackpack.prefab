@@ -275,6 +275,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Vulps22.Test.GrowAGarden::Vulps22.Test.GrowAGarden.Backpacks.WornBackpack
   _bridge: {fileID: 1872664296389260042}
   _grab: {fileID: 7802783851439514983}
+  _body: {fileID: 6512023554026419264}
 --- !u!1 &8272254050931717252
 GameObject:
   m_ObjectHideFlags: 0
