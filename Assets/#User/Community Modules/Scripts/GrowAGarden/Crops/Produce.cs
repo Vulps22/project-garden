@@ -46,6 +46,12 @@ namespace Vulps.GrowAGarden.Crops
             RecordDev();
         }
 
+        /// <summary>Master only, between spawning and Init: back out of a backpack as big as it went in. Init's broadcast carries it.</summary>
+        public void KeepCropScale(float scale)
+        {
+            if (scale > 0f) _cropScale = scale;
+        }
+
         /// <summary>Master only: made a dev item after it was spawned (the grow wand, the Developer Market).</summary>
         public void MarkDev()
         {

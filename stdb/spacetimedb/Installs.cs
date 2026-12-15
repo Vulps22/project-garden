@@ -56,6 +56,7 @@ public static partial class Module
         if (IsDevItem(ctx, CallerInstance(ctx), netId)) throw new Exception("dev item");
         Installable need = Requirement(ctx, installId, itemId);
         if (IsDone(ctx, player, installId)) throw new Exception("installed");
+        if (!IsOpenTo(ctx, player, installId)) throw new Exception("not yet");
         if (Put(ctx, player.SomniumId, need) >= Need(player, need)) throw new Exception("full");
         Add(ctx, player.SomniumId, need, 1);
         Complete(ctx, player.SomniumId, installId);
@@ -72,6 +73,7 @@ public static partial class Module
         if (currencyId != THATCH) throw new Exception($"no currency '{currencyId}'");
         Installable need = Requirement(ctx, installId, currencyId);
         if (IsDone(ctx, player, installId)) throw new Exception("installed");
+        if (!IsOpenTo(ctx, player, installId)) throw new Exception("not yet");
         long amount = Math.Min(Need(player, need) - Put(ctx, player.SomniumId, need), player.Thatch - ConfigLong(ctx, INSTALLING_NEVER_TAKES, 10));
         if (amount <= 0) throw new Exception("nothing to add");
         Change(ctx, player, -amount, "install", installId, room);

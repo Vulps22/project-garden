@@ -385,6 +385,18 @@ and a free box; `take(socket)` frees one. Each client reads its own rows through
 - **Not built yet:** upgrades reserving their box, seeds marked taken while out, transfers between warehouses,
   singletons staying out; stored items are not seen through the doorway from outside.
 
+## The backpack table
+
+**Status (2026-12-12):** built (#54), rehearsed on a local database; not published, untested in-world.
+
+`backpack` (private): `key` (`somnium_id|instance|slot`), `somnium_id`, `instance_id`, `slot`, `item_id`, `scale`,
+`created_at`, `updated_at`. One item per bubble; a slot is `row × side + column`, side 3, 4 or 5 by the bags installed
+(`key.backpack`, `.2`, `.3`, each refused until the one before is in). `backpack_put(slot, item_id, scale, net_id)`
+refuses no bag, a slot past the grid, a dev item, an unstorable id, a singleton or upgrade seed, a taken bubble or a
+scale not above 0; `backpack_take(slot)` frees one. Each client reads its own rows in its instance through
+`my_backpack`. `release_player` deletes the player's rows for that instance with their Plots, so a player starts with
+an empty backpack in another instance. Client: [[items#The backpack]].
+
 **Item ids exist** (2026-11-05): `Interaction/ItemEntity` (`ItemIdentity` until 2026-12-07), a field typed on every carryable prefab (Vulps): `seed.<crop>`,
 `crop.<crop>` (crop as in `SeedDefinition.seedId`, e.g. `seed.tulip`) and `item.<name>` (`item.deed`,
 `item.blank_scroll`, `item.splif`, `item.grow_wand`, `item.sps_receiver`). Never change one once players have stored it.

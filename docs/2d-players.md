@@ -45,6 +45,7 @@ From `WorldCreatorContext.md`. These are the platform's own statements, not test
 | **F** | The interact key: whatever the prompt says (below). It is the client's interact key too; we only listen to it, so the client's own F still works (Vulps, 2026-11-11, replacing K) |
 | **1**, **2** | Select the item in that hand |
 | **Z** | Eat the selected item if it is edible; put a selected splif to the mouth, or back up |
+| **B** | Take the backpack off and put it down, open, ahead; again, put it back on (Vulps, 2026-12-12; [[items#The backpack]]). Not in the client's key list above nor checked free in-world yet |
 | Space | Jump; a double jump takes off; in flight a jump boosts height and a double jump ends flight ([[flight#2D players]]) |
 | W / S in flight | Forward flies; back brakes to a hover without ending flight ([[flight#2D players]]) |
 | Walking into rock | Climbs it ([[climbing#2D players]]) |
@@ -73,7 +74,7 @@ script) does all of it, and does nothing for a VR player.
 - **Selecting and dropping.** 1 and 2 select a hand. Taking goes into the selected hand, else the other; with both
   full, a notification says "Your hands are full". F with nothing to act on puts the selected item down in front of
   the player.
-- **Putting things in.** Sell, Claim and the tutorial's zones are `IItemReceiver`s: F carries the selected item there
+- **Putting things in.** Sell, Claim, the tutorial's zones and an open backpack's bubbles are `IItemReceiver`s: F carries the selected item there
   and hands it over exactly as a hand carrying it into the trigger would. A sell sells the selected item only; when a
   selected hand empties, the selection moves to the other.
 - **Plant:** the free slot of the dirt block looked at, nearest where the look lands, which the planting beam marks

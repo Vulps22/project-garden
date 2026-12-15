@@ -812,7 +812,8 @@ public static partial class Module
         }
         foreach (ulong id in ctx.Db.PlotAccess.SomniumId.Filter(release.SomniumId).Where(row => row.InstanceId == release.InstanceId).Select(row => row.Id).ToList())
             ctx.Db.PlotAccess.Id.Delete(id);
-        Log.Info($"{release.SomniumId}: grace over in {release.InstanceId}; plots and access released");
+        ClearBackpack(ctx, release.SomniumId, release.InstanceId);
+        Log.Info($"{release.SomniumId}: grace over in {release.InstanceId}; plots, access and backpack released");
     }
 
     /// <summary>The caller plants a seed in a free slot of a Plot they may use. One seed, one plant: a seed already in the ground in this instance is refused.</summary>

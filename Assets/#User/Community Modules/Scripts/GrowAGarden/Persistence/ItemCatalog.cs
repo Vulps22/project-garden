@@ -57,6 +57,8 @@ namespace Vulps.GrowAGarden.Persistence
         private static readonly Dictionary<string, ItemValues> _seeds = new Dictionary<string, ItemValues>();
         private static readonly HashSet<string> _devMarket = new HashSet<string>();
         private static readonly HashSet<string> _sellable = new HashSet<string>();
+        private static readonly HashSet<string> _storable = new HashSet<string>();
+        private static readonly HashSet<string> _singletons = new HashSet<string>();
         private static readonly List<(string id, float weight)> _loot = new List<(string, float)>();
         private static readonly Dictionary<string, string> _names = new Dictionary<string, string>();
         private static readonly Dictionary<string, List<(string requiresId, long qty)>> _requirements = new Dictionary<string, List<(string, long)>>();
@@ -75,6 +77,15 @@ namespace Vulps.GrowAGarden.Persistence
 
         /// <summary>Whether the database will buy this id at a sell point.</summary>
         public static bool IsSellable(string id) => _sellable.Contains(id ?? string.Empty);
+
+        /// <summary>Whether its row lets this id be stored (warehouse, backpack).</summary>
+        public static bool IsStorable(string id) => _storable.Contains(id ?? string.Empty);
+
+        /// <summary>Whether this id is a singleton seed: one per instance.</summary>
+        public static bool IsSingleton(string id) => _singletons.Contains(id ?? string.Empty);
+
+        /// <summary>Whether this id is an upgrade seed: its plant adds an upgrade bonus to its Plot.</summary>
+        public static bool IsUpgrade(string id) => _seeds.TryGetValue(id ?? string.Empty, out ItemValues values) && values.UpgradeBonus > 0f;
 
         /// <summary>What an island socket may hold instead of a buy point, each with its share of the socket roll, in id order.</summary>
         public static IReadOnlyList<(string id, float weight)> Loot => _loot;
@@ -134,6 +145,12 @@ namespace Vulps.GrowAGarden.Persistence
             _devMarket.Clear();
             _sellable.Clear();
             _sellable.UnionWith(sellables.Keys);
+            _storable.Clear();
+            _singletons.Clear();
+            AddFlagged(_storable, SEED, 8);
+            AddFlagged(_storable, CROP, 2);
+            AddFlagged(_storable, ITEM, 4);
+            AddFlagged(_singletons, SEED, 5);
             _loot.Clear();
             foreach (JArray row in PersistenceBridge.Rows(LOOTABLE)) _loot.Add(((string)row[0], (float)(double)row[1]));
             _loot.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
@@ -205,10 +222,12 @@ namespace Vulps.GrowAGarden.Persistence
             return rows;
         }
 
-        private static void AddDevMarket(string table, int column)
+        private static void AddDevMarket(string table, int column) => AddFlagged(_devMarket, table, column);
+
+        private static void AddFlagged(HashSet<string> into, string table, int column)
         {
             foreach (JArray row in PersistenceBridge.Rows(table))
-                if ((bool)row[column]) _devMarket.Add((string)row[0]);
+                if ((bool)row[column]) into.Add((string)row[0]);
         }
 
         private static void ApplyTo(SeedDefinition definition)

@@ -20,6 +20,9 @@ namespace Vulps.GrowAGarden
         /// <summary>Z (eat, or a splif to the mouth) went down this frame.</summary>
         public static bool EatPressed => Keyboard.current != null && Keyboard.current.zKey.wasPressedThisFrame;
 
+        /// <summary>B (take the backpack off, or put it back on) went down this frame.</summary>
+        public static bool BackpackPressed => Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame;
+
         /// <summary>Tab (the client's own tablet key) went down this frame.</summary>
         public static bool TabletPressed => Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
 
