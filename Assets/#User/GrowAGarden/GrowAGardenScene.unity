@@ -9552,13 +9552,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Config: {fileID: 331244568}
-  AssetName: Fractured Isles (Test)
+  AssetName: Fractured Isles Test
   AssetDescription: This is the test world of Fractured Isles and should not be used
     by the average person. Many things may be broken here. I KNOW! THEY'RE MEANT
     TO BE BROKEN xD
   PreviewPicturePath: 
   PreviewTexture: {fileID: 2800000, guid: 9fe9964e298968f2ba9733fce3c3ddab, type: 3}
-  LastBuildSizeBytes: 95435984
+  LastBuildSizeBytes: 95534950
   BoundsIsDisplay: 0
   IsOpen360Preview: 0
   IsEditSpawnPos: 0
