@@ -48,9 +48,14 @@ the moment they join. Upgrade seeds ([[warehouse]]) are planted each session; an
   costs what the first does (a backpack and 5000 Thatch), and is refused until the bag before it is installed.
 - **Off and on:** grabbed off the back by its owner; let go within 0.45 m of the back it goes back on, anywhere else
   it stands there, facing them, and opens. B in 2D puts it down 0.8 m ahead, or back on. More than 2 m away, it closes.
-- **Bubbles:** a vertical grid above the backpack, 0.24 m apart. An item goes in by letting go of it in a bubble (F in
-  2D); it is held still there (`KinematicController.Pin`) and only its owner can grab it out. A crop comes back out
-  picked and as big as it went in (`scale`); a seed bought; a found item taken.
+- **Out of the way, and floating when open** (Vulps, 2026-12-12): not held, it is kinematic and weightless; its
+  collider ignores its owner's own body (it stopped them walking backwards) and is off on every other client. Open,
+  the model floats as a seed does on the ground (0.25 m up, bobbing 0.03 m, turning 20°/s); the grid does not turn.
+- **Bubbles:** a vertical grid above the backpack, 0.24 m apart, the bottom row 0.65 m up. An item let go in a bubble
+  (F in 2D) leaves the world and settles into it, shrunk to fit (0.16 m), as scenery like a warehouse box's item
+  (`BubbleItem`, `Interaction/ItemScenery`), shown to everyone. Its owner grabs it to take it out: the row goes, the
+  master spawns the real item at the hand and the hand moves onto it. A crop comes back picked and as big as it went
+  in (`scale`); a seed bought; a found item taken. Opening and closing spawn and despawn nothing.
 
 A small warehouse worn on the back, for one session.
 
