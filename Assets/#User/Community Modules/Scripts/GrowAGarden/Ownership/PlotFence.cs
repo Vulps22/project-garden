@@ -20,6 +20,7 @@ namespace Vulps22.Test.GrowAGarden.Ownership
         private const int RAILS = 2;
         private const float THICKNESS = 0.2f;
         private const float ZONE_DEPTH = 1f;
+        private const float LABEL_CLEARANCE = 0.3f;
 
         [SerializeField] private PlotLeaseManager _lease;
 
@@ -112,8 +113,8 @@ namespace Vulps22.Test.GrowAGarden.Ownership
 
         /// <summary>
         /// The side's item point, under an inactive holder at the middle of the side: in each of its two placement zones, two
-        /// plank holograms as rails at the full fence's height, each turning solid as a plank goes in, and a drop zone the
-        /// size of the side.
+        /// plank holograms as rails at the full fence's height, each turning solid as a plank goes in; the requirements and
+        /// Add buttons above the full fence; and a drop zone the size of the side.
         /// </summary>
         private GameObject BuildPoint(int i, Transform fence, Bounds b, Bounds plank)
         {
@@ -127,6 +128,7 @@ namespace Vulps22.Test.GrowAGarden.Ownership
 
             ItemPoint point = Instantiate(_pointPrefab, holder.transform);
             point.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            foreach (Transform shown in point.transform) shown.localPosition += Vector3.up * (height + LABEL_CLEARANCE);
             var scale = new Vector3(length / ZONES / plank.size.x, 1f, 1f);
             int count = ZONES * RAILS;
             var models = new GameObject[count];
